@@ -6,8 +6,16 @@ import {
   normalizeRoute, validateEvent, utcStamp, escapeHtml, HttpError, haversineKm, CSP_HEADER,
 } from '../server/security.js';
 import { createExtras } from '../server/dbExtras.js';
-import { db } from '../server/excelStorage.js';
+import { db, DB_FILE_PATH } from '../server/excelStorage.js';
 import { app, isPlanLocked, getFirstDepartureUtcMs } from '../server/index.js';
+import {
+  isTursoConfigured,
+  getTursoSyncStatus,
+  restoreSqliteFromTursoIfConfigured,
+  uploadSqliteSnapshotToTurso,
+  scheduleTursoSnapshotUpload,
+  flushTursoSnapshotNow,
+} from '../server/tursoSnapshot.js';
 import { buildGoogleMapsRouteUrl, projectGpsOntoStops } from '../src/services/corridorProjection.ts';
 
 test('token: round trip, scope separation, tamper, expiry', () => {
@@ -1349,6 +1357,41 @@ test('v20.4 forgot password flow: issues 6-digit code to admin desk, rejects wro
     db.prepare('UPDATE students SET password_hash = ?, student_phone = ?, must_change_password = ?, session_version = ? WHERE roll_number = ?')
       .run(origRow.password_hash, origRow.student_phone, origRow.must_change_password, origRow.session_version, roll);
     db.prepare("DELETE FROM otp_verifications WHERE account_roll = ? AND user_type = 'STUDENT' AND purpose = 'PASSWORD_RESET'").run(roll);
+  }
+});
+
+test('v20.4.4 tursoSnapshot: no-ops cleanly when unset and /api/health reports tursoSync.enabled === false', async () => {
+  const prevUrl = process.env.TURSO_DATABASE_URL;
+  const prevToken = process.env.TURSO_AUTH_TOKEN;
+  delete process.env.TURSO_DATABASE_URL;
+  delete process.env.TURSO_AUTH_TOKEN;
+
+  const server = app.listen(0);
+  try {
+    assert.equal(isTursoConfigured(), false);
+    const status = getTursoSyncStatus();
+    assert.equal(status.enabled, false);
+    assert.equal(status.lastRestoredAt, null);
+    assert.equal(status.lastUploadedAt, null);
+    assert.equal(status.lastError, null);
+
+    assert.deepEqual(await restoreSqliteFromTursoIfConfigured(DB_FILE_PATH), { restored: false });
+    assert.deepEqual(await uploadSqliteSnapshotToTurso(db, DB_FILE_PATH), { uploaded: false });
+    assert.equal(scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 50), undefined);
+    assert.deepEqual(await flushTursoSnapshotNow(db, DB_FILE_PATH), { uploaded: false });
+
+    const port = server.address().port;
+    const res = await fetch(`http://127.0.0.1:${port}/api/health`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.status, 'ONLINE');
+    assert.ok(body.tursoSync && typeof body.tursoSync === 'object');
+    assert.equal(body.tursoSync.enabled, false);
+    assert.equal(body.tursoSync.lastError, null);
+  } finally {
+    server.close();
+    if (prevUrl !== undefined) process.env.TURSO_DATABASE_URL = prevUrl;
+    if (prevToken !== undefined) process.env.TURSO_AUTH_TOKEN = prevToken;
   }
 });
 

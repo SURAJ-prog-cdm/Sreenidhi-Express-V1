@@ -8,6 +8,13 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { db, DATA_DIR, DB_FILE_PATH, EXCEL_FILE_PATH, generateExcelFileFromDb, getExcelSummary, appendSheetRow, maskPhoneNumber, getAllStudents, createSqliteBackup } from './excelStorage.js';
 import { createExtras } from './dbExtras.js';
+import {
+  isTursoConfigured,
+  getTursoSyncStatus,
+  uploadSqliteSnapshotToTurso,
+  scheduleTursoSnapshotUpload,
+  flushTursoSnapshotNow,
+} from './tursoSnapshot.js';
 import { sendTelegramAlert } from './telegramNotifier.js';
 import { getRouteStops, ROUTE_TOPOLOGY } from './routeTopology.js';
 import * as webpushModule from 'web-push';
@@ -121,6 +128,19 @@ app.use((req, res, next) => {
       console.log(`[HTTP] ${req.method} ${url} -> ${res.statusCode} (${Date.now() - t0}ms) from ${req.ip}`);
     }
   });
+  next();
+});
+
+// Schedule debounced Turso snapshot upload after successful mutating API calls
+const TURSO_MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+app.use((req, res, next) => {
+  if (TURSO_MUTATING_METHODS.has(req.method)) {
+    res.on('finish', () => {
+      if (res.statusCode < 400) {
+        scheduleTursoSnapshotUpload(db, DB_FILE_PATH);
+      }
+    });
+  }
   next();
 });
 
@@ -264,7 +284,7 @@ app.get('/api/tiles/:theme/:z/:x/:y', tileLimiter, async (req, res) => {
 });
 
 /* ---------------- health (minimal, no internals) ---------------- */
-app.get('/api/health', (req, res) => res.json({ status: 'ONLINE' }));
+app.get('/api/health', (req, res) => res.json({ status: 'ONLINE', tursoSync: getTursoSyncStatus() }));
 
 /* ---------------- authentication ---------------- */
 app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
@@ -978,6 +998,11 @@ setInterval(() => {
   }
 }, 30_000).unref();
 setInterval(() => extras.pruneEvents(), 6 * 3600e3).unref();
+setInterval(() => {
+  if (isTursoConfigured()) {
+    void uploadSqliteSnapshotToTurso(db, DB_FILE_PATH);
+  }
+}, 60_000).unref();
 
 /* ---------------- applications (persisted; students see only their own) ---------------- */
 const APP_TYPES = new Set(['BUS_PASS_RENEWAL', 'ROUTE_CHANGE', 'FEE_GRACE_PERIOD', 'EXAM_SHUTTLE', 'FEE_CONCESSION']);
@@ -2656,13 +2681,29 @@ let server = null;
 if (isMainModule) {
   server = app.listen(PORT, () => console.log(`[TransitPulse] listening on port ${PORT} (${IS_PROD ? 'production' : 'development'})`));
   server.on('error', (err) => { console.error('[TransitPulse] server error:', err.code === 'EADDRINUSE' ? `port ${PORT} already in use` : err); process.exit(1); });
-  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
+  let shuttingDown = false;
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    const hardTimeout = setTimeout(() => process.exit(1), 9500);
+    hardTimeout.unref();
     for (const c of sseClients) { try { c.res.end(); } catch {} }
     sseClients.clear();
-    server?.closeIdleConnections?.();
-    server?.closeAllConnections?.();
-    server?.close(() => { try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); db.close(); } catch {} process.exit(0); });
-    setTimeout(() => process.exit(1), 8000).unref();
+    await new Promise((resolve) => {
+      if (!server) return resolve();
+      server.closeIdleConnections?.();
+      server.closeAllConnections?.();
+      server.close(() => resolve());
+    });
+    try {
+      await Promise.race([
+        flushTursoSnapshotNow(db, DB_FILE_PATH),
+        new Promise((resolve) => setTimeout(resolve, 8000)),
+      ]);
+    } catch {}
+    try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); db.close(); } catch {}
+    clearTimeout(hardTimeout);
+    process.exit(0);
   });
 }
 

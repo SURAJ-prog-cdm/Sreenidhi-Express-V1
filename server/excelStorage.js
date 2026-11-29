@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { DatabaseSync } from 'node:sqlite';
 import * as xlsxModule from 'xlsx';
+import { restoreSqliteFromTursoIfConfigured } from './tursoSnapshot.js';
 
 const XLSX = xlsxModule.default || xlsxModule;
 
@@ -17,6 +18,9 @@ export const EXCEL_FILE_PATH = process.env.EXCEL_FILE_PATH || path.join(DATA_DIR
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
+
+// Restore latest persisted cloud snapshot before opening SQLite (no-op unless Turso env is set)
+await restoreSqliteFromTursoIfConfigured(DB_FILE_PATH);
 
 // Initialize SQLite with WAL mode for ultra-fast, concurrent, non-blocking ACID transactions
 export const db = new DatabaseSync(DB_FILE_PATH);
