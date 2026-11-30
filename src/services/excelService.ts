@@ -534,10 +534,14 @@ class ExcelService {
     }>;
     tripStarts: Array<{
       route_id: string;
-      started_at: string;
+      started_at: string | null;
       started_at_ist?: string;
       running: number;
       headcount: number;
+      minSpeedKmh?: number | null;
+      maxSpeedKmh?: number | null;
+      avgSpeedKmh?: number | null;
+      speedSampleCount?: number;
     }>;
     summary: {
       totalStopsLogged: number;
@@ -547,6 +551,10 @@ class ExcelService {
       longestStopName: string | null;
       tooShortCount: number;
       tooLongCount: number;
+      minSpeedKmh?: number | null;
+      maxSpeedKmh?: number | null;
+      avgSpeedKmh?: number | null;
+      speedSampleCount?: number;
     };
   }> {
     const emptySummary = {
@@ -557,6 +565,10 @@ class ExcelService {
       longestStopName: null,
       tooShortCount: 0,
       tooLongCount: 0,
+      minSpeedKmh: null,
+      maxSpeedKmh: null,
+      avgSpeedKmh: null,
+      speedSampleCount: 0,
     };
     try {
       const params = new URLSearchParams();
@@ -578,10 +590,24 @@ class ExcelService {
     }
   }
 
+  public async getAllStudents(): Promise<any[]> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/students`, {
+        headers: this.authHeaders(),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : (Array.isArray(data?.students) ? data.students : []);
+    } catch {
+      return [];
+    }
+  }
+
   public async registerStudent(payload: {
     rollNumber: string;
     name: string;
-    email: string;
+    email?: string;
     password: string;
     studentPhone: string;
     pickupStop: string;
@@ -590,7 +616,7 @@ class ExcelService {
       const res = await fetch(`${this.serverBaseUrl}/api/students/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, email: payload.email ?? '' }),
         signal: AbortSignal.timeout(8000),
       });
       const data = await res.json();
@@ -603,7 +629,56 @@ class ExcelService {
     }
   }
 
-  /* ---------------- ₹0 Forgot Password Flow ---------------- */
+  public async updateStudentEmail(email: string): Promise<{ success: boolean; email?: string; message?: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/students/me/email`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        body: JSON.stringify({ email }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { success: false, message: data.error || 'Failed to update email' };
+      return { success: true, email: data.email ?? email };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error updating email' };
+    }
+  }
+
+  /* ---------------- ₹0 Forgot Password Flow (24/7 Self-Service + Optional Resend Email OTP) ---------------- */
+  public async requestSelfServicePasswordReset(payload: {
+    rollNumber: string;
+    phone: string;
+    pickupStop: string;
+    newPassword: string;
+  }): Promise<{ success: boolean; selfServiceCompleted?: boolean; message: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'self_service',
+          rollNumber: payload.rollNumber,
+          phone: payload.phone,
+          pickupStop: payload.pickupStop,
+          newPassword: payload.newPassword,
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, message: data.error || 'Verification details did not match our records.' };
+      }
+      return {
+        success: true,
+        selfServiceCompleted: Boolean(data.selfServiceCompleted),
+        message: data.message || 'Password updated! You can now sign in with your new password.',
+      };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error resetting password' };
+    }
+  }
+
   public async requestPasswordReset(
     rollNumber: string,
     contact: string
@@ -860,8 +935,22 @@ class ExcelService {
     }
   }
 
-  /* ---------------- Trip State & Delay ---------------- */
-  public async getRouteTripState(routeId: string): Promise<{ running: boolean; delayMinutes: number; headcount: number; startedAt?: string | null; expectedTomorrow: number; absentTomorrowCount?: number; hasRosterData?: boolean }> {
+  /* ---------------- Trip State, Headcount, Crowd Backup GPS & Delay ---------------- */
+  public async getRouteTripState(routeId: string): Promise<{
+    running: boolean;
+    delayMinutes: number;
+    headcount: number;
+    startedAt?: string | null;
+    expectedTomorrow: number;
+    absentTomorrowCount?: number;
+    hasRosterData?: boolean;
+    minSpeedKmh?: number | null;
+    maxSpeedKmh?: number | null;
+    avgSpeedKmh?: number | null;
+    speedSampleCount?: number;
+    isBackupGps?: boolean;
+    telemetrySource?: string | null;
+  }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/bus/state/${encodeURIComponent(routeId)}`, { headers: this.authHeaders() });
       if (!res.ok) return { running: false, delayMinutes: 0, headcount: 0, startedAt: null, expectedTomorrow: 0, absentTomorrowCount: 0, hasRosterData: false };
@@ -874,9 +963,45 @@ class ExcelService {
         expectedTomorrow: Number(d.expectedTomorrow || 0),
         absentTomorrowCount: Number(d.absentTomorrowCount || 0),
         hasRosterData: Boolean(d.hasRosterData),
+        minSpeedKmh: d.minSpeedKmh != null ? Number(d.minSpeedKmh) : null,
+        maxSpeedKmh: d.maxSpeedKmh != null ? Number(d.maxSpeedKmh) : null,
+        avgSpeedKmh: d.avgSpeedKmh != null ? Number(d.avgSpeedKmh) : null,
+        speedSampleCount: Number(d.speedSampleCount || 0),
+        isBackupGps: Boolean(d.isBackupGps),
+        telemetrySource: d.telemetrySource ?? null,
       };
     } catch {
       return { running: false, delayMinutes: 0, headcount: 0, startedAt: null, expectedTomorrow: 0, absentTomorrowCount: 0, hasRosterData: false };
+    }
+  }
+
+  public async setTripHeadcount(args: { headcount?: number; delta?: number; routeId?: string }): Promise<{ success: boolean; headcount?: number }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/bus/headcount`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        body: JSON.stringify(args),
+      });
+      if (!res.ok) return { success: false };
+      const data = await res.json().catch(() => ({}));
+      return { success: true, headcount: typeof data.headcount === 'number' ? data.headcount : undefined };
+    } catch {
+      return { success: false };
+    }
+  }
+
+  public async sendCrowdTelemetry(telemetry: { lat: number; lng: number; speedKmh?: number; heading?: number; accuracyM?: number }): Promise<{ accepted: boolean; reason?: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/bus/crowd-telemetry`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        body: JSON.stringify(telemetry),
+      });
+      if (!res.ok) return { accepted: false };
+      const data = await res.json().catch(() => ({}));
+      return { accepted: Boolean(data.accepted), reason: data.reason };
+    } catch {
+      return { accepted: false };
     }
   }
 

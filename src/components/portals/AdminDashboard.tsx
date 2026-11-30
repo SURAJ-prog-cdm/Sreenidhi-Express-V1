@@ -42,6 +42,48 @@ interface ScrutinyApplication {
   status: 'PENDING' | 'PENDING_SCRUTINY' | 'APPROVED' | 'REJECTED';
 }
 
+const PaginationControls: React.FC<{
+  totalItems: number;
+  page: number;
+  pageSize?: number;
+  onPageChange: (nextPage: number) => void;
+}> = ({ totalItems, page, pageSize = 15, onPageChange }) => {
+  if (totalItems <= 0) return null;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.max(1, Math.min(page, totalPages));
+  const start = (safePage - 1) * pageSize + 1;
+  const end = Math.min(totalItems, safePage * pageSize);
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-semibold text-slate-600 dark:border-[#2E3646] dark:text-slate-300">
+      <span>
+        Showing <b>{start}</b>–<b>{end}</b> of <b>{totalItems}</b>
+      </span>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={safePage <= 1}
+          onClick={() => onPageChange(safePage - 1)}
+          className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1 font-bold text-slate-700 hover:bg-indigo-50 disabled:opacity-45 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+        >
+          Previous
+        </button>
+        <span className="px-2 font-mono font-bold text-[#4F46E5] dark:text-cyan-300">
+          {safePage} / {totalPages}
+        </span>
+        <button
+          type="button"
+          disabled={safePage >= totalPages}
+          onClick={() => onPageChange(safePage + 1)}
+          className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1 font-bold text-slate-700 hover:bg-indigo-50 disabled:opacity-45 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  );
+};
+
 export const AdminDashboard: React.FC = () => {
   const {
     currentUser,
@@ -55,6 +97,7 @@ export const AdminDashboard: React.FC = () => {
     logoutUser,
     downloadMasterExcel,
     pushToast,
+    lastAdminEvent,
   } = useCommuteSimulation();
 
   const totalFleetBuses = buses.length || 1;
@@ -138,6 +181,13 @@ export const AdminDashboard: React.FC = () => {
     }>
   >([]);
   const [isRefreshingResets, setIsRefreshingResets] = useState(false);
+  // Shared Pagination State (15 rows per page)
+  const PAGE_SIZE = 15;
+  const [queuePage, setQueuePage] = useState(1);
+  const [logsPage, setLogsPage] = useState(1);
+  const [rosterPage, setRosterPage] = useState(1);
+  const [rosterSearch, setRosterSearch] = useState('');
+  const [rosterRows, setRosterRows] = useState<any[]>([]);
   const [driverUtilityReport, setDriverUtilityReport] = useState<Awaited<ReturnType<typeof excelService.getDriverUtilityLogs>>>({
     logs: [],
     tripStarts: [],
@@ -225,6 +275,8 @@ export const AdminDashboard: React.FC = () => {
     setAdminAccounts(adminsList);
     const resetReqs = await excelService.getPasswordResetRequests();
     setPasswordResetRequests(resetReqs);
+    const allStudents = await excelService.getAllStudents();
+    setRosterRows(Array.isArray(allStudents) ? allStudents : []);
   };
 
   const refreshPasswordResetRequests = async () => {
@@ -311,7 +363,32 @@ export const AdminDashboard: React.FC = () => {
     void reloadData();
   }, []);
 
+  // Live SSE auto-refresh (zero manual Reload needed for new registrations, reset OTPs, stop dwell logs, or headcount)
   useEffect(() => {
+    if (!lastAdminEvent) return;
+    const { type } = lastAdminEvent;
+    if (
+      type === 'REGISTRATION_CREATED' ||
+      type === 'REGISTRATION_VERIFIED' ||
+      type === 'PASSWORD_RESET_REQUESTED' ||
+      type === 'PASSWORD_RESET_COMPLETED'
+    ) {
+      void excelService.listPendingVerifications().then(setPendingVerifications).catch(() => {});
+      void excelService.getPasswordResetRequests().then(setPasswordResetRequests).catch(() => {});
+      void excelService.getAllStudents().then((rows) => setRosterRows(Array.isArray(rows) ? rows : [])).catch(() => {});
+    }
+    if (
+      type === 'STOP_LOG_UPDATED' ||
+      type === 'STOP_DWELL_RECORDED' ||
+      type === 'TRIP_STATE_UPDATED' ||
+      type === 'HEADCOUNT_UPDATED'
+    ) {
+      void fetchDriverUtilityReport();
+    }
+  }, [lastAdminEvent]);
+
+  useEffect(() => {
+    setLogsPage(1);
     let active = true;
     const loadReport = async () => {
       setIsReportLoading(true);
@@ -662,7 +739,9 @@ export const AdminDashboard: React.FC = () => {
                   No pending self-registrations awaiting Transport Office verification.
                 </p>
               ) : (
-                pendingVerifications.map((stu) => (
+                pendingVerifications
+                  .slice((queuePage - 1) * PAGE_SIZE, queuePage * PAGE_SIZE)
+                  .map((stu) => (
                   <div
                     key={stu.roll_number}
                     className="prismatic-subcard flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5"
@@ -675,7 +754,7 @@ export const AdminDashboard: React.FC = () => {
                         {stu.name}
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                        {stu.email} • Phone: <span className="font-mono">{stu.student_phone || 'N/A'}</span>
+                        {stu.email || 'No email'} • Phone: <span className="font-mono">{stu.student_phone || 'N/A'}</span>
                       </p>
                     </div>
 
@@ -738,7 +817,9 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <div className="mt-2.5 space-y-2">
-                  {passwordResetRequests.map((req) => {
+                  {passwordResetRequests
+                    .slice((queuePage - 1) * PAGE_SIZE, queuePage * PAGE_SIZE)
+                    .map((req) => {
                     const minsRemaining = Math.max(1, Math.ceil((req.expires_at - Date.now()) / 60000));
                     return (
                       <div
@@ -765,6 +846,12 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
             )}
+            <PaginationControls
+              totalItems={Math.max(pendingVerifications.length, passwordResetRequests.length)}
+              page={queuePage}
+              pageSize={PAGE_SIZE}
+              onPageChange={setQueuePage}
+            />
           </div>
 
           {/* Detailed Timestamps & Stop Duration Report Panel */}
@@ -880,6 +967,34 @@ export const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
+            {/* Live Speed Telemetry Metrics Row */}
+            <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+              <div className="prismatic-subcard rounded-2xl p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Min Moving Speed
+                </p>
+                <p className="font-mono-timer mt-1 text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                  {driverUtilityReport.summary.minSpeedKmh != null ? `${driverUtilityReport.summary.minSpeedKmh} km/h` : '—'}
+                </p>
+              </div>
+              <div className="prismatic-subcard rounded-2xl p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Avg Speed ({driverUtilityReport.summary.speedSampleCount || 0} samples)
+                </p>
+                <p className="font-mono-timer mt-1 text-base sm:text-lg font-black text-[#4F46E5] dark:text-cyan-300">
+                  {driverUtilityReport.summary.avgSpeedKmh != null ? `${driverUtilityReport.summary.avgSpeedKmh} km/h` : '—'}
+                </p>
+              </div>
+              <div className="prismatic-subcard rounded-2xl p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Max Speed
+                </p>
+                <p className="font-mono-timer mt-1 text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-300">
+                  {driverUtilityReport.summary.maxSpeedKmh != null ? `${driverUtilityReport.summary.maxSpeedKmh} km/h` : '—'}
+                </p>
+              </div>
+            </div>
+
             {/* Latest Trip Starts Strip */}
             {driverUtilityReport.tripStarts.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -906,6 +1021,11 @@ export const AdminDashboard: React.FC = () => {
                     <span className="font-semibold text-slate-700 dark:text-slate-300">
                       Headcount: {trip.headcount || 0}
                     </span>
+                    {trip.avgSpeedKmh != null && (
+                      <span className="font-mono text-[10px] font-bold text-[#4F46E5] dark:text-cyan-300">
+                        Speed: {trip.minSpeedKmh ?? '—'}–{trip.maxSpeedKmh ?? '—'} km/h (avg {trip.avgSpeedKmh})
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>
@@ -917,6 +1037,7 @@ export const AdminDashboard: React.FC = () => {
                 No stop timestamps recorded for this filter yet. Start a trip in the Driver Console and pass a stop geofence (or tap Depart Stop) to log live arrival, departure, and stopping duration.
               </p>
             ) : (
+              <>
               <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-[#2E3646]">
                 <table className="w-full min-w-[740px] text-left text-xs">
                   <thead className="bg-[#F7F9FF] text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:bg-[#141821] dark:text-slate-300 border-b border-slate-200/80 dark:border-[#2E3646]">
@@ -932,7 +1053,9 @@ export const AdminDashboard: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#2E3646] dark:bg-[#1E2430]">
-                    {driverUtilityReport.logs.map((row) => {
+                    {driverUtilityReport.logs
+                      .slice((logsPage - 1) * PAGE_SIZE, logsPage * PAGE_SIZE)
+                      .map((row) => {
                       const delay = row.delay_minutes;
                       const varianceBadge =
                         delay === null || delay === undefined ? (
@@ -996,8 +1119,108 @@ export const AdminDashboard: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              <PaginationControls
+                totalItems={driverUtilityReport.logs.length}
+                page={logsPage}
+                pageSize={PAGE_SIZE}
+                onPageChange={setLogsPage}
+              />
+              </>
             )}
           </div>
+
+          {/* Paginated Student Roster Card (15 rows/page) */}
+          {(() => {
+            const q = rosterSearch.trim().toLowerCase();
+            const filteredRoster = q
+              ? rosterRows.filter((r) =>
+                  `${r['Roll Number'] || r.roll_number || ''} ${r['Student Name'] || r.name || ''} ${r['Pickup Stop'] || r.pickup_stop || ''} ${r['Assigned Route'] || r.route_id || ''}`
+                    .toLowerCase()
+                    .includes(q)
+                )
+              : rosterRows;
+            const visibleRoster = filteredRoster.slice((rosterPage - 1) * PAGE_SIZE, rosterPage * PAGE_SIZE);
+            return (
+              <div className="prismatic-card rounded-3xl p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                      Registered Student &amp; Faculty Roster ({filteredRoster.length})
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Authoritative SQLite commuter manifest across routes (15 per page).
+                    </p>
+                  </div>
+                  <input
+                    type="search"
+                    value={rosterSearch}
+                    onChange={(e) => {
+                      setRosterSearch(e.target.value);
+                      setRosterPage(1);
+                    }}
+                    placeholder="Filter roll, name, stop..."
+                    className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  />
+                </div>
+                {filteredRoster.length === 0 ? (
+                  <p className="mt-4 rounded-2xl border border-dashed border-indigo-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+                    No matching riders found.
+                  </p>
+                ) : (
+                  <>
+                    <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-[#2E3646]">
+                      <table className="w-full min-w-[680px] text-left text-xs">
+                        <thead className="bg-[#F7F9FF] text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:bg-[#141821] dark:text-slate-300 border-b border-slate-200/80 dark:border-[#2E3646]">
+                          <tr>
+                            <th className="px-3 py-2.5">Roll / ID</th>
+                            <th className="px-3 py-2.5">Name</th>
+                            <th className="px-3 py-2.5">Route</th>
+                            <th className="px-3 py-2.5">Pickup Stop</th>
+                            <th className="px-3 py-2.5">Email</th>
+                            <th className="px-3 py-2.5">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#2E3646] dark:bg-[#1E2430]">
+                          {visibleRoster.map((r, idx) => {
+                            const roll = r['Roll Number'] || r.roll_number || `row-${idx}`;
+                            const name = r['Student Name'] || r.name || 'Rider';
+                            const routeLabel = r['Assigned Route'] || r.route_id || 'UNASSIGNED';
+                            const stop = r['Pickup Stop'] || r.pickup_stop || '—';
+                            const email = r['Email'] || r.email || '—';
+                            const status = r.verification_status || r['Pass Status'] || r.pass_status || 'VERIFIED';
+                            return (
+                              <tr key={roll} className="hover:bg-[#F7F9FF]/70 dark:hover:bg-[#242B38]/60">
+                                <td className="px-3 py-2 font-mono font-bold text-[#4F46E5] dark:text-cyan-300 whitespace-nowrap">
+                                  {roll}
+                                </td>
+                                <td className="px-3 py-2 font-bold text-slate-900 dark:text-white">{name}</td>
+                                <td className="px-3 py-2 font-mono uppercase text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                                  {routeLabel}
+                                </td>
+                                <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{stop}</td>
+                                <td className="px-3 py-2 text-slate-500 dark:text-slate-400 truncate max-w-[160px]">{email}</td>
+                                <td className="px-3 py-2 whitespace-nowrap">
+                                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                                    {status}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <PaginationControls
+                      totalItems={filteredRoster.length}
+                      page={rosterPage}
+                      pageSize={PAGE_SIZE}
+                      onPageChange={setRosterPage}
+                    />
+                  </>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Master Scrutiny & Approval Workflow */}
           <div className="prismatic-card rounded-3xl p-5">

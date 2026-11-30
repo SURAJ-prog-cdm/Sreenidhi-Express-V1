@@ -118,6 +118,8 @@ export interface StudentRecord {
   areaClusterId?: string;
   riderType?: 'STUDENT' | 'FACULTY';
   gender?: 'M' | 'F';
+  email?: string;
+  studentPhone?: string;
 }
 
 export interface BusVehicle {
@@ -143,6 +145,14 @@ export interface BusVehicle {
   currentStopIndex: number;
   segmentProgress: number; // 0 to 1 between currentStopIndex and next
   speedKmh: number;
+  gpsStatus?: 'CONNECTED' | 'RECONNECTING' | 'IDLE';
+  gpsAccuracyMeters?: number | null;
+  gpsSource?: 'DRIVER_GPS' | 'CROWD_BACKUP';
+  isBackupGps?: boolean;
+  minSpeedKmh?: number | null;
+  maxSpeedKmh?: number | null;
+  avgSpeedKmh?: number | null;
+  speedSampleCount?: number;
   trafficDelayMinutes: number;
   skippedClusterIds: string[];
   rescueAssignedRouteId: string | null;

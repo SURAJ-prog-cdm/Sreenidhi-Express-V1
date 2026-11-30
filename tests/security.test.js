@@ -5,7 +5,7 @@ import {
   signToken, verifyToken, hashPassword, verifyPassword, rateLimit, gateToken, verifyGateToken,
   normalizeRoute, validateEvent, utcStamp, escapeHtml, HttpError, haversineKm, CSP_HEADER,
 } from '../server/security.js';
-import { createExtras } from '../server/dbExtras.js';
+import { createExtras, computeNextSpeedStats } from '../server/dbExtras.js';
 import { db, DB_FILE_PATH } from '../server/excelStorage.js';
 import { app, isPlanLocked, getFirstDepartureUtcMs } from '../server/index.js';
 import {
@@ -16,7 +16,7 @@ import {
   scheduleTursoSnapshotUpload,
   flushTursoSnapshotNow,
 } from '../server/tursoSnapshot.js';
-import { buildGoogleMapsRouteUrl, projectGpsOntoStops } from '../src/services/corridorProjection.ts';
+import { buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } from '../src/services/corridorProjection.ts';
 
 test('token: round trip, scope separation, tamper, expiry', () => {
   const t = signToken({ sub: 'X', role: 'STUDENT' });
@@ -382,17 +382,24 @@ test('route-51: locked route plan freezes skippedClusterIds and clusters[].isSki
   assert.equal(plan.skippedClusterIds.includes('cluster-erragadda-esi'), false, 'Unlocked plan recalculates live attendance');
 });
 
-test('applications: migrate seeds APP-2026-881 and reviewApplication updates status', () => {
-  const { x } = freshDb();
-  const app = x.getApplication('APP-2026-881');
-  assert.ok(app, 'APP-2026-881 must be seeded on fresh DB');
-  assert.equal(app.roll_number, '26011CSEAI0109');
-  assert.equal(app.status, 'PENDING_SCRUTINY');
-  x.reviewApplication('APP-2026-881', 'APPROVED', 'Verified', 'Admin');
-  const updated = x.getApplication('APP-2026-881');
-  assert.equal(updated.status, 'APPROVED');
-  assert.equal(updated.admin_note, 'Verified');
-  assert.equal(updated.reviewed_by, 'Admin');
+test('applications: migrate seeds APP-2026-881 when ENABLE_DEMO_SEED=true and reviewApplication updates status', () => {
+  const prevDemo = process.env.ENABLE_DEMO_SEED;
+  process.env.ENABLE_DEMO_SEED = 'true';
+  try {
+    const { x } = freshDb();
+    const appRow = x.getApplication('APP-2026-881');
+    assert.ok(appRow, 'APP-2026-881 must be seeded on fresh DB when ENABLE_DEMO_SEED=true');
+    assert.equal(appRow.roll_number, '26011CSEAI0109');
+    assert.equal(appRow.status, 'PENDING_SCRUTINY');
+    x.reviewApplication('APP-2026-881', 'APPROVED', 'Verified', 'Admin');
+    const updated = x.getApplication('APP-2026-881');
+    assert.equal(updated.status, 'APPROVED');
+    assert.equal(updated.admin_note, 'Verified');
+    assert.equal(updated.reviewed_by, 'Admin');
+  } finally {
+    if (prevDemo === undefined) delete process.env.ENABLE_DEMO_SEED;
+    else process.env.ENABLE_DEMO_SEED = prevDemo;
+  }
 });
 
 test('billing cycle reset & faculty rider separation', () => {
@@ -1392,6 +1399,288 @@ test('v20.4.4 tursoSnapshot: no-ops cleanly when unset and /api/health reports t
     server.close();
     if (prevUrl !== undefined) process.env.TURSO_DATABASE_URL = prevUrl;
     if (prevToken !== undefined) process.env.TURSO_AUTH_TOKEN = prevToken;
+  }
+});
+
+test('v20.5.0 auth: /api/auth/login alias, optional email register/update, 24/7 self-service reset & OTP whitespace tolerance', async () => {
+  const prevResend = process.env.RESEND_API_KEY;
+  delete process.env.RESEND_API_KEY;
+  const roll = '26999V2050';
+  db.prepare('DELETE FROM students WHERE roll_number = ?').run(roll);
+  db.prepare("DELETE FROM otp_verifications WHERE account_roll = ? AND user_type = 'STUDENT' AND purpose = 'PASSWORD_RESET'").run(roll);
+
+  const server = app.listen(0);
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    // 1. Register with optional blank email
+    const regRes = await fetch(`${base}/api/students/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rollNumber: '  26999v2050  ',
+        name: 'Pilot Rider',
+        email: '',
+        password: 'InitialPass#1',
+        studentPhone: '9888877777',
+        pickupStop: 'Erragadda',
+      }),
+    });
+    assert.equal(regRes.status, 201);
+
+    // 2. Approve via admin
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+    const verifyRes = await fetch(`${base}/api/admin/students/${roll}/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ approved: true, routeId: 'route-51', pickupStop: 'Erragadda' }),
+    });
+    assert.equal(verifyRes.status, 200);
+
+    // 3. Login via /api/auth/login alias using lowercase + whitespace roll
+    const loginRes = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: ' 26999v2050 ', password: 'InitialPass#1' }),
+    });
+    assert.equal(loginRes.status, 200);
+    const loginBody = await loginRes.json();
+    assert.equal(loginBody.success, true);
+    const studentToken = loginBody.token;
+
+    // 4. Add optional email from Student Portal
+    const emailRes = await fetch(`${base}/api/students/me/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${studentToken}` },
+      body: JSON.stringify({ email: 'pilot2050@sreenidhi.edu.in' }),
+    });
+    assert.equal(emailRes.status, 200);
+    const updatedStudent = db.prepare('SELECT email FROM students WHERE roll_number = ?').get(roll);
+    assert.equal(updatedStudent.email, 'pilot2050@sreenidhi.edu.in');
+
+    // 5. 24/7 Self-Service Instant Reset rejects wrong stop, succeeds when roll + phone + stop match
+    const badSelfRes = await fetch(`${base}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'self_service',
+        rollNumber: roll,
+        phone: '9888877777',
+        pickupStop: 'Tarnaka',
+        newPassword: 'SelfReset#2026',
+      }),
+    });
+    assert.equal(badSelfRes.status, 400);
+
+    const goodSelfRes = await fetch(`${base}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'self_service',
+        rollNumber: ' 26999v2050 ',
+        phone: '+91 98888 77777',
+        pickupStop: 'Erragadda',
+        newPassword: 'SelfReset#2026',
+      }),
+    });
+    assert.equal(goodSelfRes.status, 200);
+    const selfJson = await goodSelfRes.json();
+    assert.equal(selfJson.selfServiceCompleted, true);
+
+    const loginAfterSelf = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: roll, password: 'SelfReset#2026' }),
+    });
+    assert.equal(loginAfterSelf.status, 200);
+
+    // 6. 6-digit OTP request falls back cleanly when RESEND_API_KEY is unset and handles spaces on submit
+    const reqOtpRes = await fetch(`${base}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: roll, contact: 'pilot2050@sreenidhi.edu.in' }),
+    });
+    assert.equal(reqOtpRes.status, 200);
+
+    const listRes = await fetch(`${base}/api/admin/password-reset-requests`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    const listData = await listRes.json();
+    const entry = listData.requests.find((r) => r.account_roll === roll);
+    assert.ok(entry && /^\d{6}$/.test(entry.otp));
+    assert.ok(entry.expires_at - entry.created_at >= 29 * 60 * 1000, 'Reset code expiry must be ~30 minutes');
+
+    const spacedCode = `${entry.otp.slice(0, 3)} ${entry.otp.slice(3)}`;
+    const confirmRes = await fetch(`${base}/api/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: ' 26999v2050 ', code: spacedCode, newPassword: 'EmailOtpReset#9' }),
+    });
+    assert.equal(confirmRes.status, 200);
+
+    const finalLogin = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: roll, password: 'EmailOtpReset#9' }),
+    });
+    assert.equal(finalLogin.status, 200);
+  } finally {
+    server.close();
+    db.prepare('DELETE FROM students WHERE roll_number = ?').run(roll);
+    db.prepare("DELETE FROM otp_verifications WHERE account_roll = ? AND user_type = 'STUDENT' AND purpose = 'PASSWORD_RESET'").run(roll);
+    if (prevResend !== undefined) process.env.RESEND_API_KEY = prevResend;
+  }
+});
+
+test('v20.5.0 GPS smoothing, speed stats (<2 & >100 filter), live headcount & crowd failover gate', async () => {
+  // Pure speed stats filtering
+  let st = computeNextSpeedStats({}, 1.2);
+  assert.equal(st.accepted, false, 'Idling < 2 km/h must be ignored');
+  st = computeNextSpeedStats(st, 118);
+  assert.equal(st.accepted, false, 'GPS spike > 100 km/h must be ignored');
+  st = computeNextSpeedStats(st, 18);
+  st = computeNextSpeedStats(st, 42);
+  st = computeNextSpeedStats(st, 60);
+  assert.equal(st.accepted, true);
+  assert.equal(st.minSpeedKmh, 18);
+  assert.equal(st.maxSpeedKmh, 60);
+  assert.equal(st.avgSpeedKmh, 40);
+  assert.equal(st.speedSampleCount, 3);
+
+  // Pure 3-sample inverse-accuracy GPS smoothing + >60m accuracy + >120 km/h jump rejection
+  let buf = [];
+  const noisy = filterAndSmoothGpsSample(buf, { lat: 17.45, lng: 78.43, accuracyM: 95, timestampMs: 1000 });
+  assert.equal(noisy.accepted, false);
+  assert.equal(noisy.reason, 'LOW_ACCURACY');
+
+  const f1 = filterAndSmoothGpsSample(buf, { lat: 17.450, lng: 78.430, accuracyM: 30, timestampMs: 1000 });
+  assert.equal(f1.accepted, true);
+  buf = f1.nextBuffer;
+
+  const jump = filterAndSmoothGpsSample(buf, { lat: 17.650, lng: 78.650, accuracyM: 10, timestampMs: 2000 });
+  assert.equal(jump.accepted, false);
+  assert.equal(jump.reason, 'JUMP_REJECTED');
+
+  const f2 = filterAndSmoothGpsSample(buf, { lat: 17.4503, lng: 78.4303, accuracyM: 5, timestampMs: 3000 });
+  assert.equal(f2.accepted, true);
+  assert.ok(Math.abs(f2.smoothed.lat - 17.4503) < 0.0001, 'Higher accuracy sample must dominate smoothed position');
+
+  // API integration for headcount, speed summary & crowd failover gating
+  const prevTrip = db.prepare("SELECT * FROM trip_states WHERE route_id = 'route-51'").get();
+  const maxAttId = db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM boarding_attendance').get().m;
+  const server = app.listen(0);
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    const driverToken = signToken({ sub: 'DRIVER-51', name: 'Route 51 Driver', role: 'DRIVER', routeId: 'route-51' });
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+    const stuToken = signToken({ sub: '26011CSEAI0109', name: 'Suraj', role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 });
+
+    assert.equal((await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify({ running: true, routeId: 'route-51' }),
+    })).status, 200);
+
+    const hcRes = await fetch(`${base}/api/bus/headcount`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify({ headcount: 27, routeId: 'route-51' }),
+    });
+    assert.equal(hcRes.status, 200);
+    assert.equal((await hcRes.json()).headcount, 27);
+
+    for (const sp of [1.0, 125, 36, 44]) {
+      const telRes = await fetch(`${base}/api/bus/telemetry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+        body: JSON.stringify({ lat: 17.4558, lng: 78.4294, speedKmh: sp }),
+      });
+      assert.equal(telRes.status, 200);
+    }
+
+    const utilRes = await fetch(`${base}/api/admin/driver-utility?routeId=route-51`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(utilRes.status, 200);
+    const utilBody = await utilRes.json();
+    assert.equal(utilBody.summary.minSpeedKmh, 36);
+    assert.equal(utilBody.summary.maxSpeedKmh, 44);
+    assert.equal(utilBody.summary.avgSpeedKmh, 40);
+
+    const csvRes = await fetch(`${base}/api/export?type=driver_utility&routeId=route-51`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    const csvText = await csvRes.text();
+    assert.ok(csvText.includes('Min Speed (km/h)'), 'CSV export must include speed columns');
+
+    // Unboarded student cannot inject crowd telemetry
+    db.prepare("DELETE FROM boarding_attendance WHERE roll_number = '26011CSEAI0109' AND date(timestamp) = date('now')").run();
+    const unboardedCrowdRes = await fetch(`${base}/api/bus/crowd-telemetry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${stuToken}` },
+      body: JSON.stringify({ lat: 17.456, lng: 78.43, speedKmh: 30, accuracyM: 12 }),
+    });
+    assert.equal(unboardedCrowdRes.status, 403);
+
+    // Driver boards student via official API -> crowd telemetry respects active driver GPS
+    assert.equal((await fetch(`${base}/api/driver/board-stop`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify({ stopName: 'Erragadda', students: [{ rollNumber: '26011CSEAI0109' }] }),
+    })).status, 200);
+
+    const crowdRes = await fetch(`${base}/api/bus/crowd-telemetry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${stuToken}` },
+      body: JSON.stringify({ lat: 17.456, lng: 78.43, speedKmh: 30, accuracyM: 12 }),
+    });
+    assert.equal(crowdRes.status, 200);
+    const crowdData = await crowdRes.json();
+    assert.equal(crowdData.accepted, false);
+    assert.equal(crowdData.reason, 'DRIVER_GPS_ACTIVE');
+  } finally {
+    server.close();
+    db.prepare('DELETE FROM boarding_attendance WHERE id > ?').run(maxAttId);
+    if (prevTrip) {
+      db.prepare(`UPDATE trip_states SET running = ?, delay_minutes = ?, headcount = ?, started_at = ?, min_speed_kmh = ?, max_speed_kmh = ?, avg_speed_kmh = ?, speed_sum_kmh = ?, speed_sample_count = ? WHERE route_id = 'route-51'`)
+        .run(prevTrip.running, prevTrip.delay_minutes, prevTrip.headcount, prevTrip.started_at, prevTrip.min_speed_kmh, prevTrip.max_speed_kmh, prevTrip.avg_speed_kmh, prevTrip.speed_sum_kmh, prevTrip.speed_sample_count);
+    } else {
+      db.prepare("DELETE FROM trip_states WHERE route_id = 'route-51'").run();
+    }
+  }
+});
+
+test('v20.5.0 sliding-window Google Maps route url: uses livePosition origin and slices <= 9 consecutive upcoming stops', () => {
+  const fullRoute51 = Array.from({ length: 14 }, (_, i) => ({
+    lat: Number((17.45 + i * 0.005).toFixed(4)),
+    lng: Number((78.43 + i * 0.01).toFixed(4)),
+  }));
+  const livePos = { lat: 17.466, lng: 78.462 };
+  const earlyUrl = buildGoogleMapsRouteUrl(fullRoute51, { livePosition: livePos, startFromStopIndex: 3 });
+  const parsedEarly = new URL(earlyUrl);
+  assert.equal(parsedEarly.searchParams.get('origin'), '17.466,78.462');
+  assert.equal(parsedEarly.searchParams.get('destination'), `${fullRoute51[13].lat},${fullRoute51[13].lng}`);
+  const earlyWaypoints = (parsedEarly.searchParams.get('waypoints') || '').split('|').filter(Boolean);
+  assert.equal(earlyWaypoints.length, 9);
+  assert.equal(earlyWaypoints[0], `${fullRoute51[3].lat},${fullRoute51[3].lng}`);
+
+  const lateUrl = buildGoogleMapsRouteUrl(fullRoute51, { livePosition: livePos, startFromStopIndex: 10 });
+  const lateWaypoints = (new URL(lateUrl).searchParams.get('waypoints') || '').split('|').filter(Boolean);
+  assert.equal(lateWaypoints.length, 3);
+  assert.equal(lateWaypoints[0], `${fullRoute51[10].lat},${fullRoute51[10].lng}`);
+});
+
+test('v20.5.0 zero fake seed data in production when ENABLE_DEMO_SEED is unset', () => {
+  const prevDemo = process.env.ENABLE_DEMO_SEED;
+  delete process.env.ENABLE_DEMO_SEED;
+  try {
+    const { db: cleanDb, x } = freshDb();
+    assert.equal(cleanDb.prepare('SELECT COUNT(*) as c FROM mobile_notifications').get().c, 0);
+    assert.equal(x.getApplication('APP-2026-881'), undefined);
+    assert.equal(cleanDb.prepare("SELECT COUNT(*) as c FROM telegram_link_codes WHERE code IN ('PARENT51', 'PARENT14')").get().c, 0);
+  } finally {
+    if (prevDemo !== undefined) process.env.ENABLE_DEMO_SEED = prevDemo;
   }
 });
 

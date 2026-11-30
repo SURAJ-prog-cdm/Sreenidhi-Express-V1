@@ -3,6 +3,33 @@ import crypto from 'node:crypto';
 import { resolveStopForStudent, ROUTE_TOPOLOGY, normalizeRouteTopologyId, ROUTE_51_SEED_RIDERS } from './routeTopology.js';
 import { hashPassword } from './security.js';
 
+export function computeNextSpeedStats(prevStats, rawSpeedKmh) {
+  const prev = prevStats && typeof prevStats === 'object' ? prevStats : {};
+  const speed = Number(rawSpeedKmh);
+  const base = {
+    minSpeedKmh: prev.minSpeedKmh != null && Number.isFinite(Number(prev.minSpeedKmh)) ? Number(prev.minSpeedKmh) : null,
+    maxSpeedKmh: prev.maxSpeedKmh != null && Number.isFinite(Number(prev.maxSpeedKmh)) ? Number(prev.maxSpeedKmh) : null,
+    avgSpeedKmh: prev.avgSpeedKmh != null && Number.isFinite(Number(prev.avgSpeedKmh)) ? Number(prev.avgSpeedKmh) : null,
+    speedSumKmh: Number(prev.speedSumKmh || 0),
+    speedSampleCount: Number(prev.speedSampleCount || 0),
+  };
+  if (!Number.isFinite(speed) || speed < 2 || speed > 100) {
+    return { ...base, accepted: false };
+  }
+  const count = base.speedSampleCount + 1;
+  const sum = Number((base.speedSumKmh + speed).toFixed(2));
+  const minRaw = base.minSpeedKmh !== null ? Math.min(base.minSpeedKmh, speed) : speed;
+  const maxRaw = base.maxSpeedKmh !== null ? Math.max(base.maxSpeedKmh, speed) : speed;
+  return {
+    minSpeedKmh: Number(minRaw.toFixed(1)),
+    maxSpeedKmh: Number(maxRaw.toFixed(1)),
+    avgSpeedKmh: Number((sum / count).toFixed(1)),
+    speedSumKmh: sum,
+    speedSampleCount: count,
+    accepted: true,
+  };
+}
+
 export function createExtras(db) {
   const cols = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
   const addCol = (t, c, def) => { if (!cols(t).includes(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`); };
@@ -201,6 +228,12 @@ export function createExtras(db) {
       });
     }
     addCol('telegram_link_codes', 'kind', "TEXT NOT NULL DEFAULT 'TELEGRAM'");
+    addCol('trip_states', 'started_at', 'TEXT');
+    addCol('trip_states', 'min_speed_kmh', 'REAL');
+    addCol('trip_states', 'max_speed_kmh', 'REAL');
+    addCol('trip_states', 'avg_speed_kmh', 'REAL');
+    addCol('trip_states', 'speed_sum_kmh', 'REAL NOT NULL DEFAULT 0');
+    addCol('trip_states', 'speed_sample_count', 'INTEGER NOT NULL DEFAULT 0');
     // The seed file creates a duplicate 'SUH24AIM014' alias row for Aarav; fold it away.
     db.prepare("DELETE FROM students WHERE roll_number = 'SUH24AIM014' AND EXISTS (SELECT 1 FROM students WHERE roll_number='23SN1A0501')").run();
 
@@ -223,9 +256,11 @@ export function createExtras(db) {
       // Non-fatal if tables not yet initialized
     }
 
-    // Seed default sample notifications if table is empty
+    const demoSeedEnabled = process.env.ENABLE_DEMO_SEED === 'true';
+
+    // Seed sample notifications only when demo seed mode is explicitly enabled
     const notifCount = db.prepare('SELECT COUNT(*) as c FROM mobile_notifications').get()?.c || 0;
-    if (notifCount === 0) {
+    if (demoSeedEnabled && notifCount === 0) {
       const now = Date.now();
       db.prepare(`INSERT INTO mobile_notifications (ts, recipient_type, roll_number, phone_number, category, title, message, status, channel) VALUES
         (?, 'ALL', '23SN1A0501', '+91 98765 43210', 'TRIP_STARTED', '🚀 Trip Started: Bus #14 En Route', 'Route 14 bus has departed Tarnaka terminal at 07:15 AM. Live GPS tracking is active.', 'DELIVERED', 'IN_APP_SMS'),
@@ -298,54 +333,66 @@ export function createExtras(db) {
       db.prepare("INSERT OR IGNORE INTO migration_flags (name, applied_at) VALUES ('route_51_manifest_seed_v1', ?)").run(Date.now());
       console.log('[dbExtras] Seeded 26 Route 51 manifest riders (18 students, 8 faculty)');
 
-      // Fix 3 (P1): Backfill Dev password_hash for Legacy Seed Students on Fresh DB
-      if (process.env.NODE_ENV !== 'production') {
-        const legacyRolls = ['23SN1A0501', '23SN1A0542', '23SN1A0588', '23SN1A1208', '23SN1A0419'];
-        const updateLegacy = db.prepare('UPDATE students SET password_hash = COALESCE(password_hash, ?) WHERE roll_number = ?');
-        for (const roll of legacyRolls) {
-          updateLegacy.run(studentHash, roll);
+      // Legacy demo accounts, fake applications, and demo parent codes are only seeded when ENABLE_DEMO_SEED === 'true'
+      if (demoSeedEnabled) {
+        if (process.env.NODE_ENV !== 'production') {
+          const legacyRolls = ['23SN1A0501', '23SN1A0542', '23SN1A0588', '23SN1A1208', '23SN1A0419'];
+          const updateLegacy = db.prepare('UPDATE students SET password_hash = COALESCE(password_hash, ?) WHERE roll_number = ?');
+          for (const roll of legacyRolls) {
+            updateLegacy.run(studentHash, roll);
+          }
         }
-      }
 
-      // Fix 1 (P0): Seed 2 real Route 51 applications if applications table is empty
-      const appCount = db.prepare('SELECT COUNT(*) as c FROM applications').get()?.c || 0;
-      if (appCount === 0) {
-        const nowIso = new Date().toISOString();
-        const insertApp = db.prepare(`
-          INSERT INTO applications (id, roll_number, student_name, request_type, title, description, status, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `);
-        insertApp.run(
-          'APP-2026-881',
-          '26011CSEAI0109',
-          'Makineedi Sai Venkata Syam Suraj',
-          'BUS_PASS_RENEWAL',
-          'Semester Bus Pass Fee Clearance',
-          'College transport fee paid via SBI portal; request Route 51 pass activation.',
-          'PENDING_SCRUTINY',
-          nowIso
-        );
-        insertApp.run(
-          'APP-2026-882',
-          '26011CSEAI0112',
-          'Mallu Jaswanth Reddy',
-          'ROUTE_CHANGE',
-          'Alternate Evening Drop at Ameerpet Metro',
-          'Attending evening project lab until 6:00 PM on Route 51.',
-          'PENDING_SCRUTINY',
-          nowIso
-        );
-      }
+        const appCount = db.prepare('SELECT COUNT(*) as c FROM applications').get()?.c || 0;
+        if (appCount === 0) {
+          const nowIso = new Date().toISOString();
+          const insertApp = db.prepare(`
+            INSERT INTO applications (id, roll_number, student_name, request_type, title, description, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          `);
+          insertApp.run(
+            'APP-2026-881',
+            '26011CSEAI0109',
+            'Makineedi Sai Venkata Syam Suraj',
+            'BUS_PASS_RENEWAL',
+            'Semester Bus Pass Fee Clearance',
+            'College transport fee paid via SBI portal; request Route 51 pass activation.',
+            'PENDING_SCRUTINY',
+            nowIso
+          );
+          insertApp.run(
+            'APP-2026-882',
+            '26011CSEAI0112',
+            'Mallu Jaswanth Reddy',
+            'ROUTE_CHANGE',
+            'Alternate Evening Drop at Ameerpet Metro',
+            'Attending evening project lab until 6:00 PM on Route 51.',
+            'PENDING_SCRUTINY',
+            nowIso
+          );
+        }
 
-      // Seed persistent demo parent access codes (1-year validity for demo convenience)
-      if (process.env.NODE_ENV === 'production') {
-        db.prepare("DELETE FROM telegram_link_codes WHERE code IN ('PARENT51', 'PARENT14')").run();
-      } else {
         db.prepare(`
           INSERT OR REPLACE INTO telegram_link_codes (code, roll_number, expires_at, kind)
           VALUES ('PARENT51', '26011CSEAI0109', ?, 'PARENT'),
                  ('PARENT14', '23SN1A0501', ?, 'PARENT')
         `).run(Date.now() + 365 * 864e5, Date.now() + 365 * 864e5);
+      } else {
+        db.prepare("DELETE FROM telegram_link_codes WHERE code IN ('PARENT51', 'PARENT14')").run();
+        const demoPurgeDone = db.prepare("SELECT 1 FROM migration_flags WHERE name = 'demo_purge_v20_5'").get();
+        if (!demoPurgeDone) {
+          db.prepare("DELETE FROM applications WHERE id IN ('APP-2026-881', 'APP-2026-882')").run();
+          db.prepare(`DELETE FROM mobile_notifications WHERE title IN (
+            '🚀 Trip Started: Bus #14 En Route',
+            '⏱️ 5-Minute Heads Up: Tarnaka Stop',
+            '🎒 Boarding Confirmed: Aarav Sharma',
+            'Traffic Bottleneck at Ghatkesar',
+            'Bus 14 Departed Tarnaka',
+            'Welcome to Sreenidhi Express'
+          )`).run();
+          db.prepare("DELETE FROM students WHERE roll_number IN ('23SN1A0501', '23SN1A0542', '23SN1A0588', '23SN1A1208', '23SN1A0419')").run();
+          db.prepare("INSERT OR IGNORE INTO migration_flags (name, applied_at) VALUES ('demo_purge_v20_5', ?)").run(Date.now());
+        }
       }
     } catch (e) {
       console.warn('[dbExtras] Route 51 seeding non-fatal:', e);
@@ -358,13 +405,15 @@ export function createExtras(db) {
     try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
   }
 
-  const getStudentRow = (roll) => db.prepare('SELECT * FROM students WHERE roll_number = ?').get(roll);
-  const setPasswordHash = (roll, hash) => db.prepare('UPDATE students SET password_hash = ? WHERE roll_number = ?').run(hash, roll).changes > 0;
+  const normalizeRoll = (roll) => String(roll || '').trim().toUpperCase();
+  const getStudentRow = (roll) => db.prepare('SELECT * FROM students WHERE roll_number = ?').get(normalizeRoll(roll));
+  const setPasswordHash = (roll, hash) => db.prepare('UPDATE students SET password_hash = ? WHERE roll_number = ?').run(hash, normalizeRoll(roll)).changes > 0;
+  const updateStudentEmail = (roll, email) => db.prepare('UPDATE students SET email = ? WHERE roll_number = ?').run(String(email || '').trim().toLowerCase(), normalizeRoll(roll)).changes > 0;
   const getSessionVersion = (roll) => Number(getStudentRow(roll)?.session_version || 0);
   const isSessionCurrent = (roll, version) => getSessionVersion(roll) === Number(version || 0);
   const revokeStudentSessions = (roll) =>
-    db.prepare('UPDATE students SET session_version = COALESCE(session_version, 0) + 1 WHERE roll_number = ?').run(roll).changes > 0;
-  const touchLastActive = (roll) => db.prepare("UPDATE students SET last_active = ? WHERE roll_number = ?").run(new Date().toISOString().replace('T', ' ').slice(0, 19), roll);
+    db.prepare('UPDATE students SET session_version = COALESCE(session_version, 0) + 1 WHERE roll_number = ?').run(normalizeRoll(roll)).changes > 0;
+  const touchLastActive = (roll) => db.prepare("UPDATE students SET last_active = ? WHERE roll_number = ?").run(new Date().toISOString().replace('T', ' ').slice(0, 19), normalizeRoll(roll));
 
   /** Create-only. Returns false (never overwrites) if the roll number already exists. */
   function createStudent(s, passwordHash) {
@@ -653,7 +702,7 @@ export function createExtras(db) {
     return r?.c || 0;
   };
 
-  /* Persistent Trip State Machine */
+  /* Persistent Trip State Machine + Speed Metrics */
   const getTripState = (routeId) => {
     const num = extractRouteNum(routeId) || 14;
     const norm = `route-${num}`;
@@ -664,22 +713,90 @@ export function createExtras(db) {
         delayMinutes: row.delay_minutes || 0,
         headcount: row.headcount || 0,
         startedAt: row.started_at || null,
-        updatedAt: row.updated_at
+        updatedAt: row.updated_at,
+        minSpeedKmh: row.min_speed_kmh != null ? Number(row.min_speed_kmh) : null,
+        maxSpeedKmh: row.max_speed_kmh != null ? Number(row.max_speed_kmh) : null,
+        avgSpeedKmh: row.avg_speed_kmh != null ? Number(row.avg_speed_kmh) : null,
+        speedSampleCount: Number(row.speed_sample_count || 0),
       };
     }
-    return { running: false, delayMinutes: 0, headcount: 0, startedAt: null, updatedAt: new Date().toISOString() };
+    return {
+      running: false,
+      delayMinutes: 0,
+      headcount: 0,
+      startedAt: null,
+      updatedAt: new Date().toISOString(),
+      minSpeedKmh: null,
+      maxSpeedKmh: null,
+      avgSpeedKmh: null,
+      speedSampleCount: 0,
+    };
   };
 
   const setTripState = (routeId, running, delayMinutes, headcount, startedAt = undefined) => {
     const num = extractRouteNum(routeId) || 14;
     const norm = `route-${num}`;
     const now = new Date().toISOString();
-    const existing = db.prepare('SELECT started_at FROM trip_states WHERE route_id = ?').get(norm);
+    const existing = db.prepare('SELECT running, started_at FROM trip_states WHERE route_id = ?').get(norm);
+    const isFreshTripStart = Boolean(running) && !existing?.running && startedAt !== undefined;
     const effectiveStartedAt = startedAt !== undefined ? startedAt : (existing?.started_at ?? null);
-    db.prepare(`INSERT OR REPLACE INTO trip_states (route_id, running, delay_minutes, headcount, started_at, updated_at)
-      VALUES (?,?,?,?,?,?)`)
-      .run(norm, running ? 1 : 0, delayMinutes || 0, headcount || 0, effectiveStartedAt, now);
+    if (isFreshTripStart) {
+      db.prepare(`
+        INSERT INTO trip_states (route_id, running, delay_minutes, headcount, started_at, updated_at, min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sum_kmh, speed_sample_count)
+        VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, NULL, 0, 0)
+        ON CONFLICT(route_id) DO UPDATE SET
+          running = excluded.running,
+          delay_minutes = excluded.delay_minutes,
+          headcount = excluded.headcount,
+          started_at = excluded.started_at,
+          updated_at = excluded.updated_at,
+          min_speed_kmh = NULL,
+          max_speed_kmh = NULL,
+          avg_speed_kmh = NULL,
+          speed_sum_kmh = 0,
+          speed_sample_count = 0
+      `).run(norm, running ? 1 : 0, delayMinutes || 0, headcount || 0, effectiveStartedAt, now);
+    } else {
+      db.prepare(`
+        INSERT INTO trip_states (route_id, running, delay_minutes, headcount, started_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(route_id) DO UPDATE SET
+          running = excluded.running,
+          delay_minutes = excluded.delay_minutes,
+          headcount = excluded.headcount,
+          started_at = excluded.started_at,
+          updated_at = excluded.updated_at
+      `).run(norm, running ? 1 : 0, delayMinutes || 0, headcount || 0, effectiveStartedAt, now);
+    }
     return getTripState(norm);
+  };
+
+  const recordTripSpeedSample = (routeId, rawSpeedKmh) => {
+    const num = extractRouteNum(routeId) || 14;
+    const norm = `route-${num}`;
+    const row = db.prepare('SELECT min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sum_kmh, speed_sample_count FROM trip_states WHERE route_id = ?').get(norm);
+    const next = computeNextSpeedStats(row ? {
+      minSpeedKmh: row.min_speed_kmh,
+      maxSpeedKmh: row.max_speed_kmh,
+      avgSpeedKmh: row.avg_speed_kmh,
+      speedSumKmh: row.speed_sum_kmh,
+      speedSampleCount: row.speed_sample_count,
+    } : undefined, rawSpeedKmh);
+    if (!next.accepted) {
+      return { recorded: false, ...next };
+    }
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO trip_states (route_id, running, delay_minutes, headcount, started_at, updated_at, min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sum_kmh, speed_sample_count)
+      VALUES (?, 1, 0, 0, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(route_id) DO UPDATE SET
+        min_speed_kmh = excluded.min_speed_kmh,
+        max_speed_kmh = excluded.max_speed_kmh,
+        avg_speed_kmh = excluded.avg_speed_kmh,
+        speed_sum_kmh = excluded.speed_sum_kmh,
+        speed_sample_count = excluded.speed_sample_count
+    `).run(norm, now, now, next.minSpeedKmh, next.maxSpeedKmh, next.avgSpeedKmh, next.speedSumKmh, next.speedSampleCount);
+    return { recorded: true, ...next };
   };
 
   /* Incidents (SOS & Breakdowns) */
@@ -795,12 +912,15 @@ export function createExtras(db) {
     return false;
   };
 
-  /* Password Reset Codes (₹0 Self-Service + Admin Desk / Telegram) */
-  const savePasswordResetCode = (rollNumber, contactLabel, code, ttlMs = 15 * 60 * 1000) => {
-    const roll = String(rollNumber || '').trim().toUpperCase();
+  /* Password Reset Codes (₹0 Self-Service + Email OTP + Admin Desk / Telegram) */
+  const normalizeResetCode = (code) => String(code || '').replace(/\s+/g, '').trim();
+
+  const savePasswordResetCode = (rollNumber, contactLabel, code, ttlMs = 30 * 60 * 1000) => {
+    const roll = normalizeRoll(rollNumber);
     if (!roll) return false;
     const nowMs = Date.now();
-    const expiresAt = nowMs + Math.max(60_000, Number(ttlMs) || 15 * 60 * 1000);
+    const expiresAt = nowMs + Math.max(60_000, Number(ttlMs) || 30 * 60 * 1000);
+    const cleanCode = normalizeResetCode(code);
     db.prepare(`
       INSERT INTO otp_verifications
         (account_roll, user_type, purpose, phone_number, otp, expires_at, created_at, attempts)
@@ -811,12 +931,12 @@ export function createExtras(db) {
         expires_at = excluded.expires_at,
         created_at = excluded.created_at,
         attempts = 0
-    `).run(roll, String(contactLabel || ''), String(code || '').trim(), expiresAt, nowMs);
+    `).run(roll, String(contactLabel || ''), cleanCode, expiresAt, nowMs);
     return true;
   };
 
   const verifyPasswordResetCode = (rollNumber, code) => {
-    const roll = String(rollNumber || '').trim().toUpperCase();
+    const roll = normalizeRoll(rollNumber);
     const row = db.prepare(`
       SELECT * FROM otp_verifications
       WHERE account_roll = ? AND user_type = 'STUDENT' AND purpose = 'PASSWORD_RESET'
@@ -833,8 +953,8 @@ export function createExtras(db) {
         .run(roll);
       return { ok: false, reason: 'MAX_ATTEMPTS' };
     }
-    const expectedBuf = Buffer.from(String(row.otp || '').trim(), 'utf8');
-    const providedBuf = Buffer.from(String(code || '').trim(), 'utf8');
+    const expectedBuf = Buffer.from(normalizeResetCode(row.otp), 'utf8');
+    const providedBuf = Buffer.from(normalizeResetCode(code), 'utf8');
     const match =
       expectedBuf.length > 0 &&
       expectedBuf.length === providedBuf.length &&
@@ -1608,10 +1728,10 @@ export function createExtras(db) {
     return true;
   }
 
-  return { migrate, tx, getStudentRow, setPasswordHash, touchLastActive, getSessionVersion, isSessionCurrent, revokeStudentSessions, createStudent, claimEvent, pruneEvents, recentCheckIn,
+  return { migrate, tx, getStudentRow, setPasswordHash, updateStudentEmail, touchLastActive, getSessionVersion, isSessionCurrent, revokeStudentSessions, createStudent, claimEvent, pruneEvents, recentCheckIn,
     saveApplication, listApplications, getApplication, reviewApplication, createLinkCode, consumeLinkCode, createParentCode, redeemParentCode,
     activateGracePass, setFeeStatus, canStudentTravel, setAbsence, isAbsent, listAbsences, countAbsencesForRoute, getAssignedStudentCount, listStudentsForRoute,
-    getTripState, setTripState, setMustChangePassword, clearMustChangePassword,
+    getTripState, setTripState, recordTripSpeedSample, setMustChangePassword, clearMustChangePassword,
     createIncident, listIncidents, resolveIncident, createAnnouncement, listAnnouncements, deleteAnnouncement,
     reportLostItem, listLostItems, resolveLostItem, saveFeedback, listFeedback,
     saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, listActivePasswordResetRequests,

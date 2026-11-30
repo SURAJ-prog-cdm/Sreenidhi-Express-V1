@@ -52,6 +52,9 @@ export const DriverConsole: React.FC = () => {
     triggerBreakdownAndRescue,
     clearBreakdownStatus,
     livePhoneGpsActive,
+    gpsConnectionStatus,
+    gpsAccuracyMeters,
+    setLivePhoneGps,
     toggleLivePhoneGps,
     toggleDriverFlyoverBypass,
     stepBusForward,
@@ -185,8 +188,9 @@ export const DriverConsole: React.FC = () => {
     };
   }, [tripRunning, activeBus.routeId, activeBus.currentStopIndex, activeDelayMin, activeBus.flyoverBypassActive]);
 
-  // Transmit telemetry updates during active trip (simulated / manual advances only)
+  // Sync fake/static telemetry only when VITE_DEMO_MODE === 'true'; production uses real Phone GPS
   useEffect(() => {
+    if (import.meta.env.VITE_DEMO_MODE !== 'true') return;
     if (!tripRunning || livePhoneGpsActive) return;
     void transmitDriverTelemetry({
       lat: activeBus.currentLat,
@@ -206,6 +210,20 @@ export const DriverConsole: React.FC = () => {
       setManualPassengerCount(activeBus.boardedCount);
     }
   }, [activeBus.boardedCount]);
+
+  // Auto-bind Phone GPS + WakeLock once if DriverConsole opens with an already-running trip
+  const autoGpsBoundRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (!tripRunning) {
+      autoGpsBoundRef.current = false;
+      return;
+    }
+    if (!autoGpsBoundRef.current && !livePhoneGpsActive) {
+      autoGpsBoundRef.current = true;
+      void nativeDeviceService.acquireWakeLock().then(setWakeLockActive);
+      void setLivePhoneGps(true);
+    }
+  }, [tripRunning, livePhoneGpsActive, setLivePhoneGps]);
 
   // Sync trip state and tomorrow's headcount on mount
   useEffect(() => {
@@ -257,25 +275,19 @@ export const DriverConsole: React.FC = () => {
       );
       const acquired = await nativeDeviceService.acquireWakeLock();
       setWakeLockActive(acquired);
-      // Automatically request and activate phone GPS on trip start
-      if (!livePhoneGpsActive) {
-        try {
-          await toggleLivePhoneGps();
-        } catch {
-          pushToast(
-            'warning',
-            'Live GPS Inactive',
-            'Could not obtain device location. Commuters will see corridor schedule instead of live road marker. You can proceed with manual stop departure.'
-          );
-        }
+      try {
+        await setLivePhoneGps(true);
+      } catch {
+        pushToast(
+          'warning',
+          'Live GPS Inactive',
+          'Could not obtain device location. Commuters will see corridor schedule instead of live road marker. You can proceed with manual stop departure.'
+        );
       }
     } else {
       setStartedTimeIst(null);
-      await nativeDeviceService.releaseWakeLock();
+      await setLivePhoneGps(false);
       setWakeLockActive(false);
-      if (livePhoneGpsActive) {
-        await toggleLivePhoneGps();
-      }
     }
     await excelService.setTripRunning(next, activeBus.routeId);
     pushToast(
@@ -311,13 +323,13 @@ export const DriverConsole: React.FC = () => {
 
   const currentStop = activeBus.stops[activeBus.currentStopIndex] || activeBus.stops[0];
 
-  // Headcount Stepper Actions
+  // Headcount Stepper Actions (persisted server-side & broadcast live via SSE)
   const handleIncrementPassengers = (delta: number) => {
-    setManualPassengerCount((prev) => {
-      const next = Math.min(activeBus.capacity, Math.max(0, prev + delta));
-      audioSpeechService.playClickTone();
-      return next;
-    });
+    const next = Math.min(activeBus.capacity, Math.max(0, manualPassengerCount + delta));
+    setManualPassengerCount(next);
+    prevBusBoardedRef.current = next;
+    audioSpeechService.playClickTone();
+    void excelService.setTripHeadcount({ headcount: next, routeId: activeBus.routeId });
   };
 
   const handleBatchBoardCurrentStop = async () => {
@@ -621,9 +633,33 @@ export const DriverConsole: React.FC = () => {
                   Started {startedTimeIst || 'Not Started'}
                 </span>
               </div>
-              <div className="flex items-center gap-2 rounded-full bg-white/18 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
+              <div
+                className={`flex items-center gap-2 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ring-1 ${
+                  livePhoneGpsActive
+                    ? gpsConnectionStatus === 'CONNECTED'
+                      ? 'bg-emerald-500/25 text-emerald-100 ring-emerald-300/40'
+                      : 'bg-amber-500/25 text-amber-100 ring-amber-300/40'
+                    : 'bg-white/18 text-white ring-white/20'
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    livePhoneGpsActive
+                      ? gpsConnectionStatus === 'CONNECTED'
+                        ? 'bg-emerald-300 animate-pulse'
+                        : 'bg-amber-300 animate-ping'
+                      : 'bg-white/60'
+                  }`}
+                />
                 <BatteryCharging className="h-3.5 w-3.5 text-cyan-200" />
-                <span>{livePhoneGpsActive ? 'GPS Active' : 'GPS Standby'} • 5G • {activeBus.driverBatteryPct ?? 86}%</span>
+                <span>
+                  {livePhoneGpsActive
+                    ? gpsConnectionStatus === 'CONNECTED'
+                      ? `Phone GPS Connected${gpsAccuracyMeters != null ? ` (±${gpsAccuracyMeters}m)` : ''}`
+                      : 'Reconnecting Phone GPS...'
+                    : 'GPS Standby'}{' '}
+                  • {activeBus.driverBatteryPct ?? 86}%
+                </span>
               </div>
             </div>
 
@@ -929,6 +965,13 @@ export const DriverConsole: React.FC = () => {
 
                 <a
                   href={buildGoogleMapsRouteUrl(activeBus.stops, {
+                    livePosition:
+                      tripRunning || livePhoneGpsActive
+                        ? { lat: activeBus.currentLat, lng: activeBus.currentLng }
+                        : null,
+                    startFromStopIndex: tripRunning
+                      ? Math.max(0, activeBus.currentStopIndex || 0)
+                      : undefined,
                     lat: activeBus.currentLat,
                     lng: activeBus.currentLng,
                   })}
@@ -973,7 +1016,17 @@ export const DriverConsole: React.FC = () => {
                 const activeStops = activeBus.stops.filter((s) => !s.isBypassed);
                 const googleMapsUrl = buildGoogleMapsRouteUrl(
                   activeStops.length > 0 ? activeStops : activeBus.stops,
-                  { lat: activeBus.currentLat, lng: activeBus.currentLng }
+                  {
+                    livePosition:
+                      tripRunning || livePhoneGpsActive
+                        ? { lat: activeBus.currentLat, lng: activeBus.currentLng }
+                        : null,
+                    startFromStopIndex: tripRunning
+                      ? Math.max(0, activeBus.currentStopIndex || 0)
+                      : undefined,
+                    lat: activeBus.currentLat,
+                    lng: activeBus.currentLng,
+                  }
                 );
 
                 return (
@@ -1124,12 +1177,20 @@ export const DriverConsole: React.FC = () => {
                 onClick={toggleLivePhoneGps}
                 className={`tactile-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                   livePhoneGpsActive
-                    ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    ? gpsConnectionStatus === 'CONNECTED'
+                      ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'bg-amber-100 text-amber-800 ring-1 ring-amber-500/40 dark:bg-amber-950/60 dark:text-amber-300'
                     : 'border border-slate-200 bg-[#F7F9FF] text-slate-800 hover:bg-indigo-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white'
                 }`}
               >
                 <LocateFixed className="h-4 w-4" />
-                <span>{livePhoneGpsActive ? 'Phone GPS: ON' : 'Phone GPS: OFF'}</span>
+                <span>
+                  {livePhoneGpsActive
+                    ? gpsConnectionStatus === 'CONNECTED'
+                      ? `Phone GPS Connected${gpsAccuracyMeters != null ? ` (±${gpsAccuracyMeters}m)` : ''}`
+                      : 'Reconnecting Phone GPS...'
+                    : 'Phone GPS: OFF'}
+                </span>
               </button>
 
               <button

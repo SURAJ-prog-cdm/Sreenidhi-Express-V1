@@ -584,7 +584,9 @@ if (cnt === 0) {
     INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, rider_type, gender)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
+  const enableDemoSeed = process.env.ENABLE_DEMO_SEED === 'true';
   UNIFIED_SEED_STUDENTS.forEach((s) => {
+    if (!enableDemoSeed && /^23SN1A/i.test(String(s.roll_number || ''))) return;
     insertStudent.run(
       s.roll_number,
       s.name,
@@ -721,18 +723,55 @@ export function generateExcelFileFromDb() {
 
   // 6. Driver_Trip_Logs
   const driverLogs = prep('SELECT * FROM driver_trip_logs ORDER BY id DESC').all();
-  const driverFormatted = driverLogs.map((d) => sanitizeRow({
-    Timestamp: d.timestamp,
-    'Route ID': d.route_id,
-    'Driver Name': d.driver_name,
-    'Bus Registration': d.bus_reg,
-    Direction: d.direction,
-    'Skipped Clusters': d.skipped_clusters,
-    'Fuel Saved (L)': d.fuel_saved,
-    'Cost Saved (INR)': d.cost_saved,
-  }));
-  const wsDriver = XLSX.utils.json_to_sheet(driverFormatted.length ? driverFormatted : [{ Timestamp: new Date().toISOString() }]);
-  wsDriver['!cols'] = Array(8).fill({ wch: 22 });
+  const tripStatesByRoute = new Map();
+  try {
+    prep('SELECT route_id, min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sample_count, updated_at FROM trip_states').all()
+      .forEach((row) => tripStatesByRoute.set(String(row.route_id || '').toLowerCase(), row));
+  } catch {}
+  const driverFormatted = driverLogs.map((d) => {
+    const rawKey = String(d.route_id || '').toLowerCase();
+    const numMatch = rawKey.match(/\d+/);
+    const normKey = numMatch ? `route-${Number(numMatch[0])}` : rawKey;
+    const st = tripStatesByRoute.get(normKey) || tripStatesByRoute.get(rawKey);
+    return sanitizeRow({
+      Timestamp: d.timestamp,
+      'Route ID': d.route_id,
+      'Driver Name': d.driver_name,
+      'Bus Registration': d.bus_reg,
+      Direction: d.direction,
+      'Skipped Clusters': d.skipped_clusters,
+      'Fuel Saved (L)': d.fuel_saved,
+      'Cost Saved (INR)': d.cost_saved,
+      'Min Speed (km/h)': st?.min_speed_kmh ?? '',
+      'Max Speed (km/h)': st?.max_speed_kmh ?? '',
+      'Avg Speed (km/h)': st?.avg_speed_kmh ?? '',
+      'Speed Samples': st?.speed_sample_count ?? 0,
+    });
+  });
+  const liveSpeedFallbackRows = !driverFormatted.length
+    ? [...tripStatesByRoute.values()]
+        .filter((st) => Number(st.speed_sample_count || 0) > 0)
+        .map((st) => sanitizeRow({
+          Timestamp: st.updated_at || new Date().toISOString(),
+          'Route ID': st.route_id,
+          'Driver Name': 'Live Telemetry',
+          'Bus Registration': '',
+          Direction: '',
+          'Skipped Clusters': '',
+          'Fuel Saved (L)': 0,
+          'Cost Saved (INR)': 0,
+          'Min Speed (km/h)': st.min_speed_kmh ?? '',
+          'Max Speed (km/h)': st.max_speed_kmh ?? '',
+          'Avg Speed (km/h)': st.avg_speed_kmh ?? '',
+          'Speed Samples': st.speed_sample_count ?? 0,
+        }))
+    : [];
+  const wsDriver = XLSX.utils.json_to_sheet(
+    driverFormatted.length
+      ? driverFormatted
+      : (liveSpeedFallbackRows.length ? liveSpeedFallbackRows : [{ Timestamp: new Date().toISOString() }])
+  );
+  wsDriver['!cols'] = Array(12).fill({ wch: 22 });
   XLSX.utils.book_append_sheet(wb, wsDriver, 'Driver_Trip_Logs');
 
   // 7. Alerts_Notifications (Unified 7th sheet)

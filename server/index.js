@@ -16,7 +16,7 @@ import {
   flushTursoSnapshotNow,
 } from './tursoSnapshot.js';
 import { sendTelegramAlert } from './telegramNotifier.js';
-import { getRouteStops, ROUTE_TOPOLOGY } from './routeTopology.js';
+import { getRouteStops, ROUTE_TOPOLOGY, resolveStopForStudent } from './routeTopology.js';
 import * as webpushModule from 'web-push';
 import {
   IS_PROD, signToken, verifyToken, requireAuth, requireRole, setAccessTokenValidator, hashPassword, verifyPassword, verifyDummy, rateLimit,
@@ -288,14 +288,17 @@ app.get('/api/health', (req, res) => res.json({ status: 'ONLINE', tursoSync: get
 
 /* ---------------- authentication ---------------- */
 app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
-  const rollNumber = str(req.body?.rollNumber, 20, 'rollNumber').toUpperCase();
-  const name = str(req.body?.name, 80, 'name');
-  const email = str(req.body?.email, 120, 'email').toLowerCase();
+  const rollNumber = str(req.body?.rollNumber, 20, 'rollNumber').trim().toUpperCase();
+  const name = str(req.body?.name, 80, 'name').trim();
+  const rawEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (rawEmail.length > 120 || (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail))) {
+    throw new HttpError(400, 'Please enter a valid email address or leave blank');
+  }
+  const email = rawEmail;
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const studentPhone = String(req.body?.studentPhone || '').replace(/\D/g, '').slice(-10);
-  const pickupStop = str(req.body?.pickupStop, 80, 'pickupStop');
+  const pickupStop = str(req.body?.pickupStop, 80, 'pickupStop').trim();
 
-  if (!email.includes('@')) throw new HttpError(400, 'Please enter a valid college email address');
   if (password.length < 8) throw new HttpError(400, 'Password must be at least 8 characters');
   if (studentPhone.length !== 10) throw new HttpError(400, 'Please enter a valid 10-digit mobile number');
 
@@ -333,6 +336,15 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
     'Delivery Status': 'PENDING',
   });
 
+  broadcast('REGISTRATION_CREATED', {
+    rollNumber,
+    name,
+    pickupStop,
+    studentPhone,
+    email,
+    timestamp: Date.now(),
+  }, 'ADMIN');
+
   res.status(201).json({
     success: true,
     status: 'PENDING_VERIFICATION',
@@ -341,8 +353,8 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
   });
 });
 
-app.post('/api/students/login', ipLoginLimiter, loginLimiter, async (req, res) => {
-  const roll = str(req.body?.rollNumber, 20, 'rollNumber').toUpperCase();
+async function handleStudentLogin(req, res) {
+  const roll = str(req.body?.rollNumber, 20, 'rollNumber').trim().toUpperCase();
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const row = extras.getStudentRow(roll);
   const ok = row?.password_hash ? await verifyPassword(password, row.password_hash) : await verifyDummy(password);
@@ -380,6 +392,21 @@ app.post('/api/students/login', ipLoginLimiter, loginLimiter, async (req, res) =
   const studentData = rowToStudent(row);
   studentData.mustChangePassword = Boolean(row.must_change_password);
   res.json({ success: true, student: studentData, token });
+}
+
+app.post('/api/students/login', ipLoginLimiter, loginLimiter, handleStudentLogin);
+app.post('/api/auth/login', ipLoginLimiter, loginLimiter, handleStudentLogin);
+
+app.post('/api/students/me/email', requireRole('STUDENT', 'PARENT'), (req, res) => {
+  const roll = resolveStudentRoll(req.user);
+  const row = extras.getStudentRow(roll);
+  if (!row) return res.status(404).json({ error: 'Student not found' });
+  const rawEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (rawEmail.length > 120 || (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail))) {
+    throw new HttpError(400, 'Please enter a valid email address or leave blank');
+  }
+  extras.updateStudentEmail(roll, rawEmail);
+  res.json({ success: true, email: rawEmail });
 });
 
 app.get('/api/students/me', requireRole('STUDENT', 'PARENT'), (req, res) => {
@@ -554,13 +581,118 @@ app.post('/api/students/me/password', requireRole('STUDENT'), loginLimiter, asyn
   res.json({ success: true, token: refreshedToken });
 });
 
-/* ---------------- ₹0 Self-Service Forgot Password Flow ---------------- */
+/* ---------------- ₹0 Self-Service Forgot Password + Resend Email OTP Flow ---------------- */
+async function sendResendResetOtpEmail({ to, name, rollNumber, code }) {
+  const apiKey = String(process.env.RESEND_API_KEY || '').trim();
+  const recipient = String(to || '').trim().toLowerCase();
+  if (!apiKey || !recipient || !recipient.includes('@')) {
+    return { sent: false, reason: !apiKey ? 'RESEND_UNCONFIGURED' : 'NO_EMAIL' };
+  }
+  const from = String(process.env.RESEND_FROM_EMAIL || '').trim() || 'Sreenidhi Express <onboarding@resend.dev>';
+  try {
+    const resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [recipient],
+        subject: `Sreenidhi Express Password Reset Code: ${code}`,
+        html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;">
+          <h2 style="color:#4F46E5;margin:0 0 8px;">Sreenidhi Express</h2>
+          <p>Hello <strong>${escapeHtml(name || rollNumber)}</strong> (${escapeHtml(rollNumber)}),</p>
+          <p>Use this 6-digit password reset code within <strong>30 minutes</strong>:</p>
+          <div style="font-size:28px;font-weight:700;letter-spacing:6px;background:#EEF2FF;color:#312E81;padding:12px 16px;border-radius:8px;text-align:center;margin:16px 0;">${escapeHtml(code)}</div>
+          <p style="font-size:12px;color:#64748B;">If you did not request this, you can safely ignore this email or contact the SUH Transport Office.</p>
+        </div>`,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      console.warn('[Resend] Email OTP delivery fallback:', resp.status, errText.slice(0, 160));
+      return { sent: false, reason: `HTTP_${resp.status}` };
+    }
+    return { sent: true };
+  } catch (err) {
+    console.warn('[Resend] Email OTP request failed cleanly, falling back:', err?.message || err);
+    return { sent: false, reason: 'NETWORK_ERROR' };
+  }
+}
+
+function normalizeStopCompare(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function matchesRegisteredPhone(row, rawPhone) {
+  const contactDigits = String(rawPhone || '').replace(/\D/g, '').slice(-10);
+  if (contactDigits.length !== 10) return false;
+  const studentDigits = String(row.student_phone || '').replace(/\D/g, '').slice(-10);
+  const parentDigits = String(row.parent_phone || '').replace(/\D/g, '').slice(-10);
+  return (studentDigits.length === 10 && contactDigits === studentDigits) ||
+    (parentDigits.length === 10 && contactDigits === parentDigits);
+}
+
 app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
-  const rollNumber = str(req.body?.rollNumber, 32, 'rollNumber').toUpperCase();
-  const contact = str(req.body?.contact, 120, 'contact');
+  const rollNumber = str(req.body?.rollNumber, 32, 'rollNumber').trim().toUpperCase();
+  const isSelfServiceInstant = req.body?.mode === 'self_service' || (req.body?.pickupStop && typeof req.body?.newPassword === 'string');
+
+  // 24/7 Self-Service Instant Reset (Roll + Registered 10-digit Phone + Pickup Stop -> New Password)
+  if (isSelfServiceInstant) {
+    const phoneInput = String(req.body?.phone ?? req.body?.contact ?? '');
+    const pickupStopInput = str(req.body?.pickupStop, 80, 'pickupStop').trim();
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      throw new HttpError(400, 'New password must be 8-128 characters');
+    }
+
+    const row = extras.getStudentRow(rollNumber);
+    if (!row || String(row.verification_status || 'VERIFIED').toUpperCase() === 'REJECTED') {
+      throw new HttpError(400, 'Roll number, registered mobile number, or pickup stop did not match our records.');
+    }
+
+    const phoneOk = matchesRegisteredPhone(row, phoneInput);
+    const normRegisteredStop = normalizeStopCompare(row.pickup_stop);
+    const normInputStop = normalizeStopCompare(pickupStopInput);
+    const resolvedInput = resolveStopForStudent(row.route_id, pickupStopInput);
+    const stopOk = Boolean(
+      (normRegisteredStop && normInputStop && (normRegisteredStop === normInputStop || normRegisteredStop.includes(normInputStop) || normInputStop.includes(normRegisteredStop))) ||
+      (row.stop_id && resolvedInput?.stopId && row.stop_id === resolvedInput.stopId)
+    );
+
+    if (!phoneOk || !stopOk) {
+      throw new HttpError(400, 'Roll number, registered mobile number, or pickup stop did not match our records.');
+    }
+
+    const hashed = await hashPassword(newPassword);
+    extras.setPasswordHash(rollNumber, hashed);
+    extras.clearMustChangePassword(rollNumber);
+    extras.revokeStudentSessions(rollNumber);
+    try {
+      db.prepare("DELETE FROM otp_verifications WHERE account_roll = ? AND user_type = 'STUDENT' AND purpose = 'PASSWORD_RESET'").run(rollNumber);
+    } catch {}
+    scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+
+    broadcast('PASSWORD_RESET_COMPLETED', {
+      rollNumber,
+      name: row.name || rollNumber,
+      method: 'SELF_SERVICE_24_7',
+      timestamp: Date.now(),
+    }, 'ADMIN');
+
+    return res.json({
+      success: true,
+      selfServiceCompleted: true,
+      message: 'Password updated! You can sign in immediately with your new password.',
+    });
+  }
+
+  const contact = str(req.body?.contact, 120, 'contact').trim();
   const safeResponse = {
     success: true,
-    message: 'If your Roll/Employee ID and mobile/email match our records, a 6-digit reset code has been issued. Check Telegram (if linked) or ask the Transport Office desk.',
+    message: 'If your Roll/Employee ID and mobile/email match our records, a 6-digit reset code (valid 30 mins) has been sent to your registered Email (if configured), Telegram (if linked), and the Transport Office desk — or use 24/7 Self-Service Instant Reset.',
   };
 
   const row = extras.getStudentRow(rollNumber);
@@ -571,19 +703,29 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
     const contactEmail = contact.trim().toLowerCase();
     const rowEmail = String(row.email || '').trim().toLowerCase();
 
-    const matchesPhone =
-      contactDigits.length === 10 &&
-      ((studentDigits.length === 10 && contactDigits === studentDigits) ||
-        (parentDigits.length === 10 && contactDigits === parentDigits));
+    const matchesPhone = matchesRegisteredPhone(row, contact);
     const matchesEmail = Boolean(rowEmail && contactEmail.includes('@') && contactEmail === rowEmail);
 
     if (matchesPhone || matchesEmail) {
       const code = String(crypto.randomInt(100000, 1_000_000));
       const storedContact = matchesPhone ? contactDigits : contactEmail;
-      extras.savePasswordResetCode(rollNumber, storedContact, code, 15 * 60 * 1000);
+      extras.savePasswordResetCode(rollNumber, storedContact, code, 30 * 60 * 1000);
+      scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+
+      let emailSent = false;
+      const targetEmail = rowEmail || (matchesEmail ? contactEmail : '');
+      if (targetEmail) {
+        const emailResult = await sendResendResetOtpEmail({
+          to: targetEmail,
+          name: row.name,
+          rollNumber,
+          code,
+        });
+        emailSent = Boolean(emailResult.sent);
+      }
 
       if (row.telegram_chat_id) {
-        const tgHtml = `🔐 <b>Sreenidhi Express Password Reset</b>\n\nAccount: <b>${escapeHtml(row.name)}</b> (${escapeHtml(rollNumber)})\nReset Code: <code>${code}</code>\n\nValid for 15 minutes.`;
+        const tgHtml = `🔐 <b>Sreenidhi Express Password Reset</b>\n\nAccount: <b>${escapeHtml(row.name)}</b> (${escapeHtml(rollNumber)})\nReset Code: <code>${code}</code>\n\nValid for 30 minutes.`;
         await sendTelegramAlert(row.telegram_chat_id, tgHtml).catch(() => {});
       }
 
@@ -594,8 +736,8 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
           'Recipient Name': row.name || rollNumber,
           Category: 'SECURITY',
           Title: 'PASSWORD_RESET_REQUESTED',
-          Message: `Self-service 6-digit reset code issued for ${rollNumber} (valid 15m).`,
-          'Delivery Status': row.telegram_chat_id ? 'TELEGRAM_AND_DESK' : 'TRANSPORT_DESK',
+          Message: `Self-service 6-digit reset code issued for ${rollNumber} (valid 30m${emailSent ? ', emailed' : ''}).`,
+          'Delivery Status': emailSent ? 'RESEND_EMAIL_AND_DESK' : (row.telegram_chat_id ? 'TELEGRAM_AND_DESK' : 'TRANSPORT_DESK'),
         });
       } catch {}
 
@@ -606,11 +748,19 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
           phone_number: studentDigits || parentDigits || storedContact,
           category: 'SECURITY',
           title: 'PASSWORD_RESET_REQUESTED',
-          message: `A 6-digit password reset code was requested for ${rollNumber}. Contact the Transport Office desk or check Telegram.`,
-          channel: 'IN_APP_SMS',
+          message: `A 6-digit password reset code was requested for ${rollNumber}. Contact the Transport Office desk${emailSent ? ', check your email,' : ''} or check Telegram.`,
+          channel: emailSent ? 'EMAIL_AND_DESK' : 'IN_APP_SMS',
           status: 'DELIVERED',
         });
       } catch {}
+
+      broadcast('PASSWORD_RESET_REQUESTED', {
+        rollNumber,
+        name: row.name || rollNumber,
+        phone_number: storedContact,
+        emailSent,
+        timestamp: Date.now(),
+      }, 'ADMIN');
     }
   }
 
@@ -618,8 +768,8 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
 });
 
 app.post('/api/auth/reset-password', authLimiter, async (req, res) => {
-  const rollNumber = str(req.body?.rollNumber, 32, 'rollNumber').toUpperCase();
-  const code = String(req.body?.code || '').trim();
+  const rollNumber = str(req.body?.rollNumber, 32, 'rollNumber').trim().toUpperCase();
+  const code = String(req.body?.code || '').replace(/\s+/g, '').trim();
   const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
 
   if (!/^\d{6}$/.test(code)) {
@@ -647,6 +797,14 @@ app.post('/api/auth/reset-password', authLimiter, async (req, res) => {
   extras.setPasswordHash(rollNumber, hashed);
   extras.clearMustChangePassword(rollNumber);
   extras.revokeStudentSessions(rollNumber);
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+
+  broadcast('PASSWORD_RESET_COMPLETED', {
+    rollNumber,
+    name: row.name || rollNumber,
+    method: 'OTP_6_DIGIT',
+    timestamp: Date.now(),
+  }, 'ADMIN');
 
   try {
     appendSheetRow('Alerts_Notifications', {
@@ -774,6 +932,7 @@ app.post('/api/boarding/check-in', requireRole('STUDENT'), apiLimiter, (req, res
       timestamp: Date.now()
     }, route);
     broadcast('STOP_BOARDED', { routeId: route, stopName: s.pickup_stop, count: 1, headcount: result.headcount }, route);
+  broadcastTripHeadcountUpdate(route);
     if (extras.clearStopTimerIfNoPending(route, s.pickup_stop)) {
       broadcast('STOP_TIMER_CLEARED', { routeId: route, stopName: s.pickup_stop }, route);
     }
@@ -864,6 +1023,7 @@ app.post('/api/boarding/self-checkin', requireRole('STUDENT'), apiLimiter, (req,
       count: 1,
       headcount: result.headcount,
     }, route);
+    broadcastTripHeadcountUpdate(route);
     if (extras.clearStopTimerIfNoPending(route, s.pickup_stop)) {
       broadcast('STOP_TIMER_CLEARED', { routeId: route, stopName: s.pickup_stop }, route);
     }
@@ -908,10 +1068,99 @@ setInterval(() => {
   }
 }, 60_000).unref();
 
+const routeLastDriverTs = new Map(); // routeKey -> timestamp ms of last real driver GPS update
+const activeStopVisits = new Map();  // routeKey -> { stopId, stopName, arrivedAtMs }
+
+function updateStopGeofenceDwell(routeKey, lat, lng, nowMs, tripRunning) {
+  if (!tripRunning) return;
+  const stops = ROUTE_TOPOLOGY[routeKey]?.stops || [];
+  if (!stops.length) return;
+  let closestStop = null;
+  let minDistMeters = Infinity;
+  for (const s of stops) {
+    if (!Number.isFinite(s.lat) || !Number.isFinite(s.lng)) continue;
+    const distM = haversineKm({ lat, lng }, { lat: s.lat, lng: s.lng }) * 1000;
+    if (distM < minDistMeters) {
+      minDistMeters = distM;
+      closestStop = s;
+    }
+  }
+  const prevVisit = activeStopVisits.get(routeKey);
+  if (prevVisit && (!closestStop || closestStop.id !== prevVisit.stopId || minDistMeters > 150)) {
+    const dwellSec = Math.max(0, Math.round((nowMs - prevVisit.arrivedAtMs) / 1000));
+    activeStopVisits.delete(routeKey);
+    if (dwellSec >= 1) {
+      const saved = extras.recordStopDwell(
+        routeKey,
+        prevVisit.stopId,
+        prevVisit.stopName,
+        new Date(prevVisit.arrivedAtMs).toISOString(),
+        new Date(nowMs).toISOString(),
+        dwellSec
+      );
+      broadcast('STOP_LOG_UPDATED', { routeId: routeKey, ...saved }, routeKey);
+    }
+  }
+  if (!activeStopVisits.has(routeKey) && closestStop && minDistMeters <= 120) {
+    activeStopVisits.set(routeKey, {
+      stopId: closestStop.id,
+      stopName: closestStop.name,
+      arrivedAtMs: nowMs,
+    });
+  }
+}
+
+function closeActiveStopVisit(routeKey) {
+  const prevVisit = activeStopVisits.get(routeKey);
+  if (!prevVisit) return;
+  activeStopVisits.delete(routeKey);
+  const nowMs = Date.now();
+  const dwellSec = Math.max(0, Math.round((nowMs - prevVisit.arrivedAtMs) / 1000));
+  if (dwellSec >= 1) {
+    const saved = extras.recordStopDwell(
+      routeKey,
+      prevVisit.stopId,
+      prevVisit.stopName,
+      new Date(prevVisit.arrivedAtMs).toISOString(),
+      new Date(nowMs).toISOString(),
+      dwellSec
+    );
+    broadcast('STOP_LOG_UPDATED', { routeId: routeKey, ...saved }, routeKey);
+  }
+}
+
+function broadcastTripHeadcountUpdate(rId) {
+  const routeKey = normalizeRoute(rId || 'route-51');
+  const st = extras.getTripState(routeKey);
+  const absencesToday = extras.countAbsencesForRoute(routeKey, getTodayStr());
+  const totalStudents = extras.getAssignedStudentCount(routeKey);
+  const payload = {
+    routeId: routeKey,
+    headcount: st.headcount,
+    running: st.running,
+    delayMinutes: st.delayMinutes,
+    startedAt: st.startedAt,
+    updatedAt: st.updatedAt,
+    absencesToday,
+    totalStudents,
+    minSpeedKmh: st.minSpeedKmh,
+    maxSpeedKmh: st.maxSpeedKmh,
+    avgSpeedKmh: st.avgSpeedKmh,
+    speedSampleCount: st.speedSampleCount,
+  };
+  broadcast('HEADCOUNT_UPDATED', payload, routeKey);
+  broadcast('TRIP_STATE_UPDATED', payload, routeKey);
+  return payload;
+}
+
 function broadcast(type, data, routeKey) {
   const msg = `data: ${JSON.stringify({ type, data })}\n\n`;
   for (const c of sseClients) {
-    if (!c.routeKey || c.routeKey === routeKey) {
+    const canDeliver =
+      routeKey === 'ADMIN'
+        ? c.role === 'ADMIN'
+        : (!routeKey || !c.routeKey || c.routeKey === routeKey);
+    if (canDeliver) {
       if (c.res.writableEnded || c.res.destroyed || (c.res.writableLength ?? 0) > 65536) {
         try { c.res.end(); } catch {}
         sseClients.delete(c);
@@ -933,21 +1182,81 @@ app.post('/api/bus/telemetry', requireRole('DRIVER'), telemetryLimiter, (req, re
   const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : d);
   const lat = num(b.lat, -90, 90, null), lng = num(b.lng, -180, 180, null);
   if (lat === null || lng === null) throw new HttpError(400, 'lat/lng out of range');
+  const nowMs = Date.now();
   const prev = liveBus.get(routeKey);
-  if (prev) {
-    const km = haversineKm(prev, { lat, lng }), hrs = (Date.now() - prev.updatedAt) / 3.6e6;
+  if (prev && !prev.isBackupGps) {
+    const km = haversineKm(prev, { lat, lng }), hrs = (nowMs - prev.updatedAt) / 3.6e6;
     if (km > 0.3 && hrs > 0 && km / hrs > 200) throw new HttpError(422, 'Position jump rejected');
   }
+  const speedKmh = num(b.speedKmh, 0, 140, 0);
+  const tripState = extras.getTripState(routeKey);
+  if (tripState.running && speedKmh > 0) {
+    extras.recordTripSpeedSample(routeKey, speedKmh);
+  }
+  updateStopGeofenceDwell(routeKey, lat, lng, nowMs, tripState.running);
+  const latestState = extras.getTripState(routeKey);
+  routeLastDriverTs.set(routeKey, nowMs);
+
   const t = {
-    routeId: routeKey, lat, lng, speedKmh: num(b.speedKmh, 0, 140, 0), heading: num(b.heading, 0, 360, 0),
+    routeId: routeKey, lat, lng, speedKmh, heading: num(b.heading, 0, 360, 0),
     currentStopIndex: num(b.currentStopIndex, 0, 200, 0), delayMinutes: num(b.delayMinutes, -60, 600, 0),
     flyoverBypassActive: b.flyoverBypassActive === true, batteryPct: num(b.batteryPct, 0, 100, null),
-    accuracyM: num(b.accuracyM, 0, 10_000, null), updatedAt: Date.now(), reportedBy: req.user.sub,
+    accuracyM: num(b.accuracyM, 0, 10_000, null), updatedAt: nowMs, reportedBy: req.user.sub,
+    source: 'DRIVER_GPS', isBackupGps: false,
+    minSpeedKmh: latestState.minSpeedKmh, maxSpeedKmh: latestState.maxSpeedKmh,
+    avgSpeedKmh: latestState.avgSpeedKmh, speedSampleCount: latestState.speedSampleCount,
   };
   liveBus.set(routeKey, t);
-  if (staleFlag.delete(routeKey)) broadcast('BUS_RECOVERED', { routeId: routeKey }, routeKey);
+  if (staleFlag.delete(routeKey)) broadcast('BUS_RECOVERED', { routeId: routeKey, source: 'DRIVER_GPS' }, routeKey);
   broadcast('BUS_TELEMETRY', t, routeKey);
-  res.json({ success: true });
+  res.json({ success: true, speedStats: { minSpeedKmh: latestState.minSpeedKmh, maxSpeedKmh: latestState.maxSpeedKmh, avgSpeedKmh: latestState.avgSpeedKmh, speedSampleCount: latestState.speedSampleCount } });
+});
+
+app.post('/api/bus/crowd-telemetry', requireRole('STUDENT'), telemetryLimiter, (req, res) => {
+  const b = req.body ?? {};
+  const roll = resolveStudentRoll(req.user);
+  const row = extras.getStudentRow(roll);
+  const routeKey = normalizeRoute(req.user.routeId || row?.route_id || 'route-51');
+  const tripState = extras.getTripState(routeKey);
+  if (!tripState.running) {
+    return res.json({ success: true, accepted: false, reason: 'TRIP_NOT_RUNNING' });
+  }
+  if (!extras.isBoardedToday(roll, routeKey)) {
+    throw new HttpError(403, 'Only boarded students can provide backup GPS telemetry');
+  }
+
+  const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : d);
+  const lat = num(b.lat, -90, 90, null), lng = num(b.lng, -180, 180, null);
+  if (lat === null || lng === null) throw new HttpError(400, 'lat/lng out of range');
+  const accuracyM = num(b.accuracyM, 0, 10_000, null);
+  if (accuracyM !== null && accuracyM > 60) {
+    return res.json({ success: true, accepted: false, reason: 'LOW_ACCURACY' });
+  }
+
+  const nowMs = Date.now();
+  const prev = liveBus.get(routeKey);
+  const lastDriverTs = routeLastDriverTs.get(routeKey) || (prev && !prev.isBackupGps ? prev.updatedAt : 0);
+  if (lastDriverTs && nowMs - lastDriverTs <= STALE_AFTER_MS) {
+    return res.json({ success: true, accepted: false, reason: 'DRIVER_GPS_ACTIVE' });
+  }
+
+  const speedKmh = num(b.speedKmh, 0, 140, 0);
+  extras.recordTripSpeedSample(routeKey, speedKmh);
+  updateStopGeofenceDwell(routeKey, lat, lng, nowMs, true);
+  const latestState = extras.getTripState(routeKey);
+
+  const t = {
+    routeId: routeKey, lat, lng, speedKmh, heading: num(b.heading, 0, 360, prev?.heading ?? 0),
+    currentStopIndex: num(b.currentStopIndex, 0, 200, prev?.currentStopIndex ?? 0),
+    delayMinutes: prev?.delayMinutes ?? tripState.delayMinutes ?? 0,
+    flyoverBypassActive: false, batteryPct: null, accuracyM, updatedAt: nowMs,
+    reportedBy: 'CROWD_BACKUP', source: 'CROWD_BACKUP', isBackupGps: true,
+    minSpeedKmh: latestState.minSpeedKmh, maxSpeedKmh: latestState.maxSpeedKmh,
+    avgSpeedKmh: latestState.avgSpeedKmh, speedSampleCount: latestState.speedSampleCount,
+  };
+  liveBus.set(routeKey, t);
+  broadcast('BUS_TELEMETRY', t, routeKey);
+  res.json({ success: true, accepted: true, source: 'CROWD_BACKUP' });
 });
 
 app.get('/api/bus/telemetry/:routeId', requireAuth, apiLimiter, (req, res) => {
@@ -955,7 +1264,8 @@ app.get('/api/bus/telemetry/:routeId', requireAuth, apiLimiter, (req, res) => {
   if (req.user.role !== 'ADMIN' && normalizeRoute(req.user.routeId) !== key) throw new HttpError(403, 'Not your route');
   const t = liveBus.get(key);
   if (!t) throw new HttpError(404, 'No live telemetry yet');
-  res.json({ success: true, telemetry: t, stale: Date.now() - t.updatedAt > STALE_AFTER_MS });
+  const lastDriverTs = routeLastDriverTs.get(key) || (t.isBackupGps ? 0 : t.updatedAt);
+  res.json({ success: true, telemetry: t, stale: Date.now() - lastDriverTs > STALE_AFTER_MS });
 });
 
 // EventSource cannot send headers, so exchange the bearer token for a 2-minute, stream-scoped ticket.
@@ -980,20 +1290,24 @@ app.get('/api/bus/live-stream', (req, res) => {
     'X-Accel-Buffering': 'no',
   });
   res.flushHeaders?.();
-  const client = { res, sub: u.sub, routeKey: u.role === 'ADMIN' ? null : normalizeRoute(u.routeId) };
+  const client = { res, sub: u.sub, role: u.role, routeKey: u.role === 'ADMIN' ? null : normalizeRoute(u.routeId) };
   sseClients.add(client);
   for (const [k, t] of liveBus) if (!client.routeKey || client.routeKey === k) res.write(`data: ${JSON.stringify({ type: 'BUS_TELEMETRY', data: t })}\n\n`);
   const hb = setInterval(() => { try { res.write(': hb\n\n'); } catch { clearInterval(hb); sseClients.delete(client); } }, 15_000);
   req.on('close', () => { clearInterval(hb); sseClients.delete(client); });
 });
 
-// Dead-battery / dead-zone watchdog: no heartbeat for 90 s => tell clients and log it for the admin.
+// Dead-battery / dead-zone watchdog: no driver heartbeat for 90 s => tell clients & enable crowd failover.
 setInterval(() => {
+  const nowMs = Date.now();
   for (const [k, t] of liveBus) {
-    if (Date.now() - t.updatedAt > STALE_AFTER_MS && !staleFlag.has(k)) {
+    const tripState = extras.getTripState(k);
+    if (!tripState.running) continue;
+    const lastDriverTs = routeLastDriverTs.get(k) || (t.isBackupGps ? 0 : t.updatedAt);
+    if (nowMs - lastDriverTs > STALE_AFTER_MS && !staleFlag.has(k)) {
       staleFlag.add(k);
-      broadcast('BUS_STALE', { routeId: k, lastSeen: t.updatedAt, lastBatteryPct: t.batteryPct, lat: t.lat, lng: t.lng }, k);
-      appendSheetRow('Alerts_Notifications', { Timestamp: now(), 'Alert ID': `STALE-${k}-${Date.now()}`, Category: 'TELEMETRY', Title: 'Bus went silent', Message: `${k} last seen ${Math.round((Date.now() - t.updatedAt) / 1000)}s ago, battery ${t.batteryPct ?? '?'}%`, 'Delivery Status': 'AUDIT' });
+      broadcast('BUS_STALE', { routeId: k, lastSeen: lastDriverTs || t.updatedAt, lastBatteryPct: t.batteryPct, lat: t.lat, lng: t.lng, crowdFailoverEligible: true }, k);
+      appendSheetRow('Alerts_Notifications', { Timestamp: now(), 'Alert ID': `STALE-${k}-${nowMs}`, Category: 'TELEMETRY', Title: 'Bus went silent', Message: `${k} last seen ${Math.round((nowMs - (lastDriverTs || t.updatedAt)) / 1000)}s ago, battery ${t.batteryPct ?? '?'}%`, 'Delivery Status': 'AUDIT' });
     }
   }
 }, 30_000).unref();
@@ -1279,15 +1593,34 @@ function buildDriverUtilityReport(routeFilterRaw = null, dateFilterRaw = null, l
   });
 
   const rawTrips = routeId
-    ? db.prepare('SELECT route_id, started_at, running, headcount FROM trip_states WHERE route_id = ? AND started_at IS NOT NULL').all(routeId)
-    : db.prepare('SELECT route_id, started_at, running, headcount FROM trip_states WHERE started_at IS NOT NULL ORDER BY route_id ASC').all();
-  const filteredTrips = dateFilter
-    ? rawTrips.filter((t) => getIstDateKey(t.started_at) === dateFilter)
-    : rawTrips;
+    ? db.prepare('SELECT route_id, started_at, running, headcount, min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sample_count FROM trip_states WHERE route_id = ?').all(routeId)
+    : db.prepare('SELECT route_id, started_at, running, headcount, min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sample_count FROM trip_states ORDER BY route_id ASC').all();
+  const filteredTrips = (dateFilter
+    ? rawTrips.filter((t) => t.started_at && getIstDateKey(t.started_at) === dateFilter)
+    : rawTrips.filter((t) => Boolean(t.started_at)));
   const tripStarts = filteredTrips.map((t) => ({
     ...t,
     started_at_ist: formatIstDateTime(t.started_at),
+    minSpeedKmh: t.min_speed_kmh != null ? Number(t.min_speed_kmh) : null,
+    maxSpeedKmh: t.max_speed_kmh != null ? Number(t.max_speed_kmh) : null,
+    avgSpeedKmh: t.avg_speed_kmh != null ? Number(t.avg_speed_kmh) : null,
+    speedSampleCount: Number(t.speed_sample_count || 0),
   }));
+
+  let minSpeedKmh = null;
+  let maxSpeedKmh = null;
+  let speedSumWeighted = 0;
+  let speedSampleCount = 0;
+  for (const t of rawTrips) {
+    const cnt = Number(t.speed_sample_count || 0);
+    if (cnt > 0 && t.min_speed_kmh != null && t.max_speed_kmh != null && t.avg_speed_kmh != null) {
+      minSpeedKmh = minSpeedKmh === null ? Number(t.min_speed_kmh) : Math.min(minSpeedKmh, Number(t.min_speed_kmh));
+      maxSpeedKmh = maxSpeedKmh === null ? Number(t.max_speed_kmh) : Math.max(maxSpeedKmh, Number(t.max_speed_kmh));
+      speedSumWeighted += Number(t.avg_speed_kmh) * cnt;
+      speedSampleCount += cnt;
+    }
+  }
+  const avgSpeedKmh = speedSampleCount > 0 ? Number((speedSumWeighted / speedSampleCount).toFixed(1)) : null;
 
   const totalStopsLogged = logs.length;
   let totalDwellSec = 0;
@@ -1318,6 +1651,10 @@ function buildDriverUtilityReport(routeFilterRaw = null, dateFilterRaw = null, l
     longestStopName,
     tooShortCount,
     tooLongCount,
+    minSpeedKmh: minSpeedKmh !== null ? Number(minSpeedKmh.toFixed(1)) : null,
+    maxSpeedKmh: maxSpeedKmh !== null ? Number(maxSpeedKmh.toFixed(1)) : null,
+    avgSpeedKmh,
+    speedSampleCount,
   };
 
   return { logs, tripStarts, summary };
@@ -1357,6 +1694,9 @@ app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
   const st = extras.getTripState(rId);
   const updatedDelay = running ? st.delayMinutes : 0;
   const startedAtIso = running && !st.running ? new Date().toISOString() : undefined;
+  if (!running && st.running) {
+    closeActiveStopVisit(rId);
+  }
   const updatedState = extras.setTripState(rId, running, updatedDelay, st.headcount, startedAtIso);
   if (running && !st.running) {
     const istStart = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
@@ -1387,7 +1727,27 @@ app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
     : `Bus on ${rId.replace('route-', 'Route ')} completed its trip.`;
   void sendWebPush({ routeId: rId, title: pushTitle, body: pushBody, url: '/' });
   broadcast('BUS_TRIP', { routeId: rId, running, delayMinutes: updatedDelay, startedAt: updatedState.startedAt }, rId);
-  res.json({ success: true, running, routeId: rId, startedAt: updatedState.startedAt });
+  broadcastTripHeadcountUpdate(rId);
+  res.json({ success: true, running, routeId: rId, startedAt: updatedState.startedAt, headcount: updatedState.headcount });
+});
+
+app.post('/api/bus/headcount', requireRole('DRIVER', 'ADMIN'), (req, res) => {
+  const rId = req.user.role === 'ADMIN' && req.body?.routeId
+    ? normalizeRoute(req.body.routeId)
+    : normalizeRoute(req.user.routeId || 'route-51');
+  const st = extras.getTripState(rId);
+  let targetHeadcount = st.headcount;
+  if (req.body?.headcount !== undefined && Number.isFinite(Number(req.body.headcount))) {
+    targetHeadcount = Math.round(Number(req.body.headcount));
+  } else if (req.body?.delta !== undefined && Number.isFinite(Number(req.body.delta))) {
+    targetHeadcount = st.headcount + Math.round(Number(req.body.delta));
+  } else {
+    throw new HttpError(400, 'Provide headcount or delta');
+  }
+  const clampedHeadcount = Math.max(0, Math.min(120, targetHeadcount));
+  const updatedState = extras.setTripState(rId, st.running, st.delayMinutes, clampedHeadcount);
+  broadcastTripHeadcountUpdate(rId);
+  res.json({ success: true, routeId: rId, headcount: updatedState.headcount, running: updatedState.running });
 });
 
 app.post('/api/bus/stop-dwell', requireRole('DRIVER'), telemetryLimiter, (req, res) => {
@@ -1402,19 +1762,17 @@ app.post('/api/bus/stop-dwell', requireRole('DRIVER'), telemetryLimiter, (req, r
   }
   const routeKey = normalizeRoute(req.user.routeId || 'route-51');
   const saved = extras.recordStopDwell(routeKey, stopId, stopName, arrivedAt, departedAt, dwellSec);
-  broadcast(
-    'STOP_DWELL_RECORDED',
-    {
-      routeId: routeKey,
-      stopId,
-      stopName,
-      arrivedAt,
-      departedAt,
-      dwellSec: saved.dwellSec,
-      flag: saved.flag,
-    },
-    routeKey
-  );
+  const logPayload = {
+    routeId: routeKey,
+    stopId,
+    stopName,
+    arrivedAt,
+    departedAt,
+    dwellSec: saved.dwellSec,
+    flag: saved.flag,
+  };
+  broadcast('STOP_DWELL_RECORDED', logPayload, routeKey);
+  broadcast('STOP_LOG_UPDATED', logPayload, routeKey);
   res.json({ success: true, flag: saved.flag, dwellSec: saved.dwellSec });
 });
 
@@ -1425,6 +1783,7 @@ app.post('/api/bus/delay', requireRole('DRIVER', 'ADMIN'), (req, res) => {
   const delayMinutes = Math.max(0, Math.min(120, Number(req.body?.delayMinutes) || 0));
   const st = extras.getTripState(rId);
   extras.setTripState(rId, st.running, delayMinutes, st.headcount);
+  broadcastTripHeadcountUpdate(rId);
   if (delayMinutes > 0) {
     const msg = `Traffic Delay Notice: ${rId.replace('route-', 'Route ')} is running +${delayMinutes} minutes behind schedule due to highway congestion.`;
     extras.createAnnouncement(rId, msg);
@@ -1502,6 +1861,7 @@ app.post('/api/driver/board-stop', requireRole('DRIVER'), (req, res) => {
     broadcast('STOP_TIMER_CLEARED', { routeId: rId, stopName }, rId);
   }
   broadcast('STOP_BOARDED', { routeId: rId, stopName, count, headcount: newHeadcount }, rId);
+  broadcastTripHeadcountUpdate(rId);
   res.json({ success: true, routeId: rId, headcount: newHeadcount, boardedRollNumbers: accepted.map((s) => s.roll).filter(Boolean) });
 });
 
@@ -1565,6 +1925,7 @@ app.post('/api/trips/opt-out', requireRole('STUDENT'), (req, res) => {
   if (extras.clearStopTimerIfNoPending(rId, s.pickup_stop)) {
     broadcast('STOP_TIMER_CLEARED', { routeId: rId, stopName: s.pickup_stop }, rId);
   }
+  broadcastTripHeadcountUpdate(rId);
   res.json({ success: true, rollNumber: req.user.sub, routeId: rId, note });
 });
 
@@ -1576,6 +1937,7 @@ app.get('/api/bus/state/:routeId', requireAuth, (req, res) => {
   const st = extras.getTripState(rId);
   const tomorrow = getTomorrowStr();
   const plan = extras.computeRouteOptimization(rId, tomorrow);
+  const liveTelemetry = liveBus.get(rId) || null;
   res.json({
     success: true,
     ...st,
@@ -1585,6 +1947,8 @@ app.get('/api/bus/state/:routeId', requireAuth, (req, res) => {
     skippedClusterIds: plan.skippedClusterIds,
     hasRosterData: plan.totalRouteStudents > 0,
     routePlan: plan,
+    telemetrySource: liveTelemetry?.source || null,
+    isBackupGps: Boolean(liveTelemetry?.isBackupGps),
   });
 });
 
@@ -1730,6 +2094,7 @@ app.post('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =
   const postLockStatus = getPlanLockStatus(routeId, day);
   broadcast('route_plan_updated', { routeId: normalizeRoute(routeId), day, plan }, normalizeRoute(routeId));
   broadcast('ROUTE_PLAN_UPDATED', { routeId: normalizeRoute(routeId), day, plan }, normalizeRoute(routeId));
+  broadcastTripHeadcountUpdate(routeId);
   res.json({
     success: true,
     rollNumber: roll,
@@ -2249,18 +2614,26 @@ app.get('/api/export', requireRole('ADMIN'), (req, res) => {
     csvContent = toCsvString(['Reported At (IST)', 'Reported By', 'Contact', 'Item Description', 'Status'], rows);
   } else if (type === 'driver_utility') {
     const report = buildDriverUtilityReport(req.query?.routeId || null, req.query?.date || null, 5000, 5000);
-    const dwellRows = report.logs.map((r) => [
-      r.route_id,
-      r.stop_id,
-      r.stop_name,
-      r.scheduled_time || '',
-      r.arrived_at_ist || formatIstDateTime(r.arrived_at) || r.arrived_at,
-      r.departed_at_ist || formatIstDateTime(r.departed_at) || r.departed_at,
-      r.dwell_formatted || formatDwellDuration(r.dwell_sec),
-      r.dwell_sec,
-      r.delay_minutes === null || r.delay_minutes === undefined ? '' : r.delay_minutes,
-      r.flag,
-    ]);
+    const routeSpeedMap = new Map(report.tripStarts.map((t) => [normalizeRoute(t.route_id), t]));
+    const dwellRows = report.logs.map((r) => {
+      const sp = routeSpeedMap.get(normalizeRoute(r.route_id));
+      return [
+        r.route_id,
+        r.stop_id,
+        r.stop_name,
+        r.scheduled_time || '',
+        r.arrived_at_ist || formatIstDateTime(r.arrived_at) || r.arrived_at,
+        r.departed_at_ist || formatIstDateTime(r.departed_at) || r.departed_at,
+        r.dwell_formatted || formatDwellDuration(r.dwell_sec),
+        r.dwell_sec,
+        r.delay_minutes === null || r.delay_minutes === undefined ? '' : r.delay_minutes,
+        r.flag,
+        sp?.minSpeedKmh ?? '',
+        sp?.maxSpeedKmh ?? '',
+        sp?.avgSpeedKmh ?? '',
+        sp?.speedSampleCount ?? 0,
+      ];
+    });
     const tripRows = report.tripStarts.map((r) => [
       r.route_id,
       'TRIP_START',
@@ -2272,6 +2645,10 @@ app.get('/api/export', requireRole('ADMIN'), (req, res) => {
       0,
       '',
       r.running ? `ACTIVE (Headcount: ${r.headcount || 0})` : `COMPLETED (Headcount: ${r.headcount || 0})`,
+      r.minSpeedKmh ?? '',
+      r.maxSpeedKmh ?? '',
+      r.avgSpeedKmh ?? '',
+      r.speedSampleCount ?? 0,
     ]);
     csvContent = toCsvString(
       [
@@ -2285,6 +2662,10 @@ app.get('/api/export', requireRole('ADMIN'), (req, res) => {
         'Dwell Sec',
         'Delay (min)',
         'Flag / Notes',
+        'Min Speed (km/h)',
+        'Max Speed (km/h)',
+        'Avg Speed (km/h)',
+        'Speed Samples',
       ],
       [...tripRows, ...dwellRows]
     );
@@ -2464,6 +2845,15 @@ app.post('/api/admin/students/:rollNumber/verify', requireRole('ADMIN'), (req, r
     });
   } catch {}
 
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 500);
+  broadcast('REGISTRATION_VERIFIED', {
+    rollNumber: result.rollNumber || rollNumber,
+    verificationStatus: result.verificationStatus,
+    routeId: result.routeId || routeId,
+    pickupStop: result.pickupStop || pickupStop,
+    timestamp: Date.now(),
+  }, 'ADMIN');
+
   res.json(result);
 });
 
@@ -2473,6 +2863,12 @@ app.post('/api/admin/students/bulk-import', requireRole('ADMIN'), express.json({
   if (riders.length === 0) throw new HttpError(400, 'riders array cannot be empty');
   if (riders.length > 500) throw new HttpError(400, 'Maximum 500 riders per bulk import');
   const result = extras.bulkImportRiders(riders);
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 500);
+  broadcast('REGISTRATION_VERIFIED', {
+    bulkImported: true,
+    timestamp: Date.now(),
+  }, 'ADMIN');
+
   res.json(result);
 });
 

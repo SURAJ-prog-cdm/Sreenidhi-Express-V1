@@ -45,6 +45,15 @@ import type {
 } from '../types/transit';
 
 const ENABLE_AREA_SKIPPING = import.meta.env.VITE_ENABLE_AREA_SKIPPING === 'true';
+const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
+
+const EMPTY_FUEL_ROI: FuelRoiMetrics = {
+  totalKmBypassed: 0,
+  totalMinutesSaved: 0,
+  dieselLitersSaved: 0,
+  rupeesSaved: 0,
+  areasSkippedCount: 0,
+};
 
 const getInitialIstTripDirection = (): TripDirection => {
   const istHour = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCHours();
@@ -58,15 +67,17 @@ import {
   type ToastBanner,
 } from './useCommuteSimulation';
 
-// Baseline onboard counts representing students from earlier stops not explicitly listed in the 10-row sample roster
-const BASELINE_OCCUPANCY: Record<string, number> = {
-  'route-51': 0,
-  'route-14': 39,
-  'route-15': 35,
-  'route-18': 30,
-  'route-11': 42,
-  'route-22': 28,
-};
+// Baseline onboard counts are gated strictly behind VITE_DEMO_MODE === 'true'
+const BASELINE_OCCUPANCY: Record<string, number> = IS_DEMO_MODE
+  ? {
+      'route-51': 0,
+      'route-14': 39,
+      'route-15': 35,
+      'route-18': 30,
+      'route-11': 42,
+      'route-22': 28,
+    }
+  : {};
 
 const normalRouteId = (value: unknown) => {
   const found = String(value || '').match(/\d+/);
@@ -121,7 +132,20 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   const [mobilePreviewFrame, setMobilePreviewFrame] = useState<boolean>(false);
   const [isSimDrawerOpen, setIsSimDrawerOpen] = useState<boolean>(false);
   const [livePhoneGpsActive, setLivePhoneGpsActive] = useState<boolean>(false);
+  const [gpsConnectionStatus, setGpsConnectionStatus] = useState<'IDLE' | 'CONNECTED' | 'RECONNECTING'>('IDLE');
+  const [gpsAccuracyMeters, setGpsAccuracyMeters] = useState<number | null>(null);
   const gpsStopWatchRef = useRef<(() => void) | null>(null);
+  const [crowdBackupOptIn, setCrowdBackupOptIn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sreenidhi_crowd_backup_optin') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [lastAdminEvent, setLastAdminEvent] = useState<{ type: string; data: any; ts: number } | null>(null);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(() =>
+    typeof window !== 'undefined' ? (window as any).__sreenidhiInstallPrompt ?? null : null
+  );
 
   const isMobileShell =
     nativeDeviceService.isNative() || isMobileViewport || mobilePreviewFrame;
@@ -156,7 +180,11 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   }));
 
   const [buses, setBuses] = useState<BusVehicle[]>(() =>
-    structuredClone(INITIAL_BUS_FLEET),
+    structuredClone(INITIAL_BUS_FLEET).map((b) =>
+      IS_DEMO_MODE
+        ? b
+        : { ...b, boardedCount: 0, crowdSourcedActiveCount: 0 }
+    ),
   );
   const busesRef = useRef<BusVehicle[]>(buses);
   busesRef.current = buses;
@@ -173,7 +201,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     return 'route-51';
   });
   const [students, setStudents] = useState<StudentRecord[]>(() =>
-    structuredClone(INITIAL_STUDENTS),
+    IS_DEMO_MODE ? structuredClone(INITIAL_STUDENTS) : [],
   );
   const [activeStudentId, setActiveStudentId] = useState<string>('stu-51-18');
   const [tripDirection, setTripDirection] = useState<TripDirection>(getInitialIstTripDirection);
@@ -185,11 +213,13 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   const [driverVoiceEnabled, setDriverVoiceEnabled] = useState<boolean>(true);
   const [wakeUpBannerStopName, setWakeUpBannerStopName] = useState<string | null>(null);
 
-  const [notifications, setNotifications] = useState<NotificationLogEntry[]>(
-    INITIAL_NOTIFICATION_LOGS,
+  const [notifications, setNotifications] = useState<NotificationLogEntry[]>(() =>
+    IS_DEMO_MODE ? INITIAL_NOTIFICATION_LOGS : []
   );
   const [lostItems, setLostItems] = useState<LostItemReport[]>([]);
-  const [fuelRoi, setFuelRoi] = useState<FuelRoiMetrics>(INITIAL_FUEL_ROI);
+  const [fuelRoi, setFuelRoi] = useState<FuelRoiMetrics>(() =>
+    IS_DEMO_MODE ? INITIAL_FUEL_ROI : EMPTY_FUEL_ROI
+  );
 
   const [excelStatus, setExcelStatus] = useState(() => ({
     online: false,
@@ -222,8 +252,12 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   }, []);
 
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
-  const [trafficAlerts] = useState<CyberabadTrafficAlert[]>(INITIAL_CYBERABAD_TRAFFIC_ALERTS);
-  const [studentCommuteHistory] = useState<CommuteTripHistoryEntry[]>(INITIAL_COMMUTE_HISTORY);
+  const [trafficAlerts] = useState<CyberabadTrafficAlert[]>(() =>
+    IS_DEMO_MODE ? INITIAL_CYBERABAD_TRAFFIC_ALERTS : []
+  );
+  const [studentCommuteHistory] = useState<CommuteTripHistoryEntry[]>(() =>
+    IS_DEMO_MODE ? INITIAL_COMMUTE_HISTORY : []
+  );
   const activeTrafficAlert = trafficAlerts[0] || null;
 
   const pushToast = useCallback(
@@ -556,7 +590,26 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         } as StudentRecord;
       }
     }
-    return students.find((s) => s.id === activeStudentId) ?? students[0];
+    const matchedFallback = students.find((s) => s.id === activeStudentId) ?? students[0];
+    if (matchedFallback) return matchedFallback;
+    return {
+      id: 'stu-idle',
+      rollNumber: '',
+      name: currentUser?.name || 'Commuter',
+      program: '',
+      routeId: activeRouteId || 'route-51',
+      pickupStopId: buses.find((b) => b.routeId === activeRouteId)?.stops[0]?.id || '',
+      defaultDropStopId: buses.find((b) => b.routeId === activeRouteId)?.stops.slice(-1)[0]?.id || '',
+      alternateReturnStopId: null,
+      boardingStatus: 'WAITING',
+      checkInMethod: 'NONE',
+      parentName: '',
+      parentPhoneMasked: '',
+      passStatus: 'ACTIVE',
+      gracePassActive: false,
+      wakeUpAlarmEnabled: true,
+      bleRssiDbm: -72,
+    } as StudentRecord;
   }, [students, activeStudentId, currentUser, activeRouteId, buses]);
 
   useEffect(() => {
@@ -593,13 +646,16 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   const getBusOccupiedSeats = useCallback(
     (routeId: string) => {
-      const base = BASELINE_OCCUPANCY[routeId] ?? 24;
+      const bus = buses.find((b) => b.routeId === routeId);
       const sampleOnBoard = students.filter(
         (s) =>
           s.routeId === routeId &&
           (s.boardingStatus === 'ON_BOARD' || s.boardingStatus === 'OVERSLEPT'),
       ).length;
-      const bus = buses.find((b) => b.routeId === routeId);
+      if (!IS_DEMO_MODE) {
+        return Math.min(bus?.capacity ?? 50, Math.max(Number(bus?.boardedCount || 0), sampleOnBoard));
+      }
+      const base = BASELINE_OCCUPANCY[routeId] ?? 24;
       return Math.min(bus?.capacity ?? 50, base + sampleOnBoard);
     },
     [students, buses],
@@ -783,12 +839,17 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   }, [autoDriveEnabled, activeRouteId]);
 
   const toggleAutoDrive = useCallback(() => {
+    if (!IS_DEMO_MODE) {
+      setAutoDriveEnabled(false);
+      return;
+    }
     setAutoDriveEnabled((v) => !v);
   }, []);
 
   // Stage 1: 10-Min Pre-Arrival Heads-Up
   const triggerTenMinHeadsUp = useCallback(() => {
     const stu = students.find((s) => s.id === activeStudentId) ?? students[0];
+    if (!stu) return;
     const bus = buses.find((b) => b.routeId === stu.routeId) ?? buses[0];
     const pickupIdx = bus.stops.findIndex((s) => s.id === stu.pickupStopId);
     const preIdx = Math.max(0, pickupIdx - 2);
@@ -1145,8 +1206,9 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         }),
       );
 
+      const baseFuelRoi = IS_DEMO_MODE ? INITIAL_FUEL_ROI : EMPTY_FUEL_ROI;
       if (!ENABLE_AREA_SKIPPING) {
-        setFuelRoi(INITIAL_FUEL_ROI);
+        setFuelRoi(baseFuelRoi);
         return;
       }
 
@@ -1183,14 +1245,14 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           );
           if (skippedClusterIds.length > 0 && (savings.savedMinutes > 0 || savings.savedKm > 0)) {
             setFuelRoi({
-              totalKmBypassed: Number((INITIAL_FUEL_ROI.totalKmBypassed + savings.savedKm).toFixed(1)),
-              totalMinutesSaved: INITIAL_FUEL_ROI.totalMinutesSaved + savings.savedMinutes,
-              dieselLitersSaved: Number((INITIAL_FUEL_ROI.dieselLitersSaved + savings.savedDieselLiters).toFixed(1)),
-              rupeesSaved: INITIAL_FUEL_ROI.rupeesSaved + savings.savedRupees,
+              totalKmBypassed: Number((baseFuelRoi.totalKmBypassed + savings.savedKm).toFixed(1)),
+              totalMinutesSaved: baseFuelRoi.totalMinutesSaved + savings.savedMinutes,
+              dieselLitersSaved: Number((baseFuelRoi.dieselLitersSaved + savings.savedDieselLiters).toFixed(1)),
+              rupeesSaved: baseFuelRoi.rupeesSaved + savings.savedRupees,
               areasSkippedCount: skippedClusterIds.length,
             });
           } else {
-            setFuelRoi(INITIAL_FUEL_ROI);
+            setFuelRoi(baseFuelRoi);
           }
         } catch (err) {
           console.warn('Failed to compute route optimization geometry:', err);
@@ -1860,16 +1922,16 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   const resetDemoState = useCallback(() => {
     setBuses(structuredClone(INITIAL_BUS_FLEET));
-    setStudents(structuredClone(INITIAL_STUDENTS));
-    setNotifications(INITIAL_NOTIFICATION_LOGS);
+    setStudents(IS_DEMO_MODE ? structuredClone(INITIAL_STUDENTS) : []);
+    setNotifications(IS_DEMO_MODE ? INITIAL_NOTIFICATION_LOGS : []);
     setLostItems([]);
-    setFuelRoi(INITIAL_FUEL_ROI);
+    setFuelRoi(IS_DEMO_MODE ? INITIAL_FUEL_ROI : EMPTY_FUEL_ROI);
     setAutoDriveEnabled(false);
     setArrivalStage('IDLE');
     setTwoMinCountdownSec(120);
     setScheduleModeState('REGULAR');
     setWakeUpBannerStopName(null);
-    pushToast('info', 'Simulation Reset', 'All Sreenidhi routes, timers & safety feeds restored.');
+    pushToast('info', 'State Reset', 'All Sreenidhi routes & live feeds restored.');
   }, [pushToast]);
 
   const toggleMobilePreviewFrame = useCallback(() => {
@@ -1883,24 +1945,49 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     void nativeDeviceService.triggerHaptic('light');
   }, [isMobileViewport]);
 
-  const toggleLivePhoneGps = useCallback(async (): Promise<boolean> => {
-    if (livePhoneGpsActive) {
-      gpsStopWatchRef.current?.();
-      gpsStopWatchRef.current = null;
-      setLivePhoneGpsActive(false);
-      pushToast('info', 'Phone GPS Stream Stopped', 'Returned to route simulator telemetry.');
+  const stopActivePhoneGps = useCallback(() => {
+    gpsStopWatchRef.current?.();
+    gpsStopWatchRef.current = null;
+    setLivePhoneGpsActive(false);
+    setGpsConnectionStatus('IDLE');
+    setGpsAccuracyMeters(null);
+    void nativeDeviceService.releaseWakeLock();
+  }, []);
+
+  const setLivePhoneGps = useCallback(async (enabled: boolean): Promise<boolean> => {
+    if (!enabled) {
+      stopActivePhoneGps();
+      return true;
+    }
+    if (gpsStopWatchRef.current) {
+      setLivePhoneGpsActive(true);
       return true;
     }
 
     setLivePhoneGpsActive(true);
+    setGpsConnectionStatus('RECONNECTING');
     void nativeDeviceService.triggerHaptic('medium');
-    let setupFailed = false;
+    void nativeDeviceService.acquireWakeLock();
+    let permissionDenied = false;
+
     const stopFn = await nativeDeviceService.watchLiveGps(
-      (lat, lng, speedKmh) => {
+      (lat, lng, speedKmh, accuracyM, heading) => {
+        setGpsConnectionStatus('CONNECTED');
+        if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
+
         setBuses((prev) =>
           prev.map((b) =>
             b.routeId === activeRouteId
-              ? { ...b, currentLat: lat, currentLng: lng, speedKmh }
+              ? {
+                  ...b,
+                  currentLat: lat,
+                  currentLng: lng,
+                  speedKmh,
+                  gpsStatus: 'CONNECTED',
+                  gpsAccuracyMeters: accuracyM ?? b.gpsAccuracyMeters ?? null,
+                  gpsSource: 'DRIVER_GPS',
+                  isBackupGps: false,
+                }
               : b,
           ),
         );
@@ -1923,20 +2010,31 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           lat,
           lng,
           speedKmh,
+          accuracyM,
+          heading,
           stopIndex: activeBus.currentStopIndex,
           source: 'DRIVER_PRIMARY',
           timestamp: Date.now(),
         });
       },
       (errMsg) => {
-        setupFailed = true;
-        gpsStopWatchRef.current?.();
-        gpsStopWatchRef.current = null;
-        setLivePhoneGpsActive(false);
-        pushToast('warning', 'Device GPS Notice', errMsg);
+        const lower = errMsg.toLowerCase();
+        if (lower.includes('denied') || lower.includes('permission') || lower.includes('unavailable on this device')) {
+          permissionDenied = true;
+          stopActivePhoneGps();
+          pushToast('warning', 'Device GPS Notice', errMsg);
+        } else {
+          // Transient timeout / weak signal: keep watcher & 15s watchdog running cleanly
+          setGpsConnectionStatus('RECONNECTING');
+        }
+      },
+      (status, accuracyM) => {
+        setGpsConnectionStatus(status);
+        if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
       },
     );
-    if (setupFailed) {
+
+    if (permissionDenied) {
       stopFn();
       return false;
     }
@@ -1947,7 +2045,68 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       `Streaming device coordinates for ${activeRouteId.toUpperCase()}.`,
     );
     return true;
-  }, [livePhoneGpsActive, activeRouteId, activeBus, pushToast]);
+  }, [activeRouteId, activeBus, pushToast, stopActivePhoneGps]);
+
+  const toggleLivePhoneGps = useCallback(async (): Promise<boolean> => {
+    if (livePhoneGpsActive) {
+      stopActivePhoneGps();
+      pushToast('info', 'Phone GPS Stream Stopped', 'Live phone GPS paused.');
+      return true;
+    }
+    return setLivePhoneGps(true);
+  }, [livePhoneGpsActive, stopActivePhoneGps, setLivePhoneGps, pushToast]);
+
+  const toggleCrowdBackupOptIn = useCallback(() => {
+    setCrowdBackupOptIn((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('sreenidhi_crowd_backup_optin', next ? 'true' : 'false');
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const triggerPwaInstall = useCallback(async (): Promise<'accepted' | 'dismissed' | 'unavailable'> => {
+    const promptEvt = deferredInstallPrompt || (typeof window !== 'undefined' ? (window as any).__sreenidhiInstallPrompt : null);
+    if (!promptEvt || typeof promptEvt.prompt !== 'function') {
+      return 'unavailable';
+    }
+    try {
+      await promptEvt.prompt();
+      const choice = await promptEvt.userChoice;
+      (window as any).__sreenidhiInstallPrompt = null;
+      setDeferredInstallPrompt(null);
+      return choice?.outcome === 'accepted' ? 'accepted' : 'dismissed';
+    } catch {
+      return 'unavailable';
+    }
+  }, [deferredInstallPrompt]);
+
+  // Global PWA beforeinstallprompt capture
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPromptReady = (e: any) => {
+      e?.preventDefault?.();
+      (window as any).__sreenidhiInstallPrompt = e;
+      setDeferredInstallPrompt(e);
+    };
+    const onCustomReady = () => {
+      setDeferredInstallPrompt((window as any).__sreenidhiInstallPrompt ?? null);
+    };
+    const onInstalled = () => {
+      (window as any).__sreenidhiInstallPrompt = null;
+      setDeferredInstallPrompt(null);
+      pushToast('success', 'App Installed', 'Sreenidhi Express has been added to your home screen.');
+    };
+    window.addEventListener('beforeinstallprompt', onPromptReady);
+    window.addEventListener('sreenidhi-install-prompt-ready', onCustomReady);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPromptReady);
+      window.removeEventListener('sreenidhi-install-prompt-ready', onCustomReady);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, [pushToast]);
 
   // Real-time server SSE bus location and telemetry subscription for students, parents, drivers and admins
   const [isBusLocationStale, setIsBusLocationStale] = useState<boolean>(false);
@@ -1971,6 +2130,13 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
                   currentStopIndex: typeof t.currentStopIndex === 'number' ? t.currentStopIndex : b.currentStopIndex,
                   trafficDelayMinutes: typeof t.delayMinutes === 'number' ? t.delayMinutes : b.trafficDelayMinutes,
                   flyoverBypassActive: t.flyoverBypassActive === true,
+                  isBackupGps: Boolean(t.isBackupGps),
+                  gpsSource: t.source || (t.isBackupGps ? 'CROWD_BACKUP' : 'DRIVER_GPS'),
+                  gpsAccuracyMeters: typeof t.accuracyM === 'number' ? t.accuracyM : b.gpsAccuracyMeters,
+                  minSpeedKmh: t.minSpeedKmh ?? b.minSpeedKmh,
+                  maxSpeedKmh: t.maxSpeedKmh ?? b.maxSpeedKmh,
+                  avgSpeedKmh: t.avgSpeedKmh ?? b.avgSpeedKmh,
+                  speedSampleCount: typeof t.speedSampleCount === 'number' ? t.speedSampleCount : b.speedSampleCount,
                 }
               : b,
           ),
@@ -1981,6 +2147,13 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           setIsBusLocationStale(true);
         } else if (statusEvt.type === 'BUS_RECOVERED') {
           setIsBusLocationStale(false);
+          setBuses((prev) =>
+            prev.map((b) =>
+              b.routeId === (statusEvt.data?.routeId || route)
+                ? { ...b, isBackupGps: false, gpsSource: 'DRIVER_GPS' }
+                : b,
+            ),
+          );
         } else if (statusEvt.type === 'BUS_DELAY') {
           const delay = Number(statusEvt.data?.delayMinutes) || 0;
           setBuses((prev) =>
@@ -2008,6 +2181,37 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
                 : b,
             ),
           );
+        } else if (statusEvt.type === 'HEADCOUNT_UPDATED' || statusEvt.type === 'TRIP_STATE_UPDATED') {
+          const evtRoute = statusEvt.data?.routeId || route;
+          const nextHeadcount = Number(statusEvt.data?.headcount);
+          const nextRunning = statusEvt.data?.running;
+          const nextDelay = statusEvt.data?.delayMinutes;
+          setBuses((prev) =>
+            prev.map((b) =>
+              b.routeId === evtRoute
+                ? {
+                    ...b,
+                    boardedCount: Number.isFinite(nextHeadcount) ? nextHeadcount : b.boardedCount,
+                    status: typeof nextRunning === 'boolean' ? (nextRunning ? 'ON_ROUTE' : 'BOARDING_AT_BAY') : b.status,
+                    trafficDelayMinutes: typeof nextDelay === 'number' ? nextDelay : b.trafficDelayMinutes,
+                    minSpeedKmh: statusEvt.data?.minSpeedKmh ?? b.minSpeedKmh,
+                    maxSpeedKmh: statusEvt.data?.maxSpeedKmh ?? b.maxSpeedKmh,
+                    avgSpeedKmh: statusEvt.data?.avgSpeedKmh ?? b.avgSpeedKmh,
+                    speedSampleCount: typeof statusEvt.data?.speedSampleCount === 'number' ? statusEvt.data.speedSampleCount : b.speedSampleCount,
+                  }
+                : b,
+            ),
+          );
+          setLastAdminEvent({ type: statusEvt.type, data: statusEvt.data, ts: Date.now() });
+        } else if (
+          statusEvt.type === 'STOP_LOG_UPDATED' ||
+          statusEvt.type === 'STOP_DWELL_RECORDED' ||
+          statusEvt.type === 'REGISTRATION_CREATED' ||
+          statusEvt.type === 'REGISTRATION_VERIFIED' ||
+          statusEvt.type === 'PASSWORD_RESET_REQUESTED' ||
+          statusEvt.type === 'PASSWORD_RESET_COMPLETED'
+        ) {
+          setLastAdminEvent({ type: statusEvt.type, data: statusEvt.data, ts: Date.now() });
         } else if (statusEvt.type === 'STOP_TIMER_STARTED') {
           const duration = Number(statusEvt.data?.durationSeconds) || 120;
           setTwoMinCountdownSec(duration);
@@ -2090,10 +2294,90 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       }
     });
 
+    // Hydrate authoritative live trip state & headcount on mount for all portals (Student / Driver / Admin)
+    excelService.getRouteTripState(route).then((st) => {
+      setBuses((prev) =>
+        prev.map((b) =>
+          b.routeId === route
+            ? {
+                ...b,
+                boardedCount: typeof st.headcount === 'number' ? st.headcount : b.boardedCount,
+                status: st.running ? 'ON_ROUTE' : 'BOARDING_AT_BAY',
+                trafficDelayMinutes: typeof st.delayMinutes === 'number' ? st.delayMinutes : b.trafficDelayMinutes,
+                isBackupGps: Boolean(st.isBackupGps),
+                gpsSource: st.telemetrySource === 'CROWD_BACKUP' ? 'CROWD_BACKUP' : (b.gpsSource || 'DRIVER_GPS'),
+                minSpeedKmh: st.minSpeedKmh ?? b.minSpeedKmh,
+                maxSpeedKmh: st.maxSpeedKmh ?? b.maxSpeedKmh,
+                avgSpeedKmh: st.avgSpeedKmh ?? b.avgSpeedKmh,
+                speedSampleCount: typeof st.speedSampleCount === 'number' ? st.speedSampleCount : b.speedSampleCount,
+              }
+            : b,
+        ),
+      );
+    }).catch(() => {});
+
+    // Hydrate real SQLite student roster for Driver and Admin (never demo rows in prod)
+    if (currentUser.role === 'ADMIN' || currentUser.role === 'DRIVER') {
+      excelService.getAllStudents().then((rows) => {
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        const currentBuses = busesRef.current;
+        const mapped = rows.map((r) => studentFromProfile(r, currentBuses, null));
+        setStudents(mapped);
+      }).catch(() => {});
+    }
+
     return () => {
       unsub();
     };
   }, [currentUser?.role, currentUser?.routeId, currentUser?.rollNumber, activeRouteId]);
+
+  const updateStudentEmail = useCallback(async (email: string): Promise<{ success: boolean; message?: string }> => {
+    const res = await excelService.updateStudentEmail(email);
+    if (!res.success) {
+      return { success: false, message: res.message || 'Could not update email address.' };
+    }
+    const cleanEmail = res.email ?? email.trim().toLowerCase();
+    if (currentUser) {
+      const updatedUser = { ...currentUser, email: cleanEmail };
+      setCurrentUser(updatedUser);
+      try {
+        localStorage.setItem('transitpulse_auth_user_v1', JSON.stringify(updatedUser));
+      } catch {}
+    }
+    pushToast('success', 'Email Saved', cleanEmail ? `Password reset emails enabled for ${cleanEmail}.` : 'Optional email removed.');
+    return { success: true };
+  }, [currentUser, pushToast]);
+
+  // Auto BUS_STALE failover: boarded opted-in student temporarily shares backup GPS until driver telemetry recovers
+  useEffect(() => {
+    if (
+      currentUser?.role !== 'STUDENT' ||
+      !isBusLocationStale ||
+      !crowdBackupOptIn ||
+      activeStudent?.boardingStatus !== 'ON_BOARD' ||
+      !excelService.getAuthToken()
+    ) {
+      return;
+    }
+    let active = true;
+    let stopWatcher: (() => void) | null = null;
+    void nativeDeviceService.watchLiveGps(
+      (lat, lng, speedKmh, accuracyM, heading) => {
+        if (!active) return;
+        void excelService.sendCrowdTelemetry({ lat, lng, speedKmh, accuracyM, heading });
+      },
+    ).then((stopFn) => {
+      if (!active) {
+        stopFn();
+      } else {
+        stopWatcher = stopFn;
+      }
+    });
+    return () => {
+      active = false;
+      stopWatcher?.();
+    };
+  }, [currentUser?.role, isBusLocationStale, crowdBackupOptIn, activeStudent?.boardingStatus]);
 
   const triggerNativeBleGateScan = useCallback(async () => {
     void nativeDeviceService.triggerHaptic('medium');
@@ -2187,7 +2471,16 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       isSimDrawerOpen,
       setIsSimDrawerOpen,
       livePhoneGpsActive,
+      gpsConnectionStatus,
+      gpsAccuracyMeters,
+      setLivePhoneGps,
       toggleLivePhoneGps,
+      crowdBackupOptIn,
+      toggleCrowdBackupOptIn,
+      canInstallPwa: Boolean(deferredInstallPrompt),
+      triggerPwaInstall,
+      updateStudentEmail,
+      lastAdminEvent,
       triggerNativeBleGateScan,
       excelStatus,
       downloadMasterExcel,
@@ -2278,7 +2571,16 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       isSimDrawerOpen,
       setIsSimDrawerOpen,
       livePhoneGpsActive,
+      gpsConnectionStatus,
+      gpsAccuracyMeters,
+      setLivePhoneGps,
       toggleLivePhoneGps,
+      crowdBackupOptIn,
+      toggleCrowdBackupOptIn,
+      deferredInstallPrompt,
+      triggerPwaInstall,
+      updateStudentEmail,
+      lastAdminEvent,
       triggerNativeBleGateScan,
       excelStatus,
       downloadMasterExcel,

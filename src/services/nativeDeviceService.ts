@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { filterAndSmoothGpsSample, type GpsFixSample } from './corridorProjection';
 import { Geolocation } from '@capacitor/geolocation';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -136,65 +137,146 @@ class NativeDeviceService {
   }
 
   /**
-   * Live GPS. Fixes: a stopped bus (speed 0) was reported as 28 km/h because `speed ? … : 28` treats 0 and null alike.
-   * Speed now comes from the chip when valid, else from distance/time between fixes, else 0 — never a made-up number.
-   * Fixes worse than MAX_ACCURACY_M are dropped (tunnels / flyovers produce 500 m+ jumps).
-   * NOTE: watchPosition stops when the app is backgrounded or the screen locks; see PATCHES.md §"Background GPS" for the foreground service.
+   * Live GPS with <= 60m accuracy filter, <= 120 km/h jump rejection, 3-sample accuracy-weighted smoothing,
+   * and automatic 15-second stall recovery watchdog.
    */
   public async watchLiveGps(
-    onFix: (lat: number, lng: number, speedKmh: number, accuracyM?: number) => void,
+    onFix: (lat: number, lng: number, speedKmh: number, accuracyM?: number, heading?: number) => void,
     onError?: (msg: string) => void,
+    onStatusChange?: (status: 'CONNECTED' | 'RECONNECTING', accuracyM?: number) => void,
   ): Promise<() => void> {
-    const MAX_ACCURACY_M = 100;
-    let last: { lat: number; lng: number; t: number } | null = null;
+    const MAX_ACCURACY_M = 60;
+    const WATCHDOG_TIMEOUT_MS = 15_000;
+    let buffer: GpsFixSample[] = [];
+    let lastRaw: { lat: number; lng: number; t: number } | null = null;
+    let lastFixActivityMs = Date.now();
+    let stopped = false;
+    let activeClearWatch: (() => void) | null = null;
 
-    const handle = (c: { latitude: number; longitude: number; speed?: number | null; accuracy?: number | null }, t: number) => {
-      if (typeof c.accuracy === 'number' && c.accuracy > MAX_ACCURACY_M) return;
+    const handle = (
+      c: { latitude: number; longitude: number; speed?: number | null; accuracy?: number | null; heading?: number | null },
+      t: number,
+    ) => {
+      if (stopped) return;
+      const fixTs = Number.isFinite(t) && t > 0 ? t : Date.now();
       let kmh = 0;
       if (typeof c.speed === 'number' && Number.isFinite(c.speed) && c.speed >= 0) {
         kmh = c.speed * 3.6;
-      } else if (last && t > last.t) {
-        const R = 6371, rad = (d: number) => (d * Math.PI) / 180;
-        const dLat = rad(c.latitude - last.lat), dLng = rad(c.longitude - last.lng);
-        const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(last.lat)) * Math.cos(rad(c.latitude)) * Math.sin(dLng / 2) ** 2;
-        kmh = (2 * R * Math.asin(Math.sqrt(h))) / ((t - last.t) / 3.6e6);
+      } else if (lastRaw && fixTs > lastRaw.t) {
+        const R = 6371;
+        const rad = (d: number) => (d * Math.PI) / 180;
+        const dLat = rad(c.latitude - lastRaw.lat);
+        const dLng = rad(c.longitude - lastRaw.lng);
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lastRaw.lat)) * Math.cos(rad(c.latitude)) * Math.sin(dLng / 2) ** 2;
+        kmh = (2 * R * Math.asin(Math.sqrt(h))) / ((fixTs - lastRaw.t) / 3.6e6);
       }
-      last = { lat: c.latitude, lng: c.longitude, t };
-      onFix(c.latitude, c.longitude, Math.min(140, Math.round(kmh)), c.accuracy ?? undefined);
+
+      const smoothedRes = filterAndSmoothGpsSample(
+        buffer,
+        {
+          lat: c.latitude,
+          lng: c.longitude,
+          accuracyM: c.accuracy ?? null,
+          speedKmh: kmh,
+          heading: c.heading ?? null,
+          timestampMs: fixTs,
+        },
+        MAX_ACCURACY_M,
+        120,
+      );
+
+      if (!smoothedRes.accepted || !smoothedRes.smoothed) {
+        if (smoothedRes.reason === 'LOW_ACCURACY') {
+          onStatusChange?.('RECONNECTING', c.accuracy ?? undefined);
+        }
+        return;
+      }
+
+      buffer = smoothedRes.nextBuffer;
+      lastRaw = { lat: c.latitude, lng: c.longitude, t: fixTs };
+      lastFixActivityMs = Date.now();
+      const s = smoothedRes.smoothed;
+      const roundedAcc = s.accuracyM != null ? Math.round(s.accuracyM) : undefined;
+      onStatusChange?.('CONNECTED', roundedAcc);
+      onFix(
+        s.lat,
+        s.lng,
+        Math.min(140, Math.round(kmh)),
+        roundedAcc,
+        typeof c.heading === 'number' && Number.isFinite(c.heading) ? Math.round(c.heading) : undefined,
+      );
     };
 
-    if (this.isNative()) {
-      try {
-        const perm = await Geolocation.requestPermissions();
-        if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
-          onError?.('Location permission denied. Enable it in Settings to share the bus position.');
-          return () => undefined;
+    const startWatch = async (): Promise<boolean> => {
+      if (stopped) return false;
+      activeClearWatch?.();
+      activeClearWatch = null;
+
+      if (this.isNative()) {
+        try {
+          const perm = await Geolocation.requestPermissions();
+          if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
+            onError?.('Location permission denied. Enable it in Settings to share the bus position.');
+            return false;
+          }
+          const watchId = await Geolocation.watchPosition(
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 3000 },
+            (pos, err) => {
+              if (err) {
+                onStatusChange?.('RECONNECTING');
+                onError?.(err.message);
+                return;
+              }
+              if (pos) handle(pos.coords, pos.timestamp);
+            },
+          );
+          activeClearWatch = () => { void Geolocation.clearWatch({ id: watchId }); };
+          return true;
+        } catch (err) {
+          onStatusChange?.('RECONNECTING');
+          onError?.(err instanceof Error ? err.message : 'Native GPS permission denied');
+          return false;
         }
-        const watchId = await Geolocation.watchPosition(
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 2000 },
-          (pos, err) => {
-            if (err) { onError?.(err.message); return; }
-            if (pos) handle(pos.coords, pos.timestamp);
-          },
-        );
-        return () => { void Geolocation.clearWatch({ id: watchId }); };
-      } catch (err) {
-        onError?.(err instanceof Error ? err.message : 'Native GPS permission denied');
-        return () => undefined;
       }
+
+      if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+        const id = navigator.geolocation.watchPosition(
+          (pos) => handle(pos.coords, pos.timestamp),
+          (err) => {
+            onStatusChange?.('RECONNECTING');
+            onError?.(err.message || 'Browser GPS unavailable');
+          },
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 3000 },
+        );
+        activeClearWatch = () => navigator.geolocation.clearWatch(id);
+        return true;
+      }
+
+      onError?.('Geolocation API unavailable on this device');
+      return false;
+    };
+
+    const started = await startWatch();
+    if (!started) {
+      return () => undefined;
     }
 
-    if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
-      const id = navigator.geolocation.watchPosition(
-        (pos) => handle(pos.coords, pos.timestamp),
-        (err) => onError?.(err.message || 'Browser GPS unavailable'),
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 2000 },
-      );
-      return () => navigator.geolocation.clearWatch(id);
-    }
+    // 15-second stall watchdog: automatically restarts Geolocation watch if silent > 15s
+    const watchdogId = setInterval(() => {
+      if (stopped) return;
+      if (Date.now() - lastFixActivityMs >= WATCHDOG_TIMEOUT_MS) {
+        lastFixActivityMs = Date.now();
+        onStatusChange?.('RECONNECTING');
+        void startWatch();
+      }
+    }, 5_000);
 
-    onError?.('Geolocation API unavailable on this device');
-    return () => undefined;
+    return () => {
+      stopped = true;
+      clearInterval(watchdogId);
+      activeClearWatch?.();
+      activeClearWatch = null;
+    };
   }
 
   /**

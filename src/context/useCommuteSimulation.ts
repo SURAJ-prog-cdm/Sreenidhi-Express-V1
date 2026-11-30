@@ -101,7 +101,16 @@ export interface CommuteSimulationContextValue {
   isSimDrawerOpen: boolean;
   setIsSimDrawerOpen: (open: boolean) => void;
   livePhoneGpsActive: boolean;
+  gpsConnectionStatus: 'IDLE' | 'CONNECTED' | 'RECONNECTING';
+  gpsAccuracyMeters: number | null;
+  setLivePhoneGps: (enabled: boolean) => Promise<boolean>;
   toggleLivePhoneGps: () => Promise<boolean>;
+  crowdBackupOptIn: boolean;
+  toggleCrowdBackupOptIn: () => void;
+  canInstallPwa: boolean;
+  triggerPwaInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
+  updateStudentEmail: (email: string) => Promise<{ success: boolean; message?: string }>;
+  lastAdminEvent: { type: string; data: any; ts: number } | null;
   triggerNativeBleGateScan: () => Promise<void>;
 
   // Excel Backend & Sheet Synchronization

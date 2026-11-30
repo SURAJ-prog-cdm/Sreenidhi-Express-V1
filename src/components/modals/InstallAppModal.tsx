@@ -17,8 +17,17 @@ interface InstallAppModalProps {
   onClose: () => void;
 }
 
+import { useCommuteSimulation } from '../../context/useCommuteSimulation';
+
 export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClose }) => {
-  const [activePlatform, setActivePlatform] = useState<'IOS' | 'ANDROID' | 'DESKTOP'>('ANDROID');
+  const { canInstallPwa, triggerPwaInstall } = useCommuteSimulation();
+  const [activePlatform, setActivePlatform] = useState<'IOS' | 'ANDROID' | 'DESKTOP'>(() => {
+    if (typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
+      return 'IOS';
+    }
+    return 'ANDROID';
+  });
+  const [installFeedback, setInstallFeedback] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -97,6 +106,30 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
         {/* Tab 1: Android Chrome */}
         {activePlatform === 'ANDROID' && (
           <div className="space-y-3 animate-fade-in text-xs">
+            {canInstallPwa && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const outcome = await triggerPwaInstall();
+                  if (outcome === 'accepted') {
+                    setInstallFeedback('Installing Sreenidhi Express to your home screen…');
+                    onClose();
+                  } else if (outcome === 'dismissed') {
+                    setInstallFeedback('Install prompt dismissed. You can use ⋮ Menu → Install app anytime.');
+                  } else {
+                    setInstallFeedback('Use Chrome ⋮ Menu → Install app below if the prompt is hidden.');
+                  }
+                }}
+                className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs font-extrabold text-white shadow-md cursor-pointer"
+              >
+                <span>1-Tap Install App Now</span>
+              </button>
+            )}
+            {installFeedback && (
+              <p className="rounded-xl bg-indigo-50 px-3 py-2 text-[11px] font-semibold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200">
+                {installFeedback}
+              </p>
+            )}
             <div className="prismatic-subcard flex items-start gap-3 p-3.5 rounded-2xl">
               <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300 font-bold font-mono text-xs">
                 1
@@ -116,19 +149,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
               <div>
                 <p className="font-bold text-slate-900 dark:text-white">Select &quot;Install App&quot; or &quot;Add to Home Screen&quot;</p>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  Look for <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Install Sreenidhi Express</span> or <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Add to Home screen</span>.
-                </p>
-              </div>
-            </div>
-
-            <div className="prismatic-subcard flex items-start gap-3 p-3.5 rounded-2xl">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300 font-bold font-mono text-xs">
-                3
-              </div>
-              <div>
-                <p className="font-bold text-slate-900 dark:text-white">Confirm Installation</p>
-                <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  Tap <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Install</span>. The app icon will be added to your home screen with zero app store download needed.
+                  Tap <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Install</span> to pin Sreenidhi Express with standalone full-screen mode.
                 </p>
               </div>
             </div>
@@ -144,11 +165,11 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
               </div>
               <div>
                 <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
-                  <span>Tap the Share Button</span>
+                  <span>Tap Share in Safari</span>
                   <Share2 className="w-3.5 h-3.5 text-[#06B6D4]" />
                 </div>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  In Safari, tap the Share icon (square with arrow pointing up) in the bottom navigation bar.
+                  Open this page in Safari and tap the Share icon (square with upward arrow) in the bottom toolbar.
                 </p>
               </div>
             </div>
@@ -159,23 +180,11 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
               </div>
               <div>
                 <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
-                  <span>Scroll &amp; Select &quot;Add to Home Screen&quot;</span>
+                  <span>Tap &quot;Add to Home Screen&quot; → &quot;Add&quot;</span>
                   <PlusSquare className="w-3.5 h-3.5 text-[#06B6D4]" />
                 </div>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  Swipe down in the share sheet and tap <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Add to Home Screen</span>.
-                </p>
-              </div>
-            </div>
-
-            <div className="prismatic-subcard flex items-start gap-3 p-3.5 rounded-2xl">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-50 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-400 font-bold font-mono text-xs">
-                3
-              </div>
-              <div>
-                <p className="font-bold text-slate-900 dark:text-white">Tap &quot;Add&quot; in Top Right</p>
-                <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  The Sreenidhi Express standalone web app will be pinned to your iPhone home screen.
+                  Scroll down and tap <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Add to Home Screen</span>, then tap <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Add</span> in the top right.
                 </p>
               </div>
             </div>

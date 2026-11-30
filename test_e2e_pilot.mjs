@@ -18,13 +18,8 @@ async function runPilotTests() {
   }
   fs.mkdirSync(testDataDir, { recursive: true });
 
-  const srcDataDir = path.join(projectDir, 'server', 'data');
-  if (fs.existsSync(path.join(srcDataDir, 'transitpulse.db'))) {
-    fs.copyFileSync(path.join(srcDataDir, 'transitpulse.db'), path.join(testDataDir, 'transitpulse.db'));
-  }
-  if (fs.existsSync(path.join(srcDataDir, 'sreenidhi_transit_master.xlsx'))) {
-    fs.copyFileSync(path.join(srcDataDir, 'sreenidhi_transit_master.xlsx'), path.join(testDataDir, 'sreenidhi_transit_master.xlsx'));
-  }
+  // Start every E2E run on a clean isolated SQLite/Excel directory with ENABLE_DEMO_SEED=true
+  // (never inherit developer state from server/data/transitpulse.db)
 
   // 1. Boot Express server with isolated test database on dedicated test port
   console.log(`[1/9] Booting Express server on isolated test port ${TEST_PORT}...`);
@@ -37,6 +32,7 @@ async function runPilotTests() {
       DATA_DIR: testDataDir,
       DB_FILE_PATH: path.join(testDataDir, 'transitpulse.db'),
       EXCEL_FILE_PATH: path.join(testDataDir, 'sreenidhi_transit_master.xlsx'),
+      ENABLE_DEMO_SEED: 'true',
     },
   });
   

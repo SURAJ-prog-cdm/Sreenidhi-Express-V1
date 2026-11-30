@@ -85,7 +85,20 @@ export const StudentPortal: React.FC = () => {
     pushToast,
     routeOptimizationPlan,
     setAbsenceTomorrow,
+    getBusOccupiedSeats,
+    crowdBackupOptIn,
+    toggleCrowdBackupOptIn,
+    updateStudentEmail,
   } = useCommuteSimulation();
+
+  const [emailDraft, setEmailDraft] = useState<string>(() => currentUser?.email || '');
+  const [isSavingEmail, setIsSavingEmail] = useState(false);
+
+  useEffect(() => {
+    if (currentUser?.email) {
+      setEmailDraft(currentUser.email);
+    }
+  }, [currentUser?.email]);
 
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [applyServiceType, setApplyServiceType] = useState('ROUTE_CHANGE');
@@ -655,23 +668,33 @@ export const StudentPortal: React.FC = () => {
             <div className="bg-futuristic-grid pointer-events-none absolute inset-0 opacity-25" />
 
             {/* Top row */}
-            <div className="relative flex items-center justify-between gap-2">
+            <div className="relative flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/18 backdrop-blur-xs">
                   <Bus className="h-4 w-4 text-white" />
                 </span>
                 <span className="text-sm font-extrabold tracking-tight">Bus #{routeNum}</span>
+                <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-cyan-50 ring-1 ring-white/25 backdrop-blur-xs">
+                  👥 {getBusOccupiedSeats(activeBus.routeId)}/{activeBus.capacity} Onboard
+                </span>
               </div>
-              {busDelayMinutes > 0 ? (
-                <span className="inline-flex items-center rounded-full bg-amber-400/25 px-3 py-1 text-[11px] font-extrabold text-amber-50 ring-1 ring-amber-200/50 backdrop-blur-xs">
-                  +{busDelayMinutes}m Delay
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/18 px-3 py-1 text-[11px] font-extrabold text-white ring-1 ring-white/30 backdrop-blur-xs">
-                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)] animate-pulse" />
-                  On Time
-                </span>
-              )}
+              <div className="flex items-center gap-1.5">
+                {activeBus.isBackupGps && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-cyan-400/25 px-2.5 py-1 text-[10px] font-extrabold text-cyan-50 ring-1 ring-cyan-200/50 backdrop-blur-xs">
+                    Backup Rider GPS
+                  </span>
+                )}
+                {busDelayMinutes > 0 ? (
+                  <span className="inline-flex items-center rounded-full bg-amber-400/25 px-3 py-1 text-[11px] font-extrabold text-amber-50 ring-1 ring-amber-200/50 backdrop-blur-xs">
+                    +{busDelayMinutes}m Delay
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/18 px-3 py-1 text-[11px] font-extrabold text-white ring-1 ring-white/30 backdrop-blur-xs">
+                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)] animate-pulse" />
+                    On Time
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Split Metric Row */}
@@ -1203,6 +1226,66 @@ export const StudentPortal: React.FC = () => {
               )}
             </div>
           )}
+
+          <div className="prismatic-card rounded-3xl p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+                  Password Reset Email (Optional)
+                </h2>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  Save an email address to receive 6-digit password reset codes automatically.
+                </p>
+              </div>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsSavingEmail(true);
+                const r = await updateStudentEmail(emailDraft);
+                setIsSavingEmail(false);
+                if (!r.success) pushToast('warning', 'Email Update', r.message || 'Check email format.');
+              }}
+              className="flex flex-col sm:flex-row gap-2"
+            >
+              <input
+                type="email"
+                value={emailDraft}
+                onChange={(e) => setEmailDraft(e.target.value)}
+                placeholder="name@sreenidhi.edu.in (optional)"
+                className="flex-1 rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+              />
+              <button
+                type="submit"
+                disabled={isSavingEmail}
+                className="tactile-btn rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-600 disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                {isSavingEmail ? 'Saving...' : 'Save Email'}
+              </button>
+            </form>
+
+            <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                  Backup Rider GPS Failover
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  While On Board, share anonymous location only if driver GPS drops for 90s+.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={toggleCrowdBackupOptIn}
+                className={`tactile-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                  crowdBackupOptIn
+                    ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-400/50 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                }`}
+              >
+                {crowdBackupOptIn ? 'Enabled' : 'Disabled'}
+              </button>
+            </div>
+          </div>
 
           <MobileAlertCard
             userType={isFaculty ? 'FACULTY' : 'STUDENT'}

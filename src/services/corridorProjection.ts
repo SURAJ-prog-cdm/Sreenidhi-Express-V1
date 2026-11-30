@@ -150,19 +150,128 @@ export function projectGpsOntoStops(
  * Build a zero-cost multi-stop Google Maps Directions URL (/maps/dir/?api=1)
  * showing the driving polyline and waypoint stop sidebar across Hyderabad.
  */
+export interface GpsFixSample {
+  lat: number;
+  lng: number;
+  accuracyM?: number | null;
+  speedKmh?: number | null;
+  heading?: number | null;
+  timestampMs?: number;
+}
+
+/**
+ * Pure 3-sample inverse-accuracy weighted GPS smoother with <= 60m accuracy gate
+ * and <= 120 km/h teleport jump rejection.
+ */
+export function filterAndSmoothGpsSample(
+  buffer: GpsFixSample[],
+  candidate: GpsFixSample,
+  maxAccuracyM = 60,
+  maxJumpKmh = 120
+): { accepted: boolean; reason?: string; smoothed: GpsFixSample | null; nextBuffer: GpsFixSample[] } {
+  const lat = Number(candidate.lat);
+  const lng = Number(candidate.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return { accepted: false, reason: 'INVALID_COORDS', smoothed: null, nextBuffer: buffer };
+  }
+  const acc = candidate.accuracyM != null && Number.isFinite(Number(candidate.accuracyM)) ? Number(candidate.accuracyM) : null;
+  if (acc !== null && acc > maxAccuracyM) {
+    return { accepted: false, reason: 'LOW_ACCURACY', smoothed: null, nextBuffer: buffer };
+  }
+  const nowMs = candidate.timestampMs ?? Date.now();
+  const prev = buffer.length > 0 ? buffer[buffer.length - 1] : null;
+  if (prev) {
+    const dtSec = (nowMs - (prev.timestampMs ?? nowMs)) / 1000;
+    if (dtSec > 0) {
+      const distM = haversineMeters(prev.lat, prev.lng, lat, lng);
+      const speedKmh = (distM / dtSec) * 3.6;
+      // Ignore realistic GPS jitter <= 150m; reject impossible > 120 km/h long teleports
+      if (distM > 150 && speedKmh > maxJumpKmh) {
+        return { accepted: false, reason: 'JUMP_REJECTED', smoothed: null, nextBuffer: buffer };
+      }
+    }
+  }
+  const nextBuffer = [...buffer, { ...candidate, lat, lng, accuracyM: acc, timestampMs: nowMs }].slice(-3);
+  let sumWeight = 0;
+  let sumLat = 0;
+  let sumLng = 0;
+  for (const s of nextBuffer) {
+    const effAcc = Math.max(3, s.accuracyM ?? 15);
+    const w = 1 / (effAcc * effAcc);
+    sumWeight += w;
+    sumLat += s.lat * w;
+    sumLng += s.lng * w;
+  }
+  const smoothedLat = sumWeight > 0 ? Number((sumLat / sumWeight).toFixed(6)) : lat;
+  const smoothedLng = sumWeight > 0 ? Number((sumLng / sumWeight).toFixed(6)) : lng;
+  return {
+    accepted: true,
+    smoothed: {
+      lat: smoothedLat,
+      lng: smoothedLng,
+      accuracyM: acc,
+      speedKmh: candidate.speedKmh ?? null,
+      heading: candidate.heading ?? null,
+      timestampMs: nowMs,
+    },
+    nextBuffer,
+  };
+}
+
+export interface BuildGoogleMapsRouteOptions {
+  livePosition?: { lat: number; lng: number } | null;
+  startFromStopIndex?: number;
+  lat?: number;
+  lng?: number;
+}
+
 export function buildGoogleMapsRouteUrl(
   stops: Array<{ lat: number; lng: number }>,
-  fallbackCoords?: { lat: number; lng: number } | null
+  fallbackOrOptions?: BuildGoogleMapsRouteOptions | null,
+  extraOptions?: BuildGoogleMapsRouteOptions | null
 ): string {
   const validStops = Array.isArray(stops)
     ? stops.filter((s) => s && isValidGpsCoord(s.lat, s.lng))
     : [];
 
+  const livePosRaw = extraOptions?.livePosition ?? fallbackOrOptions?.livePosition ?? null;
+  const livePosition = livePosRaw && isValidGpsCoord(livePosRaw.lat, livePosRaw.lng) ? livePosRaw : null;
+  const startIdxRaw = extraOptions?.startFromStopIndex ?? fallbackOrOptions?.startFromStopIndex;
+  const hasStartIdx = typeof startIdxRaw === 'number' && Number.isFinite(startIdxRaw) && startIdxRaw >= 0;
+  const fallbackCoords =
+    fallbackOrOptions &&
+    typeof fallbackOrOptions.lat === 'number' &&
+    typeof fallbackOrOptions.lng === 'number' &&
+    isValidGpsCoord(fallbackOrOptions.lat, fallbackOrOptions.lng)
+      ? { lat: fallbackOrOptions.lat, lng: fallbackOrOptions.lng }
+      : null;
+
+  const MAX_WAYPOINTS = 9;
+
   if (validStops.length >= 2) {
-    const origin = validStops[0];
     const destination = validStops[validStops.length - 1];
+    if (livePosition || hasStartIdx) {
+      const startIdx = hasStartIdx
+        ? Math.max(0, Math.min(validStops.length - 1, Math.floor(startIdxRaw!)))
+        : 0;
+      const origin = livePosition ?? validStops[startIdx];
+      // When starting from live phone GPS, include upcoming stops from startIdx (excluding terminal destination).
+      // When starting from a stop coordinate without live GPS, advance waypoints past origin stop.
+      const waypointStart = livePosition ? startIdx : Math.min(validStops.length - 1, startIdx + 1);
+      const upcomingIntermediates = waypointStart < validStops.length - 1
+        ? validStops.slice(waypointStart, -1)
+        : [];
+      const selectedIntermediates = upcomingIntermediates.slice(0, MAX_WAYPOINTS);
+      const intermediateWaypoints = selectedIntermediates
+        .map((s) => `${s.lat},${s.lng}`)
+        .join('|');
+      return `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${destination.lat},${destination.lng}${
+        intermediateWaypoints ? `&waypoints=${encodeURIComponent(intermediateWaypoints)}` : ''
+      }&travelmode=driving`;
+    }
+
+    const origin = validStops[0];
     const intermediates = validStops.slice(1, -1);
-    const MAX_WAYPOINTS = 9;
     let selectedIntermediates = intermediates;
     if (intermediates.length > MAX_WAYPOINTS) {
       const sampled: Array<{ lat: number; lng: number }> = [];
@@ -182,15 +291,15 @@ export function buildGoogleMapsRouteUrl(
 
   if (validStops.length === 1) {
     const only = validStops[0];
+    if (livePosition) {
+      return `https://www.google.com/maps/dir/?api=1&origin=${livePosition.lat},${livePosition.lng}&destination=${only.lat},${only.lng}&travelmode=driving`;
+    }
     return `https://www.google.com/maps/dir/?api=1&destination=${only.lat},${only.lng}&travelmode=driving`;
   }
 
-  if (
-    fallbackCoords &&
-    Number.isFinite(fallbackCoords.lat) &&
-    Number.isFinite(fallbackCoords.lng)
-  ) {
-    return `https://www.google.com/maps/dir/?api=1&destination=${fallbackCoords.lat},${fallbackCoords.lng}&travelmode=driving`;
+  const dest = livePosition ?? fallbackCoords;
+  if (dest) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lng}&travelmode=driving`;
   }
 
   return 'https://www.google.com/maps/dir/?api=1&travelmode=driving';
