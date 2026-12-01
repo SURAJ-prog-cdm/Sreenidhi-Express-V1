@@ -174,6 +174,7 @@ const rowToStudent = (s, { maskPhone = true } = {}) => ({
   'Fee Status': s.fee_status || 'PAID',
   'Registered At': s.registered_at,
   'Last Active': s.last_active,
+  email: s.email || '',
   mustChangePassword: Boolean(s.must_change_password),
   studentPhone: s.student_phone || '',
   studentPhoneVerified: Boolean(s.student_phone_verified),
@@ -1238,7 +1239,7 @@ app.post('/api/bus/telemetry', requireRole('DRIVER'), telemetryLimiter, (req, re
 
   const t = {
     routeId: routeKey, lat, lng, speedKmh, heading: num(b.heading, 0, 360, 0),
-    currentStopIndex: num(b.currentStopIndex, 0, 200, 0), delayMinutes: num(b.delayMinutes, -60, 600, 0),
+    currentStopIndex: num(b.currentStopIndex ?? b.stopIndex, 0, 200, 0), delayMinutes: num(b.delayMinutes, -60, 600, 0),
     flyoverBypassActive: b.flyoverBypassActive === true, batteryPct: num(b.batteryPct, 0, 100, null),
     accuracyM: num(b.accuracyM, 0, 10_000, null), updatedAt: nowMs, reportedBy: req.user.sub,
     gps: b.source === 'PHONE_GPS',

@@ -989,6 +989,9 @@ export function getAllStudents(maskPhone = true) {
     'Parent Name': s.parent_name,
     'Parent Phone': maskPhone ? maskPhoneNumber(s.parent_phone) : s.parent_phone,
     'Pass Status': s.pass_status,
+    Email: s.email || '',
+    email: s.email || '',
+    verification_status: s.verification_status || 'VERIFIED',
     'Registered At': s.registered_at,
     'Last Active': s.last_active,
   }));

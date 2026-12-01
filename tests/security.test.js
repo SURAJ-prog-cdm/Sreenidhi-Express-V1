@@ -1817,5 +1817,102 @@ test('v20.5.0 honest phone verification: saveUnverifiedStudentPhone stores stude
   assert.equal(Number(row.student_phone_verified), 0);
 });
 
+test('v20.5.1 POST /api/bus/telemetry preserves currentStopIndex and accepts stopIndex fallback without resetting to 0', async () => {
+  const server = app.listen(0);
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    const driverToken = signToken({ sub: 'DRIVER-51-V2051', name: 'Route 51 Driver', role: 'DRIVER', routeId: 'route-51' });
+
+    const r1 = await fetch(`${base}/api/bus/telemetry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify({ lat: 17.4565, lng: 78.4315, speedKmh: 34, currentStopIndex: 5, source: 'PHONE_GPS' }),
+    });
+    assert.equal(r1.status, 200);
+    const g1 = await fetch(`${base}/api/bus/telemetry/route-51`, {
+      headers: { Authorization: `Bearer ${driverToken}` },
+    });
+    assert.equal(g1.status, 200);
+    const d1 = await g1.json();
+    assert.equal(d1.telemetry.currentStopIndex, 5);
+    assert.equal(d1.telemetry.gps, true);
+    assert.equal(d1.telemetry.source, 'PHONE_GPS');
+
+    const r2 = await fetch(`${base}/api/bus/telemetry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify({ lat: 17.4570, lng: 78.4322, speedKmh: 29, stopIndex: 7, source: 'PHONE_GPS' }),
+    });
+    assert.equal(r2.status, 200);
+    const g2 = await fetch(`${base}/api/bus/telemetry/route-51`, {
+      headers: { Authorization: `Bearer ${driverToken}` },
+    });
+    assert.equal(g2.status, 200);
+    const d2 = await g2.json();
+    assert.equal(d2.telemetry.currentStopIndex, 7);
+
+    // Explicit 0 currentStopIndex must still take precedence over stopIndex
+    const r3 = await fetch(`${base}/api/bus/telemetry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify({ lat: 17.4571, lng: 78.4324, speedKmh: 15, currentStopIndex: 0, stopIndex: 9 }),
+    });
+    assert.equal(r3.status, 200);
+    const d3 = await (await fetch(`${base}/api/bus/telemetry/route-51`, {
+      headers: { Authorization: `Bearer ${driverToken}` },
+    })).json();
+    assert.equal(d3.telemetry.currentStopIndex, 0);
+  } finally {
+    server.close();
+  }
+});
+
+test('v20.5.1 GET /api/students (Admin) and GET /api/students/me (Student) return saved email and verification_status', async () => {
+  const prevRow = db.prepare("SELECT email, verification_status, COALESCE(session_version, 0) AS session_version FROM students WHERE roll_number = '26011CSEAI0109'").get();
+  const server = app.listen(0);
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+    const stuToken = signToken({
+      sub: '26011CSEAI0109',
+      name: 'Suraj',
+      role: 'STUDENT',
+      routeId: 'route-51',
+      sessionVersion: Number(prevRow?.session_version || 0),
+    });
+
+    const saveRes = await fetch(`${base}/api/students/me/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${stuToken}` },
+      body: JSON.stringify({ email: 'suraj.pilot@sreenidhi.edu.in' }),
+    });
+    assert.equal(saveRes.status, 200);
+
+    const meRes = await fetch(`${base}/api/students/me`, {
+      headers: { Authorization: `Bearer ${stuToken}` },
+    });
+    assert.equal(meRes.status, 200);
+    const meBody = await meRes.json();
+    assert.equal(meBody.student.email, 'suraj.pilot@sreenidhi.edu.in');
+    assert.equal(meBody.student.verificationStatus, prevRow?.verification_status || 'VERIFIED');
+
+    const admRes = await fetch(`${base}/api/students`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(admRes.status, 200);
+    const admBody = await admRes.json();
+    const admRow = admBody.students.find((s) => (s['Roll Number'] || s.roll_number) === '26011CSEAI0109');
+    assert.ok(admRow, 'Admin roster must contain target student');
+    assert.equal(admRow.Email, 'suraj.pilot@sreenidhi.edu.in');
+    assert.equal(admRow.email, 'suraj.pilot@sreenidhi.edu.in');
+    assert.equal(admRow.verification_status, prevRow?.verification_status || 'VERIFIED');
+  } finally {
+    server.close();
+    db.prepare("UPDATE students SET email = ? WHERE roll_number = '26011CSEAI0109'").run(prevRow?.email ?? null);
+  }
+});
+
 
 

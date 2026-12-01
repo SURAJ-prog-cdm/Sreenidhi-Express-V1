@@ -91,14 +91,15 @@ export const StudentPortal: React.FC = () => {
     updateStudentEmail,
   } = useCommuteSimulation();
 
-  const [emailDraft, setEmailDraft] = useState<string>(() => currentUser?.email || '');
+  const [emailDraft, setEmailDraft] = useState<string>(
+    () => (activeStudent?.email !== undefined ? activeStudent.email : currentUser?.email || ''),
+  );
   const [isSavingEmail, setIsSavingEmail] = useState(false);
 
   useEffect(() => {
-    if (currentUser?.email) {
-      setEmailDraft(currentUser.email);
-    }
-  }, [currentUser?.email]);
+    const resolved = activeStudent?.email !== undefined ? activeStudent.email : currentUser?.email || '';
+    setEmailDraft(resolved);
+  }, [activeStudent?.email, currentUser?.email]);
 
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [applyServiceType, setApplyServiceType] = useState('ROUTE_CHANGE');

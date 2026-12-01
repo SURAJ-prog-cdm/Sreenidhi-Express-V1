@@ -119,6 +119,7 @@ function studentFromProfile(profile: Record<string, any>, buses: BusVehicle[], u
     mustChangePassword: Boolean(profile.mustChangePassword || profile.must_change_password || user?.mustChangePassword),
     riderType: ((profile.riderType || (user as any)?.riderType || 'STUDENT') as string).toUpperCase() as 'STUDENT' | 'FACULTY',
     gender: (profile.gender || 'M') as 'M' | 'F',
+    email: String(profile.email || profile.Email || ''),
   };
 }
 
@@ -1975,6 +1976,8 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         setGpsConnectionStatus('CONNECTED');
         if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
 
+        const latestBus = busesRef.current.find((b) => b.routeId === activeRouteId) ?? busesRef.current[0];
+
         setBuses((prev) =>
           prev.map((b) =>
             b.routeId === activeRouteId
@@ -1997,10 +2000,10 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           lat,
           lng,
           speedKmh,
-          currentStopIndex: activeBus.currentStopIndex,
-          status: activeBus.status,
-          flyoverBypassActive: activeBus.flyoverBypassActive,
-          skippedClusterIds: activeBus.skippedClusterIds,
+          currentStopIndex: latestBus?.currentStopIndex ?? 0,
+          status: latestBus?.status ?? 'ON_ROUTE',
+          flyoverBypassActive: latestBus?.flyoverBypassActive ?? false,
+          skippedClusterIds: latestBus?.skippedClusterIds ?? [],
           telemetrySource: 'DRIVER_PRIMARY',
           updatedAt: Date.now(),
         });
@@ -2012,7 +2015,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           speedKmh,
           accuracyM,
           heading,
-          stopIndex: activeBus.currentStopIndex,
+          currentStopIndex: latestBus?.currentStopIndex ?? 0,
           source: 'PHONE_GPS',
           timestamp: Date.now(),
         });
@@ -2045,7 +2048,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       `Streaming device coordinates for ${activeRouteId.toUpperCase()}.`,
     );
     return true;
-  }, [activeRouteId, activeBus, pushToast, stopActivePhoneGps]);
+  }, [activeRouteId, pushToast, stopActivePhoneGps]);
 
   const toggleLivePhoneGps = useCallback(async (): Promise<boolean> => {
     if (livePhoneGpsActive) {
@@ -2118,7 +2121,9 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       route,
       (t: any) => {
         if (!t || !t.routeId) return;
-        setIsBusLocationStale(false);
+        if (!t.isBackupGps) {
+          setIsBusLocationStale(false);
+        }
         setBuses((prev) =>
           prev.map((b) =>
             b.routeId === t.routeId
@@ -2352,6 +2357,12 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       return { success: false, message: res.message || 'Could not update email address.' };
     }
     const cleanEmail = res.email ?? email.trim().toLowerCase();
+    const targetRoll = (activeStudentRef.current?.rollNumber || currentUser?.rollNumber || currentUser?.wardRoll || '').toUpperCase();
+    if (targetRoll) {
+      setStudents((prev) =>
+        prev.map((s) => (s.rollNumber.toUpperCase() === targetRoll ? { ...s, email: cleanEmail } : s)),
+      );
+    }
     if (currentUser) {
       const updatedUser = { ...currentUser, email: cleanEmail };
       setCurrentUser(updatedUser);

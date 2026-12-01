@@ -60,6 +60,7 @@ export const DriverConsole: React.FC = () => {
     stepBusForward,
     triggerStopArrivalTimer,
     simulateGateProximityBoarding,
+    resetTripBoarding,
     logoutUser,
     pushToast,
     routeOptimizationPlan,
@@ -288,6 +289,7 @@ export const DriverConsole: React.FC = () => {
       setStartedTimeIst(null);
       prevBusBoardedRef.current = 0;
       setManualPassengerCount(0);
+      resetTripBoarding(activeBus.routeId);
       await setLivePhoneGps(false);
       setWakeLockActive(false);
     }
