@@ -4,13 +4,13 @@
 > **Target Institution:** Sreenidhi Institute of Science and Technology (SNIST), Yamnampet, Ghatkesar, Hyderabad, Telangana 501301
 > **Target Reviewer:** Gemini Argon / Senior System Architect / Evaluation Committee
 > **Date of Compilation:** December 1, 2026
-> **Build Status:** Production Pilot Release / v20.5.2 Stabilization & Security Hardening — v20.5.0 Unified Pilot Release + Turso Free Snapshot Sync + v20.5.1 Live-GPS Patch + All 16 Verified v20.5.2 Security, Evening-Routing, Failover, Deduplication, Scoping, UI & Ephemeral Test DB Isolation Fixes (59/59 Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, 9/9 Automated E2E Pilot Stages Passing, Vite 8 + TypeScript Clean Build, 0 Lint Errors)
+> **Build Status:** Production Pilot Release / v20.5.3 Edge-Case & UX Stabilization — v20.5.0 Unified Pilot Release + Turso Free Snapshot Sync + v20.5.1 Live-GPS Patch + v20.5.2 Stabilization & Security Hardening + All 3 Verified v20.5.3 Edge-Case & UX Fixes (Monotonic Mid-Route Stop Catch-Up & Geofence Stall Guard, Production Forgot-Password `CODE` Default + `403` Switch, Evening Auto-Drive Stop Direction & `reporter_sub` Lost/Found Ownership; **62/62** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, **9/9** Automated E2E Pilot Stages Passing, Vite 8 + TypeScript Clean Build, **0** Lint Errors)
 
 ---
 
-## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit (All 112 Findings Resolved)
+## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit (All 115 Findings Resolved)
 
-Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.4.4 upgrades (Multi-Admin RBAC, Curved GPS Schematic Map, Turso Free Cloud Snapshot Sync), **v20.5.0 Unified Pilot Release**, **v20.5.1 Live-GPS & Failover Stability Patch**, and the **v20.5.2 Stabilization & Security Hardening Patch** (16 surgical fixes covering 24/7 reset hardening, external CSP-safe PWA install capture + Google Maps SDK CSP, safe `triggerStopArrivalTimer`, double stop-dwell deduplication, evening directional stop consistency, uppercase `bulkImportRiders`, trip-end `liveBus` cleanup + `PHONE_GPS` reconnect source, route-normalized alerts & push subscriptions, crowd-telemetry 200 km/h jump gate + `BUS_STALE` SSE replay, async Turso snapshot scheduling, route-scoped alerts & Lost/Found privacy, modal collision + honest `SAVED_UNVERIFIED` sync, Google Maps next-stop progression, split Admin queue pagination, `v20.5.2` Network-First manifest SW, and ephemeral SQLite test isolation), all 112 issues and enhancements across P0, P1, and P2 have been resolved and verified (**59/59** unit/regression tests, **9/9** E2E pilot stages, `npm run build`, and **0** lint errors).
+Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.4.4 upgrades (Multi-Admin RBAC, Curved GPS Schematic Map, Turso Free Cloud Snapshot Sync), **v20.5.0 Unified Pilot Release**, **v20.5.1 Live-GPS & Failover Stability Patch**, **v20.5.2 Stabilization & Security Hardening Patch**, and the **v20.5.3 Edge-Case & UX Stabilization Patch** (3 targeted fixes: monotonic mid-route `currentStopIndex` catch-up + downstream geofence window in `DriverConsole.tsx`, production `CODE` reset default + `403` switch across `StudentLoginPage.tsx` & `excelService.ts`, and `getDirectedStops(bus)` evening `autoDriveEnabled` + `reporter_sub` Lost/Found ownership across `server/dbExtras.js` & `server/index.js`), all 115 issues and enhancements across P0, P1, and P2 have been resolved and verified (**62/62** unit/regression tests, **9/9** E2E pilot stages, `npm run build`, and **0** lint errors).
 
 ### Summary Audit Matrix:
 
@@ -128,6 +128,9 @@ Following the rigorous static architecture, HOD pre-pilot review, Prismatic Dayl
 | **110** | **P2** | v20.5.2 Admin Queue UX (P2-14) | **Split Admin Queue Pagination & Dynamic Route Select**: Separated `verificationPage` and `resetQueuePage` with dedicated `PaginationControls` and populated Driver Utility route filter dynamically from `buses` in `AdminDashboard.tsx`. | [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx) |
 | **111** | **P2** | v20.5.2 PWA Caching (P2-15) | **`v20.5.2` Service Worker & Network-First Manifest**: Bumped cache to `sreenidhi-express-v20.5.2`, precached `/pwa-install-capture.js` + `/sreenidhi_express_logo.jpg`, and switched manifest handling to Network-First with cache fallback. | [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js) |
 | **112** | **P2** | v20.5.2 Test Isolation (P2-16) | **Ephemeral `os.tmpdir()` SQLite Isolation & 59/59 + 9/9 Pass**: Refactored `tests/security.test.js` to isolate `DATA_DIR`, `DB_FILE_PATH`, and `EXCEL_FILE_PATH` inside `os.tmpdir()` with `after()` cleanup so `server/data/transitpulse.db` stays untouched; verified **59/59** unit/regression tests, **9/9** pilot E2E stages, **0** lint errors, and clean Vite build. | [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
+| **113** | **P1** | v20.5.3 Mid-Route & Geofence Sync | **Monotonic `currentStopIndex` Mid-Route Catch-Up & Geofence Recovery**: Added `advanceMonotonicStopIndex` in `corridorProjection.ts`, projected live GPS onto `getDirectedStops` inside `setLivePhoneGps` (`CommuteSimulationContext.tsx`) to monotonically catch up `currentStopIndex` when starting mid-route without backward jitter regression, and added external-advance reset + downstream `<= 150 m` 5-stop forward catch-up in `DriverConsole.tsx` (Test #60). | [`src/services/corridorProjection.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/services/corridorProjection.ts), [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
+| **114** | **P1** | v20.5.3 Auth UX & Prod Parity | **Forgot-Password `CODE` Prod Default & `403` Fallback Switch**: Defaulted `resetMethod` in `StudentLoginPage.tsx` to `import.meta.env.PROD ? 'CODE' : 'SELF_SERVICE'`, propagated `status: res.status` in `excelService.requestSelfServicePasswordReset`, and automatically switched to `'CODE'` mode with guidance on `403` / production-disabled responses (Test #61). | [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`src/services/excelService.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/services/excelService.ts), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
+| **115** | **P2** | v20.5.3 Evening Loop & Privacy | **Directed Evening `autoDriveEnabled` & `reporter_sub` Lost/Found Ownership**: Updated `autoDriveEnabled` loop in `CommuteSimulationContext.tsx` to iterate `getDirectedStops(bus)` instead of raw morning stops; added `reporter_sub` migration in `server/dbExtras.js` (`reportLostItem`), persisted `req.user.sub` on `POST /api/lost`, and enforced `reporter_sub === req.user.sub` contact unmasking with legacy `who` fallback in `GET /api/lost` (Test #62). | [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`server/dbExtras.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/dbExtras.js), [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
 
 ---
 
@@ -151,32 +154,32 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 10. [`src/index.css`](#srcindexcss) — *Tailwind CSS 4 setup, Prismatic Daylight Glass tokens (.bg-prismatic-canvas, .prismatic-card, .electric-hero, .electric-cta, .futuristic-tile), and pulse animations (Leaflet CSS stripped).*
 11. [`server/security.js`](#serversecurityjs) — *Hardened security engine: scrypt password hashing, RFC 7519 HS256 JWT sessions, brute-force IP rate-limiting, LAN & local CORS origin matching, DELETE method support, strict CSP_HEADER allowing Google Maps SDK without unsafe-inline in script-src, event allowlist validation, and time-skew gate tokens.*
 12. [`server/routeTopology.js`](#serverroutetopologyjs) — *Canonical transit route topology, area clusters, stop coordinates, and length/substring-guarded resolveStopForStudent matching engine for Route 51 & Route 14.*
-13. [`server/dbExtras.js`](#serverdbextrasjs) — *SQLite migration layer (trip_states speed analytics, trip_boundaries return-trip reset, demo_purge_v20_5, route_id on mobile_notifications & lost_and_found, admin_users, stop_dwell_logs), prepared statement cache, computeNextSpeedStats, hasRecentStopDwell deduplication, closeTripBoarding, uppercase bulkImportRiders, route-normalized listPushSubscriptions/listNotifications/listLostItems, saveUnverifiedStudentPhone, Route 51 seeding, and audit logging.*
-14. [`server/index.js`](#serverindexjs) — *Express 5 REST & SSE API server with timing-safe HMAC JWT auth, /api/auth/login alias, self-signup + 1-click admin verification, hardened 24/7 self-service (IS_PROD-gated & exact stop equality) & optional Resend Email OTP reset, 150 m GPS check-in, stop-dwell deduplication, liveBus trip-end cleanup, crowd-telemetry 200 km/h jump gate & BUS_STALE SSE replay, normalized STUDENT_SAFETY_ALERT, high-freq Turso debounce exclusion, route-scoped alerts & Lost/Found privacy masking, and CARTO tile proxy.*
+13. [`server/dbExtras.js`](#serverdbextrasjs) — *SQLite migration layer (trip_states speed analytics, trip_boundaries return-trip reset, demo_purge_v20_5, route_id on mobile_notifications & lost_and_found, reporter_sub on lost_and_found, admin_users, stop_dwell_logs), prepared statement cache, computeNextSpeedStats, hasRecentStopDwell deduplication, closeTripBoarding, uppercase bulkImportRiders, route-normalized listPushSubscriptions/listNotifications/listLostItems, saveUnverifiedStudentPhone, Route 51 seeding, and audit logging.*
+14. [`server/index.js`](#serverindexjs) — *Express 5 REST & SSE API server with timing-safe HMAC JWT auth, /api/auth/login alias, self-signup + 1-click admin verification, hardened 24/7 self-service (IS_PROD-gated & exact stop equality) & optional Resend Email OTP reset, 150 m GPS check-in, stop-dwell deduplication, liveBus trip-end cleanup, crowd-telemetry 200 km/h jump gate & BUS_STALE SSE replay, normalized STUDENT_SAFETY_ALERT, high-freq Turso debounce exclusion, route-scoped alerts & reporter_sub-enforced Lost/Found privacy masking, and CARTO tile proxy.*
 15. [`server/excelStorage.js`](#serverexcelstoragejs) — *Real-time Excel engine with Turso pre-open snapshot restore, SQLite WAL persistence, prepared statement cache, configurable DATA_DIR / DB_FILE_PATH / EXCEL_FILE_PATH, Email/verification_status roster projection in getAllStudents, and atomic XLSX export.*
 16. [`server/tursoSnapshot.js`](#servertursosnapshotjs) — *Zero-refactor @libsql/client/http snapshot engine using non-blocking async file reads + gzip and bounded maxWaitMs = 20_000 debounced upload scheduling to store/restore SHA-256-verified 256 KB SQLite chunks in _sreenidhi_snapshots (no-op when Turso env vars are unset).*
 17. [`server/telegramNotifier.js`](#servertelegramnotifierjs) — *Automated Telegram Bot safety alert integration for student transit events and driver dispatches.*
-18. [`tests/security.test.js`](#testssecuritytestjs) — *Isolated ephemeral-tmpdir 59/59 unit & regression test suite verifying auth tokens, scrypt hashing, rate limits, gate tokens, Route 51 manifest & zero prod demo seed, optimization, billing reset, WAL tuning, push subscriptions, 14-day median ETAs, uppercase bulkImportRiders, stream tickets, OSRM cache, admin health RBAC, CSP header, OTP onboarding, multi-admin auth, Turso no-op sync, /api/auth/login, v20.5.0/v20.5.1 telemetry/reset/check-in features, and v20.5.2 regression checks (P0-1, P0-2, P0-4, P1-6, P1-7, P1-8, P1-11).*
+18. [`tests/security.test.js`](#testssecuritytestjs) — *Isolated ephemeral-tmpdir 62/62 unit & regression test suite verifying auth tokens, scrypt hashing, rate limits, gate tokens, Route 51 manifest & zero prod demo seed, optimization, billing reset, WAL tuning, push subscriptions, 14-day median ETAs, uppercase bulkImportRiders, stream tickets, OSRM cache, admin health RBAC, CSP header, OTP onboarding, multi-admin auth, Turso no-op sync, /api/auth/login, v20.5.0/v20.5.1 features, v20.5.2 hardening checks, and v20.5.3 regression checks (Issues 1–3).*
 19. [`src/types/transit.ts`](#srctypestransitts) — *Complete TypeScript type contracts for buses, students, telemetry, geofences, and safety alerts.*
 20. [`src/config/apiConfig.ts`](#srcconfigapiconfigts) — *Environment variables, backend endpoints, and API client configuration.*
 21. [`src/data/sreenidhiData.ts`](#srcdatasreenidhidatats) — *Hyderabad NH-163 Warangal Highway transit network stops, student master roster, Route 51 manifest (18 students + 8 faculty), and fleet definitions.*
 22. [`src/main.tsx`](#srcmaintsx) — *React 19 application bootstrapping and DOM hydration with RootErrorBoundary.*
 23. [`src/App.tsx`](#srcapptsx) — *Root view router, role management, responsive edge-to-edge max-w-5xl/6xl layout, and theme synchronization.*
 24. [`src/context/useCommuteSimulation.ts`](#srccontextusecommutesimulationts) — *Hook exposing commute simulation context, bus state, and action dispatchers.*
-25. [`src/context/CommuteSimulationContext.tsx`](#srccontextcommutesimulationcontexttsx) — *Master React context managing live SSE stream sync, busesRef live Phone GPS watch + WakeLock, continuous BUS_STALE student crowd failover (!t.isBackupGps), getDirectedStops-unified activeBus/stepBusForward/activeStudentEtaSec, safe currentStopIndex-anchored triggerStopArrivalTimer, trip speed telemetry, email profile/roster hydration, geofencing, and beforeinstallprompt PWA state.*
-26. [`src/components/auth/StudentLoginPage.tsx`](#srccomponentsauthstudentloginpagetsx) — *Multi-role authentication screen featuring scrypt student/faculty login, 6-digit driver PIN input, self-registration (with optional email & fleet stop dropdown), 24/7 self-service & 6-digit OTP forgot-password reset, and optional parent access sign-in.*
+25. [`src/context/CommuteSimulationContext.tsx`](#srccontextcommutesimulationcontexttsx) — *Master React context managing live SSE stream sync, busesRef live Phone GPS watch with monotonic mid-route currentStopIndex catch-up + WakeLock, continuous BUS_STALE student crowd failover (!t.isBackupGps), getDirectedStops-unified activeBus/stepBusForward/activeStudentEtaSec/autoDriveEnabled, safe currentStopIndex-anchored triggerStopArrivalTimer, trip speed telemetry, email profile/roster hydration, geofencing, and beforeinstallprompt PWA state.*
+26. [`src/components/auth/StudentLoginPage.tsx`](#srccomponentsauthstudentloginpagetsx) — *Multi-role authentication screen featuring scrypt student/faculty login, 6-digit driver PIN input, self-registration (with optional email & fleet stop dropdown), production-aware 24/7 self-service (403 auto-switch & CODE default in PROD) & 6-digit OTP forgot-password reset, and optional parent access sign-in.*
 27. [`src/services/firebaseSyncService.ts`](#srcservicesfirebasesyncservicets) — *Firebase Realtime Database synchronization listener for telemetry updates and active bus positioning.*
 28. [`src/components/common/MobileBottomNav.tsx`](#srccomponentscommonmobilebottomnavtsx) — *Bottom navigation bar optimized for mobile viewports and Capacitor native shells.*
 29. [`src/components/common/SreenidhiLogo.tsx`](#srccomponentscommonsreenidhilogotsx) — *Official branded Sreenidhi Express shield and bus insignia component.*
 30. [`src/components/portals/StudentPortal.tsx`](#srccomponentsportalsstudentportaltsx) — *Prismatic Daylight 4-tab Student Commuter Portal (Home, Map, Help, More) with 2-row header, electric indigo-cyan ETA window hero, native 150 m GPS check-in trigger, live stop-by-stop IST clock sequence, offline cached pass fallback, persisted emailDraft hydration, mustChangePassword contact-modal guard, and honest SAVED_UNVERIFIED phone onboarding sync.*
-31. [`src/components/portals/DriverConsole.tsx`](#srccomponentsportalsdriverconsoletsx) — *Prismatic Daylight 3-tab Driver Cockpit (Trip, Stops, Alerts) with always-on Phone GPS watch + 15s watchdog status pill, PHONE_GPS reconnect source tagging, server-deduplicated dwell flushing, auto WakeLock recovery, local resetTripBoarding on trip completion, live headcount hero card, IST timer, and geofence controls.*
+31. [`src/components/portals/DriverConsole.tsx`](#srccomponentsportalsdriverconsoletsx) — *Prismatic Daylight 3-tab Driver Cockpit (Trip, Stops, Alerts) with always-on Phone GPS watch + 15s watchdog status pill, PHONE_GPS reconnect source tagging, server-deduplicated dwell flushing, auto WakeLock recovery, local resetTripBoarding on trip completion, live headcount hero card, IST timer, and external-advance + downstream forward-window geofence controls.*
 32. [`src/components/portals/AdminDashboard.tsx`](#srccomponentsportalsadmindashboardtsx) — *Prismatic Daylight 3-tab Transport Admin Desk (Verify, Fleet, Logs) with split verificationPage/resetQueuePage pagination, dynamic bus-list route filter, live SSE auto-refresh, trip speed analytics (min/max/avg km/h), pending verification & reset queues, multi-admin controls, fleet matrix, and health/CSV tools.*
 33. [`src/components/portals/ParentPortal.tsx`](#srccomponentsportalsparentportaltsx) — *Prismatic Daylight Parent oversight portal (feature-gated via VITE_ENABLE_PARENT_PORTAL) for tracking child bus arrival, lost item reporting, honest SAVED_UNVERIFIED phone sync, and WhatsApp/in-app safety alerts.*
-34. [`src/services/corridorProjection.ts`](#srcservicescorridorprojectionts) — *Equirectangular GPS-to-route segment projection, Haversine meter distance, 3-sample inverse-accuracy GPS smoothing (filterAndSmoothGpsSample <= 60 m / <= 120 km/h), and sliding-window <= 9-waypoint buildGoogleMapsRouteUrl Directions helper.*
+34. [`src/services/corridorProjection.ts`](#srcservicescorridorprojectionts) — *Equirectangular GPS-to-route segment projection, advanceMonotonicStopIndex mid-route catch-up helper, Haversine meter distance, 3-sample inverse-accuracy GPS smoothing (filterAndSmoothGpsSample <= 60 m / <= 120 km/h), and sliding-window <= 9-waypoint buildGoogleMapsRouteUrl Directions helper.*
 35. [`src/components/map/MetroSchematicMap.tsx`](#srccomponentsmapmetroschematicmaptsx) — *Unified responsive ₹0 GPS-Driven Curved Metro-Style SVG Schematic Map rendered with all stops inside a horizontally scrollable track on Home compact preview and Map/Driver/Admin/Parent views, next-stop live Google Maps Directions progression (avoiding passed-stop U-turns), smart user-scroll-respecting auto-centering, +8px lower-label bus pin clearance, and external HUD bars.*
 36. [`scripts/load-test.mjs`](#scriptsloadtestmjs) — *Zero-dependency concurrency and load benchmark validating SSE connections, sub-100ms latency, and 0% error rate.*
 37. [`src/services/eventQueue.ts`](#srcserviceseventqueuets) — *IndexedDB resilient offline event queue with priority eviction, backoff retry, and idempotency keys.*
-38. [`src/services/excelService.ts`](#srcservicesexcelservicets) — *Central API client handling authenticated JWT sessions, /api/auth/login, 24/7 self-service & OTP resets, 150 m selfCheckInBoarding, crowd-telemetry fallback, PhoneOnboardingModal SAVED_UNVERIFIED support, public getServerBaseUrl() / authHeaders(), and offline sync.*
+38. [`src/services/excelService.ts`](#srcservicesexcelservicets) — *Central API client handling authenticated JWT sessions, /api/auth/login, 24/7 self-service (with HTTP status propagation) & OTP resets, 150 m selfCheckInBoarding, crowd-telemetry fallback, PhoneOnboardingModal SAVED_UNVERIFIED support, public getServerBaseUrl() / authHeaders(), and offline sync.*
 39. [`src/services/osrmRoutingService.ts`](#srcservicesosrmroutingservicets) — *OSRM routing engine for real-world road network path-following along NH-163 Warangal Highway.*
 40. [`src/services/firebaseService.ts`](#srcservicesfirebaseservicets) — *Firebase Realtime Database synchronization for cross-device live bus telematics.*
 41. [`src/services/nativeDeviceService.ts`](#srcservicesnativedeviceservicets) — *Capacitor + web mobile hardware bridge: Screen WakeLock management, dev-only SW cache cleanup, haptics, local notifications, watchLiveGps with 3-sample smoothing & 15s stall watchdog, and getCurrentFix() for 150 m proximity self check-in (BLE code removed).*
@@ -2640,7 +2643,7 @@ export const ROUTE_51_SEED_RIDERS = [
 
 ## 13. `server/dbExtras.js` <a id="serverdbextrasjs"></a>
 
-**Description:** SQLite migration layer (trip_states speed analytics, trip_boundaries return-trip reset, demo_purge_v20_5, route_id on mobile_notifications & lost_and_found, admin_users, stop_dwell_logs), prepared statement cache, computeNextSpeedStats, hasRecentStopDwell deduplication, closeTripBoarding, uppercase bulkImportRiders, route-normalized listPushSubscriptions/listNotifications/listLostItems, saveUnverifiedStudentPhone, Route 51 seeding, and audit logging.  
+**Description:** SQLite migration layer (trip_states speed analytics, trip_boundaries return-trip reset, demo_purge_v20_5, route_id on mobile_notifications & lost_and_found, reporter_sub on lost_and_found, admin_users, stop_dwell_logs), prepared statement cache, computeNextSpeedStats, hasRecentStopDwell deduplication, closeTripBoarding, uppercase bulkImportRiders, route-normalized listPushSubscriptions/listNotifications/listLostItems, saveUnverifiedStudentPhone, Route 51 seeding, and audit logging.  
 **File Path:** `sreenidhi-express/server/dbExtras.js`  
 
 ```javascript
@@ -2886,6 +2889,7 @@ export function createExtras(db) {
     addCol('trip_states', 'speed_sample_count', 'INTEGER NOT NULL DEFAULT 0');
     addCol('mobile_notifications', 'route_id', 'TEXT');
     addCol('lost_and_found', 'route_id', 'TEXT');
+    addCol('lost_and_found', 'reporter_sub', 'TEXT');
     // The seed file creates a duplicate 'SUH24AIM014' alias row for Aarav; fold it away.
     db.prepare("DELETE FROM students WHERE roll_number = 'SUH24AIM014' AND EXISTS (SELECT 1 FROM students WHERE roll_number='23SN1A0501')").run();
 
@@ -3504,12 +3508,13 @@ export function createExtras(db) {
     db.prepare('DELETE FROM announcements WHERE id = ?').run(id).changes > 0;
 
   /* Lost and Found */
-  const reportLostItem = (who, contact, msg, routeId = null) => {
+  const reportLostItem = (who, contact, msg, routeId = null, reporterSub = null) => {
     const normRoute = routeId
       ? (String(routeId).trim().toUpperCase() === 'ALL' ? 'ALL' : normalizeRouteTopologyId(routeId))
       : null;
-    const r = db.prepare('INSERT INTO lost_and_found (ts, who, contact, route_id, msg, open) VALUES (?,?,?,?,?,1)')
-      .run(Date.now(), who, contact || '', normRoute, msg);
+    const cleanSub = reporterSub ? String(reporterSub).trim() : null;
+    const r = db.prepare('INSERT INTO lost_and_found (ts, who, contact, route_id, reporter_sub, msg, open) VALUES (?,?,?,?,?,?,1)')
+      .run(Date.now(), who, contact || '', normRoute, cleanSub, msg);
     return r.lastInsertRowid;
   };
   const listLostItems = (openOnly, routeId = null) => {
@@ -4490,7 +4495,7 @@ export function createExtras(db) {
 
 ## 14. `server/index.js` <a id="serverindexjs"></a>
 
-**Description:** Express 5 REST & SSE API server with timing-safe HMAC JWT auth, /api/auth/login alias, self-signup + 1-click admin verification, hardened 24/7 self-service (IS_PROD-gated & exact stop equality) & optional Resend Email OTP reset, 150 m GPS check-in, stop-dwell deduplication, liveBus trip-end cleanup, crowd-telemetry 200 km/h jump gate & BUS_STALE SSE replay, normalized STUDENT_SAFETY_ALERT, high-freq Turso debounce exclusion, route-scoped alerts & Lost/Found privacy masking, and CARTO tile proxy.  
+**Description:** Express 5 REST & SSE API server with timing-safe HMAC JWT auth, /api/auth/login alias, self-signup + 1-click admin verification, hardened 24/7 self-service (IS_PROD-gated & exact stop equality) & optional Resend Email OTP reset, 150 m GPS check-in, stop-dwell deduplication, liveBus trip-end cleanup, crowd-telemetry 200 km/h jump gate & BUS_STALE SSE replay, normalized STUDENT_SAFETY_ALERT, high-freq Turso debounce exclusion, route-scoped alerts & reporter_sub-enforced Lost/Found privacy masking, and CARTO tile proxy.  
 **File Path:** `sreenidhi-express/server/index.js`  
 
 ```javascript
@@ -7146,11 +7151,14 @@ app.get('/api/lost', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req, 
   const rawItems = extras.listLostItems(openOnly, routeScope);
   const callerIdentity = req.user.name || req.user.sub;
   const privileged = req.user.role === 'ADMIN' || req.user.role === 'DRIVER';
-  const items = rawItems.map((it) => (
-    privileged || it.who === callerIdentity
+  const items = rawItems.map((it) => {
+    const isOwner = it.reporter_sub
+      ? it.reporter_sub === req.user.sub
+      : it.who === callerIdentity;
+    return privileged || isOwner
       ? it
-      : { ...it, contact: 'Contact Transport Office' }
-  ));
+      : { ...it, contact: 'Contact Transport Office' };
+  });
   res.json({ success: true, items });
 });
 
@@ -7160,7 +7168,7 @@ app.post('/api/lost', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req,
   const routeId = req.user.role === 'ADMIN' && req.body?.routeId
     ? normalizeRoute(req.body.routeId)
     : normalizeRoute(req.user.routeId || 'route-51');
-  const id = extras.reportLostItem(req.user.name || req.user.sub, contact, msg, routeId);
+  const id = extras.reportLostItem(req.user.name || req.user.sub, contact, msg, routeId, req.user.sub);
   res.json({ success: true, itemId: id });
 });
 
@@ -9185,7 +9193,7 @@ export async function sendTelegramAlert(chatId, messageHtml) {
 
 ## 18. `tests/security.test.js` <a id="testssecuritytestjs"></a>
 
-**Description:** Isolated ephemeral-tmpdir 59/59 unit & regression test suite verifying auth tokens, scrypt hashing, rate limits, gate tokens, Route 51 manifest & zero prod demo seed, optimization, billing reset, WAL tuning, push subscriptions, 14-day median ETAs, uppercase bulkImportRiders, stream tickets, OSRM cache, admin health RBAC, CSP header, OTP onboarding, multi-admin auth, Turso no-op sync, /api/auth/login, v20.5.0/v20.5.1 telemetry/reset/check-in features, and v20.5.2 regression checks (P0-1, P0-2, P0-4, P1-6, P1-7, P1-8, P1-11).  
+**Description:** Isolated ephemeral-tmpdir 62/62 unit & regression test suite verifying auth tokens, scrypt hashing, rate limits, gate tokens, Route 51 manifest & zero prod demo seed, optimization, billing reset, WAL tuning, push subscriptions, 14-day median ETAs, uppercase bulkImportRiders, stream tickets, OSRM cache, admin health RBAC, CSP header, OTP onboarding, multi-admin auth, Turso no-op sync, /api/auth/login, v20.5.0/v20.5.1 features, v20.5.2 hardening checks, and v20.5.3 regression checks (Issues 1–3).  
 **File Path:** `sreenidhi-express/tests/security.test.js`  
 
 ```javascript
@@ -9216,7 +9224,7 @@ import {
   scheduleTursoSnapshotUpload,
   flushTursoSnapshotNow,
 } from '../server/tursoSnapshot.js';
-import { buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } from '../src/services/corridorProjection.ts';
+import { advanceMonotonicStopIndex, buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } from '../src/services/corridorProjection.ts';
 
 after(() => {
   try {
@@ -11336,6 +11344,127 @@ test('v20.5.2 P1-11: route-scoped listNotifications and listLostItems isolate ro
   assert.ok(!r51Lost.includes('Lab Notebook R14'));
   assert.ok(r14Lost.includes('Lab Notebook R14'));
   assert.ok(!r14Lost.includes('Blue Water Bottle R51'));
+});
+
+test('v20.5.3 Issue 1: advanceMonotonicStopIndex catches up mid-route starts monotonically on morning and evening directed stops', () => {
+  const morningStops = [
+    { id: 's-1', lat: 17.4948, lng: 78.3568 },
+    { id: 's-2', lat: 17.4840, lng: 78.3880 },
+    { id: 's-3', lat: 17.4565, lng: 78.4315 },
+    { id: 's-4', lat: 17.4430, lng: 78.4680 },
+    { id: 's-5', lat: 17.4280, lng: 78.5320 },
+    { id: 's-6', lat: 17.4555, lng: 78.6660 },
+  ];
+  const eveningStops = [...morningStops].reverse();
+
+  // Mid-route morning trip started halfway between Stop 5 (s-5) and Stop 6 (s-6) while currentStopIndex is still 0
+  const morningProj = projectGpsOntoStops(17.4418, 78.5990, morningStops, 0, 0);
+  assert.equal(morningProj.isGpsProjected, true);
+  assert.equal(morningProj.segmentIndex, 4);
+  const caughtUpMorning = advanceMonotonicStopIndex(0, morningProj.segmentIndex, morningProj.isGpsProjected, morningStops.length);
+  assert.equal(caughtUpMorning, morningProj.segmentIndex);
+
+  // Mid-route evening return trip started halfway between s-2 (idx 4) and s-1 (idx 5) in reversed evening order
+  const eveningProj = projectGpsOntoStops(17.4894, 78.3724, eveningStops, 0, 0);
+  assert.equal(eveningProj.isGpsProjected, true);
+  assert.equal(eveningProj.segmentIndex, 4);
+  const caughtUpEvening = advanceMonotonicStopIndex(0, eveningProj.segmentIndex, eveningProj.isGpsProjected, eveningStops.length);
+  assert.equal(caughtUpEvening, eveningProj.segmentIndex);
+
+  // Monotonic guard: noisy backward GPS jitter never regresses currentStopIndex
+  assert.equal(advanceMonotonicStopIndex(5, 2, true, morningStops.length), 5);
+
+  // Upper bound clamp and unprojected guard
+  assert.equal(advanceMonotonicStopIndex(3, 99, true, morningStops.length), morningStops.length - 1);
+  assert.equal(advanceMonotonicStopIndex(2, 5, false, morningStops.length), 2);
+});
+
+test('v20.5.3 Issue 2: forgot-password UI defaults to CODE in PROD, switches on 403, and excelService propagates HTTP status', () => {
+  const loginPageSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/auth/StudentLoginPage.tsx'),
+    'utf8',
+  );
+  assert.match(loginPageSrc, /useState<'SELF_SERVICE' \| 'CODE'>\(\s*import\.meta\.env\.PROD \? 'CODE' : 'SELF_SERVICE',?\s*\)/);
+  assert.match(loginPageSrc, /res\.status === 403[\s\S]*setResetMethod\('CODE'\)/);
+
+  const excelServiceSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/services/excelService.ts'),
+    'utf8',
+  );
+  const fnStart = excelServiceSrc.indexOf('async requestSelfServicePasswordReset(');
+  assert.ok(fnStart !== -1, 'requestSelfServicePasswordReset should exist in excelService.ts');
+  const fnSnippet = excelServiceSrc.slice(fnStart, fnStart + 1500);
+  assert.match(fnSnippet, /status\?: number/);
+  assert.match(fnSnippet, /status: res\.status/);
+});
+
+test('v20.5.3 Issue 3: GET /api/lost enforces reporter_sub ownership even on display-name changes or collisions, preserves legacy who fallback, and autoDrive uses getDirectedStops', async () => {
+  const ctxSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/context/CommuteSimulationContext.tsx'),
+    'utf8',
+  );
+  assert.match(ctxSrc, /const directedStops = getDirectedStops\(bus\);/);
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  db.prepare(`
+    INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active)
+    VALUES ('26STUA001', 'Shared Name', 'CSE', 'route-51', 'Erragadda', 'Parent A', '+91 90000 00001', 'ACTIVE', '2026-12-01', '2026-12-01'),
+           ('26STUB002', 'Shared Name', 'CSE', 'route-51', 'Erragadda', 'Parent B', '+91 90000 00002', 'ACTIVE', '2026-12-01', '2026-12-01'),
+           ('26LEG001', 'Legacy Reporter', 'CSE', 'route-51', 'Erragadda', 'Parent L', '+91 90000 00003', 'ACTIVE', '2026-12-01', '2026-12-01')
+  `).run();
+  try {
+    const studentAToken = signToken({ sub: '26STUA001', name: 'Shared Name', role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 });
+    const studentARenamedToken = signToken({ sub: '26STUA001', name: 'Updated Student Name', role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 });
+    const studentBToken = signToken({ sub: '26STUB002', name: 'Shared Name', role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 });
+    const adminToken = signToken({ sub: 'ADMIN-LOST-TEST', name: 'Admin', role: 'ADMIN' });
+
+    const postRes = await fetch(`${base}/api/lost`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${studentAToken}` },
+      body: JSON.stringify({ msg: 'v20.5.3 Blue Bag', contact: '9876543299' }),
+    });
+    assert.equal(postRes.status, 200);
+    const { itemId } = await postRes.json();
+    assert.ok(itemId);
+
+    // Insert legacy row (simulated by posting and clearing reporter_sub to NULL)
+    const legacyOwnerToken = signToken({ sub: '26LEG001', name: 'Legacy Reporter', role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 });
+    const legacyPostRes = await fetch(`${base}/api/lost`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${legacyOwnerToken}` },
+      body: JSON.stringify({ msg: 'v20.5.3 Legacy ID Card', contact: '9111122222' }),
+    });
+    assert.equal(legacyPostRes.status, 200);
+    db.prepare(`UPDATE lost_and_found SET reporter_sub = NULL WHERE msg = 'v20.5.3 Legacy ID Card'`).run();
+
+    // Same sub with renamed display name still sees unmasked contact
+    const renamedRes = await fetch(`${base}/api/lost`, { headers: { Authorization: `Bearer ${studentARenamedToken}` } });
+    assert.equal(renamedRes.status, 200);
+    const renamedItems = (await renamedRes.json()).items;
+    assert.equal(renamedItems.find((i) => i.id === itemId)?.contact, '9876543299');
+
+    // Different sub sharing the exact display name gets masked contact
+    const collidingRes = await fetch(`${base}/api/lost`, { headers: { Authorization: `Bearer ${studentBToken}` } });
+    assert.equal(collidingRes.status, 200);
+    const collidingItems = (await collidingRes.json()).items;
+    assert.equal(collidingItems.find((i) => i.id === itemId)?.contact, 'Contact Transport Office');
+
+    // Admin sees unmasked contact
+    const adminRes = await fetch(`${base}/api/lost`, { headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(adminRes.status, 200);
+    const adminItems = (await adminRes.json()).items;
+    assert.equal(adminItems.find((i) => i.id === itemId)?.contact, '9876543299');
+
+    // Legacy NULL reporter_sub row falls back to who match and masks non-match
+    const legacyOwnerItems = (await (await fetch(`${base}/api/lost`, { headers: { Authorization: `Bearer ${legacyOwnerToken}` } })).json()).items;
+    assert.equal(legacyOwnerItems.find((i) => i.msg === 'v20.5.3 Legacy ID Card')?.contact, '9111122222');
+    assert.equal(collidingItems.find((i) => i.msg === 'v20.5.3 Legacy ID Card')?.contact, 'Contact Transport Office');
+  } finally {
+    server.close();
+    db.prepare(`DELETE FROM lost_and_found WHERE msg IN ('v20.5.3 Blue Bag', 'v20.5.3 Legacy ID Card')`).run();
+    db.prepare(`DELETE FROM students WHERE roll_number IN ('26STUA001', '26STUB002', '26LEG001')`).run();
+  }
 });
 
 
@@ -14108,7 +14237,7 @@ export function useCommuteSimulation(): CommuteSimulationContextValue {
 
 ## 25. `src/context/CommuteSimulationContext.tsx` <a id="srccontextcommutesimulationcontexttsx"></a>
 
-**Description:** Master React context managing live SSE stream sync, busesRef live Phone GPS watch + WakeLock, continuous BUS_STALE student crowd failover (!t.isBackupGps), getDirectedStops-unified activeBus/stepBusForward/activeStudentEtaSec, safe currentStopIndex-anchored triggerStopArrivalTimer, trip speed telemetry, email profile/roster hydration, geofencing, and beforeinstallprompt PWA state.  
+**Description:** Master React context managing live SSE stream sync, busesRef live Phone GPS watch with monotonic mid-route currentStopIndex catch-up + WakeLock, continuous BUS_STALE student crowd failover (!t.isBackupGps), getDirectedStops-unified activeBus/stepBusForward/activeStudentEtaSec/autoDriveEnabled, safe currentStopIndex-anchored triggerStopArrivalTimer, trip speed telemetry, email profile/roster hydration, geofencing, and beforeinstallprompt PWA state.  
 **File Path:** `sreenidhi-express/src/context/CommuteSimulationContext.tsx`  
 
 ```tsx
@@ -14135,6 +14264,10 @@ import {
   haversineKm,
   verifyAndLoadGoogleMaps,
 } from '../services/mapsService';
+import {
+  advanceMonotonicStopIndex,
+  projectGpsOntoStops,
+} from '../services/corridorProjection';
 import { nativeDeviceService } from '../services/nativeDeviceService';
 import { dispatchSafetyNotification } from '../services/notificationService';
 import { excelService } from '../services/excelService';
@@ -14936,15 +15069,17 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           if (bus.routeId !== activeRouteId || bus.status === 'BREAKDOWN_RESCUE_ACTIVE') {
             return bus;
           }
+          const directedStops = getDirectedStops(bus);
+          if (!directedStops.length) return bus;
           let nextIdx = bus.currentStopIndex + 1;
-          while (nextIdx < bus.stops.length && bus.stops[nextIdx].isBypassed) {
+          while (nextIdx < directedStops.length && directedStops[nextIdx].isBypassed) {
             nextIdx++;
           }
-          if (nextIdx >= bus.stops.length) {
+          if (nextIdx >= directedStops.length) {
             nextIdx = 0;
           }
-          const currStop = bus.stops[bus.currentStopIndex];
-          const nextStop = bus.stops[nextIdx];
+          const currStop = directedStops[bus.currentStopIndex];
+          const nextStop = directedStops[nextIdx];
           if (!currStop || !nextStop) return bus;
 
           const newProg = bus.segmentProgress + 0.25;
@@ -14967,7 +15102,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       );
     }, 1500);
     return () => window.clearInterval(iv);
-  }, [autoDriveEnabled, activeRouteId]);
+  }, [autoDriveEnabled, activeRouteId, getDirectedStops]);
 
   const toggleAutoDrive = useCallback(() => {
     if (!IS_DEMO_MODE) {
@@ -16088,22 +16223,55 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
 
         const latestBus = busesRef.current.find((b) => b.routeId === activeRouteId) ?? busesRef.current[0];
+        let nextTelemetryStopIndex = latestBus?.currentStopIndex ?? 0;
+        if (latestBus && latestBus.status === 'ON_ROUTE') {
+          const directed = getDirectedStops(latestBus);
+          if (directed.length > 0) {
+            const proj = projectGpsOntoStops(lat, lng, directed, latestBus.currentStopIndex, latestBus.segmentProgress);
+            if (proj.isGpsProjected) {
+              nextTelemetryStopIndex = advanceMonotonicStopIndex(
+                latestBus.currentStopIndex,
+                proj.segmentIndex,
+                proj.isGpsProjected,
+                directed.length,
+              );
+            }
+          }
+        }
 
         setBuses((prev) =>
-          prev.map((b) =>
-            b.routeId === activeRouteId
-              ? {
-                  ...b,
-                  currentLat: lat,
-                  currentLng: lng,
-                  speedKmh,
-                  gpsStatus: 'CONNECTED',
-                  gpsAccuracyMeters: accuracyM ?? b.gpsAccuracyMeters ?? null,
-                  gpsSource: 'DRIVER_GPS',
-                  isBackupGps: false,
+          prev.map((b) => {
+            if (b.routeId !== activeRouteId) return b;
+            let nextStopIndex = b.currentStopIndex;
+            let nextSegProgress = b.segmentProgress;
+            if (b.status === 'ON_ROUTE') {
+              const directed = getDirectedStops(b);
+              if (directed.length > 0) {
+                const proj = projectGpsOntoStops(lat, lng, directed, b.currentStopIndex, b.segmentProgress);
+                if (proj.isGpsProjected) {
+                  nextStopIndex = advanceMonotonicStopIndex(
+                    b.currentStopIndex,
+                    proj.segmentIndex,
+                    proj.isGpsProjected,
+                    directed.length,
+                  );
+                  nextSegProgress = proj.segmentProgress;
                 }
-              : b,
-          ),
+              }
+            }
+            return {
+              ...b,
+              currentLat: lat,
+              currentLng: lng,
+              speedKmh,
+              currentStopIndex: nextStopIndex,
+              segmentProgress: nextSegProgress,
+              gpsStatus: 'CONNECTED',
+              gpsAccuracyMeters: accuracyM ?? b.gpsAccuracyMeters ?? null,
+              gpsSource: 'DRIVER_GPS',
+              isBackupGps: false,
+            };
+          }),
         );
 
         void firebaseService.publishBusTelemetry(activeRouteId, {
@@ -16111,7 +16279,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           lat,
           lng,
           speedKmh,
-          currentStopIndex: latestBus?.currentStopIndex ?? 0,
+          currentStopIndex: nextTelemetryStopIndex,
           status: latestBus?.status ?? 'ON_ROUTE',
           flyoverBypassActive: latestBus?.flyoverBypassActive ?? false,
           skippedClusterIds: latestBus?.skippedClusterIds ?? [],
@@ -16126,7 +16294,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           speedKmh,
           accuracyM,
           heading,
-          currentStopIndex: latestBus?.currentStopIndex ?? 0,
+          currentStopIndex: nextTelemetryStopIndex,
           source: 'PHONE_GPS',
           timestamp: Date.now(),
         });
@@ -16159,7 +16327,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       `Streaming device coordinates for ${activeRouteId.toUpperCase()}.`,
     );
     return true;
-  }, [activeRouteId, pushToast, stopActivePhoneGps]);
+  }, [activeRouteId, getDirectedStops, pushToast, stopActivePhoneGps]);
 
   const toggleLivePhoneGps = useCallback(async (): Promise<boolean> => {
     if (livePhoneGpsActive) {
@@ -16764,7 +16932,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
 ## 26. `src/components/auth/StudentLoginPage.tsx` <a id="srccomponentsauthstudentloginpagetsx"></a>
 
-**Description:** Multi-role authentication screen featuring scrypt student/faculty login, 6-digit driver PIN input, self-registration (with optional email & fleet stop dropdown), 24/7 self-service & 6-digit OTP forgot-password reset, and optional parent access sign-in.  
+**Description:** Multi-role authentication screen featuring scrypt student/faculty login, 6-digit driver PIN input, self-registration (with optional email & fleet stop dropdown), production-aware 24/7 self-service (403 auto-switch & CODE default in PROD) & 6-digit OTP forgot-password reset, and optional parent access sign-in.  
 **File Path:** `sreenidhi-express/src/components/auth/StudentLoginPage.tsx`  
 
 ```tsx
@@ -16825,7 +16993,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
   const [regSuccessMsg, setRegSuccessMsg] = useState<string | null>(null);
 
   // Forgot password state (24/7 Self-Service + Optional Resend Email OTP + Admin Desk / Telegram)
-  const [resetMethod, setResetMethod] = useState<'SELF_SERVICE' | 'CODE'>('SELF_SERVICE');
+  const [resetMethod, setResetMethod] = useState<'SELF_SERVICE' | 'CODE'>(
+    import.meta.env.PROD ? 'CODE' : 'SELF_SERVICE',
+  );
   const [resetRoll, setResetRoll] = useState('');
   const [resetContact, setResetContact] = useState('');
   const [resetPickupStop, setResetPickupStop] = useState('');
@@ -16988,6 +17158,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         newPassword: resetNewPassword,
       });
       if (!res.success) {
+        if (res.status === 403 || /disabled in production/i.test(res.message || '')) {
+          setResetMethod('CODE');
+          setAuthError(
+            res.message ||
+              '24/7 instant password reset is disabled in production. Switched to 6-Digit Reset Code mode — enter your Roll/Employee ID and mobile/email to request a code.',
+          );
+          return;
+        }
         setAuthError(res.message);
         return;
       }
@@ -19869,7 +20047,7 @@ export const StudentPortal: React.FC = () => {
 
 ## 31. `src/components/portals/DriverConsole.tsx` <a id="srccomponentsportalsdriverconsoletsx"></a>
 
-**Description:** Prismatic Daylight 3-tab Driver Cockpit (Trip, Stops, Alerts) with always-on Phone GPS watch + 15s watchdog status pill, PHONE_GPS reconnect source tagging, server-deduplicated dwell flushing, auto WakeLock recovery, local resetTripBoarding on trip completion, live headcount hero card, IST timer, and geofence controls.  
+**Description:** Prismatic Daylight 3-tab Driver Cockpit (Trip, Stops, Alerts) with always-on Phone GPS watch + 15s watchdog status pill, PHONE_GPS reconnect source tagging, server-deduplicated dwell flushing, auto WakeLock recovery, local resetTripBoarding on trip completion, live headcount hero card, IST timer, and external-advance + downstream forward-window geofence controls.  
 **File Path:** `sreenidhi-express/src/components/portals/DriverConsole.tsx`  
 
 ```tsx
@@ -20308,6 +20486,18 @@ export const DriverConsole: React.FC = () => {
 
   useEffect(() => {
     if (!tripRunning || !currentStop) return;
+
+    // Clear stale arrival tracking ref if external GPS projection already advanced past it
+    if (autoArrivedStopIdRef.current) {
+      const arrivedIdx = activeBus.stops.findIndex((s) => s.id === autoArrivedStopIdRef.current);
+      if (arrivedIdx >= 0 && arrivedIdx < activeBus.currentStopIndex) {
+        autoArrivedStopIdRef.current = null;
+        if (arrivedAtMsRef.current && arrivedAtMsRef.current.stopId !== currentStop.id) {
+          arrivedAtMsRef.current = null;
+        }
+      }
+    }
+
     const distKm = haversineKm(activeBus.currentLat, activeBus.currentLng, currentStop.lat, currentStop.lng);
     const distM = Math.round(distKm * 1000);
     setAutoGeofenceDistanceM(distM);
@@ -20331,14 +20521,45 @@ export const DriverConsole: React.FC = () => {
         }
         handleArriveCurrentStop();
       }
-    } else if (distM > 225) {
-      // Auto-depart when bus has left the stop perimeter
-      if (arrivalStage !== 'IDLE' && autoArrivedStopIdRef.current === currentStop.id) {
-        handleDepartStop();
+    } else {
+      // Catch up cleanly if bus entered a downstream stop's <= 150m geofence between polls or started mid-route
+      const maxForwardIdx = Math.min(activeBus.stops.length - 1, activeBus.currentStopIndex + 5);
+      let caughtStopIdx = -1;
+      let caughtDistM = Infinity;
+      for (let idx = activeBus.currentStopIndex + 1; idx <= maxForwardIdx; idx++) {
+        const candidate = activeBus.stops[idx];
+        if (!candidate) continue;
+        const candDistM = Math.round(
+          haversineKm(activeBus.currentLat, activeBus.currentLng, candidate.lat, candidate.lng) * 1000,
+        );
+        const candThreshold = Math.min(150, candidate.geofenceRadiusMeters || 150);
+        if (candDistM <= candThreshold && candDistM < caughtDistM) {
+          caughtDistM = candDistM;
+          caughtStopIdx = idx;
+        }
+      }
+      if (caughtStopIdx > activeBus.currentStopIndex) {
+        if (arrivalStage !== 'IDLE' && autoArrivedStopIdRef.current === currentStop.id) {
+          flushStopDwellLog();
+          lastDepartedStopRef.current = { stopId: currentStop.id, timestampMs: Date.now() };
+        }
         autoArrivedStopIdRef.current = null;
+        const stepsToAdvance = caughtStopIdx - activeBus.currentStopIndex;
+        for (let s = 0; s < stepsToAdvance; s++) {
+          stepBusForward(activeBus.routeId);
+        }
+        return;
+      }
+
+      if (distM > 225) {
+        // Auto-depart when bus has left the stop perimeter
+        if (arrivalStage !== 'IDLE' && autoArrivedStopIdRef.current === currentStop.id) {
+          handleDepartStop();
+          autoArrivedStopIdRef.current = null;
+        }
       }
     }
-  }, [tripRunning, activeBus.currentLat, activeBus.currentLng, currentStop, arrivalStage]);
+  }, [tripRunning, activeBus.currentLat, activeBus.currentLng, activeBus.currentStopIndex, activeBus.stops, activeBus.routeId, currentStop, arrivalStage]);
 
   const oversleepingStudents = busStudents.filter(
     (s) => s.boardingStatus === 'OVERSLEPT',
@@ -23947,7 +24168,7 @@ export const ParentPortal: React.FC = () => {
 
 ## 34. `src/services/corridorProjection.ts` <a id="srcservicescorridorprojectionts"></a>
 
-**Description:** Equirectangular GPS-to-route segment projection, Haversine meter distance, 3-sample inverse-accuracy GPS smoothing (filterAndSmoothGpsSample <= 60 m / <= 120 km/h), and sliding-window <= 9-waypoint buildGoogleMapsRouteUrl Directions helper.  
+**Description:** Equirectangular GPS-to-route segment projection, advanceMonotonicStopIndex mid-route catch-up helper, Haversine meter distance, 3-sample inverse-accuracy GPS smoothing (filterAndSmoothGpsSample <= 60 m / <= 120 km/h), and sliding-window <= 9-waypoint buildGoogleMapsRouteUrl Directions helper.  
 **File Path:** `sreenidhi-express/src/services/corridorProjection.ts`  
 
 ```typescript
@@ -24097,6 +24318,26 @@ export function projectGpsOntoStops(
     isGpsProjected: true,
     nearestStopIndex,
   };
+}
+
+/**
+ * Advance stop index monotonically forward along directed stops without backward jitter regression.
+ */
+export function advanceMonotonicStopIndex(
+  currentStopIndex: number,
+  projectedSegmentIndex: number,
+  isGpsProjected: boolean,
+  totalStops: number,
+): number {
+  const safeTotal = Math.max(0, Math.floor(totalStops));
+  if (safeTotal === 0) return 0;
+  const maxIdx = safeTotal - 1;
+  const safeCurr = Math.max(0, Math.min(Math.floor(currentStopIndex || 0), maxIdx));
+  if (!isGpsProjected || !Number.isFinite(projectedSegmentIndex)) {
+    return safeCurr;
+  }
+  const clampedProj = Math.max(0, Math.min(Math.floor(projectedSegmentIndex), maxIdx));
+  return clampedProj > safeCurr ? clampedProj : safeCurr;
 }
 
 /**
@@ -25337,7 +25578,7 @@ export function startAutoFlush(opts: FlushOptions) {
 
 ## 38. `src/services/excelService.ts` <a id="srcservicesexcelservicets"></a>
 
-**Description:** Central API client handling authenticated JWT sessions, /api/auth/login, 24/7 self-service & OTP resets, 150 m selfCheckInBoarding, crowd-telemetry fallback, PhoneOnboardingModal SAVED_UNVERIFIED support, public getServerBaseUrl() / authHeaders(), and offline sync.  
+**Description:** Central API client handling authenticated JWT sessions, /api/auth/login, 24/7 self-service (with HTTP status propagation) & OTP resets, 150 m selfCheckInBoarding, crowd-telemetry fallback, PhoneOnboardingModal SAVED_UNVERIFIED support, public getServerBaseUrl() / authHeaders(), and offline sync.  
 **File Path:** `sreenidhi-express/src/services/excelService.ts`  
 
 ```typescript
@@ -25999,7 +26240,7 @@ class ExcelService {
     phone: string;
     pickupStop: string;
     newPassword: string;
-  }): Promise<{ success: boolean; selfServiceCompleted?: boolean; message: string }> {
+  }): Promise<{ success: boolean; status?: number; selfServiceCompleted?: boolean; message: string }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/auth/forgot-password`, {
         method: 'POST',
@@ -26015,7 +26256,7 @@ class ExcelService {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        return { success: false, message: data.error || 'Verification details did not match our records.' };
+        return { success: false, status: res.status, message: data.error || 'Verification details did not match our records.' };
       }
       return {
         success: true,
