@@ -1,13 +1,22 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+
+const ephemeralTestDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sreenidhi-test-'));
+process.env.DATA_DIR = ephemeralTestDir;
+process.env.DB_FILE_PATH = path.join(ephemeralTestDir, 'transitpulse.db');
+process.env.EXCEL_FILE_PATH = path.join(ephemeralTestDir, 'sreenidhi_transit_master.xlsx');
+
 import {
   signToken, verifyToken, hashPassword, verifyPassword, rateLimit, gateToken, verifyGateToken,
   normalizeRoute, validateEvent, utcStamp, escapeHtml, HttpError, haversineKm, CSP_HEADER,
 } from '../server/security.js';
 import { createExtras, computeNextSpeedStats } from '../server/dbExtras.js';
-import { db, DB_FILE_PATH } from '../server/excelStorage.js';
-import { app, isPlanLocked, getFirstDepartureUtcMs } from '../server/index.js';
+const { db, DB_FILE_PATH } = await import('../server/excelStorage.js');
+const { app, isPlanLocked, getFirstDepartureUtcMs } = await import('../server/index.js');
 import {
   isTursoConfigured,
   getTursoSyncStatus,
@@ -17,6 +26,15 @@ import {
   flushTursoSnapshotNow,
 } from '../server/tursoSnapshot.js';
 import { buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } from '../src/services/corridorProjection.ts';
+
+after(() => {
+  try {
+    db?.close?.();
+  } catch {}
+  try {
+    fs.rmSync(ephemeralTestDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  } catch {}
+});
 
 test('token: round trip, scope separation, tamper, expiry', () => {
   const t = signToken({ sub: 'X', role: 'STUDENT' });
@@ -890,7 +908,11 @@ test('v20 pilot hardening: dwell audit logging, trip started_at, student self-ch
     assert.equal(rInactive.status, 409);
 
     // Start trip on DB + post fresh PHONE_GPS fix and self-checkin within 150m -> 200
-    db.prepare('UPDATE trip_states SET running = 1, headcount = 0 WHERE route_id = ?').run('route-51');
+    db.prepare(`
+      INSERT INTO trip_states (route_id, running, delay_minutes, headcount, updated_at)
+      VALUES ('route-51', 1, 0, 0, ?)
+      ON CONFLICT(route_id) DO UPDATE SET running = 1, headcount = 0, updated_at = excluded.updated_at
+    `).run(new Date().toISOString());
     const drvToken = signToken({ sub: 'DRIVER-51', name: 'Route 51 Driver', role: 'DRIVER', routeId: 'route-51' });
     await fetch(`${baseUrl}/api/bus/telemetry`, {
       method: 'POST',
@@ -1912,6 +1934,217 @@ test('v20.5.1 GET /api/students (Admin) and GET /api/students/me (Student) retur
     server.close();
     db.prepare("UPDATE students SET email = ? WHERE roll_number = '26011CSEAI0109'").run(prevRow?.email ?? null);
   }
+});
+
+test("v20.5.2 P0-1: POST /api/auth/forgot-password (mode: 'self_service') rejects 'a' and 'erra' with 400", async () => {
+  const testRoll = '26999P01TST';
+  db.prepare(`
+    INSERT OR REPLACE INTO students (
+      roll_number, name, program, route_id, pickup_stop, stop_id, parent_name, parent_phone,
+      student_phone, pass_status, fee_status, registered_at, last_active, verification_status
+    ) VALUES (?, 'P0-1 Test Student', 'B.Tech', 'route-51', 'Erragadda', 'r51-s1', 'Parent', '9888877766', '9888877766', 'ACTIVE', 'PAID', '2026-12-01', '2026-12-01', 'VERIFIED')
+  `).run(testRoll);
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    for (const badStop of ['a', 'erra']) {
+      const res = await fetch(`${base}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'self_service',
+          rollNumber: testRoll,
+          phone: '9888877766',
+          pickupStop: badStop,
+          newPassword: 'ValidReset#2026',
+        }),
+      });
+      assert.equal(res.status, 400, `Substring stop "${badStop}" must be rejected with 400`);
+    }
+
+    const okRes = await fetch(`${base}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'self_service',
+        rollNumber: testRoll,
+        phone: '9888877766',
+        pickupStop: 'Erragadda',
+        newPassword: 'ValidReset#2026',
+      }),
+    });
+    assert.equal(okRes.status, 200);
+  } finally {
+    server.close();
+    db.prepare('DELETE FROM students WHERE roll_number = ?').run(testRoll);
+  }
+});
+
+test("v20.5.2 P0-2: CSP_HEADER allows Google Maps SDK in script-src without 'unsafe-inline' and includes maps.gstatic.com", () => {
+  assert.ok(CSP_HEADER.includes("script-src 'self' https://maps.googleapis.com"), 'script-src must include https://maps.googleapis.com');
+  const scriptDirective = CSP_HEADER.match(/script-src\s+([^;]+)/i)?.[1] || '';
+  assert.ok(!scriptDirective.includes("'unsafe-inline'"), "script-src must never include 'unsafe-inline'");
+  assert.ok(CSP_HEADER.includes('https://maps.gstatic.com'), 'img-src must include https://maps.gstatic.com');
+});
+
+test('v20.5.2 P0-4: second POST /api/bus/stop-dwell for the same stop within 30s returns { success: true, deduplicated: true }', async () => {
+  const stopId = 'r51-dedup-test';
+  db.prepare('DELETE FROM stop_dwell_logs WHERE stop_id = ?').run(stopId);
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const driverToken = signToken({ sub: 'DRIVER-51-DEDUP', name: 'Driver', role: 'DRIVER', routeId: 'route-51' });
+    const payload = {
+      stopId,
+      stopName: 'Ameerpet',
+      arrivedAt: new Date(Date.now() - 45_000).toISOString(),
+      departedAt: new Date().toISOString(),
+      dwellSec: 45,
+    };
+
+    const firstRes = await fetch(`${base}/api/bus/stop-dwell`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(firstRes.status, 200);
+    const firstJson = await firstRes.json();
+    assert.equal(firstJson.success, true);
+    assert.ok(!firstJson.deduplicated);
+
+    const secondRes = await fetch(`${base}/api/bus/stop-dwell`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(secondRes.status, 200);
+    const secondJson = await secondRes.json();
+    assert.deepEqual({ success: secondJson.success, deduplicated: secondJson.deduplicated }, { success: true, deduplicated: true });
+
+    const countRow = db.prepare('SELECT COUNT(*) AS c FROM stop_dwell_logs WHERE stop_id = ?').get(stopId);
+    assert.equal(countRow.c, 1);
+  } finally {
+    server.close();
+    db.prepare('DELETE FROM stop_dwell_logs WHERE stop_id = ?').run(stopId);
+  }
+});
+
+test('v20.5.2 P1-6: bulkImportRiders uppercases lowercase roll numbers so getStudentRow finds them', () => {
+  const { x } = freshDb();
+  const result = x.bulkImportRiders([
+    {
+      rollNumber: ' 26999lower01 ',
+      name: 'Lowercase Import Student',
+      routeId: 'route-51',
+      pickupStop: 'Erragadda',
+    },
+  ]);
+  assert.equal(result.createdCount, 1);
+  assert.equal(result.credentials[0].rollNumber, '26999LOWER01');
+  const found = x.getStudentRow('26999lower01');
+  assert.ok(found);
+  assert.equal(found.roll_number, '26999LOWER01');
+});
+
+test('v20.5.2 P1-7: ending a trip (running: false) clears liveBus so GET /api/bus/telemetry/:routeId returns 404', async () => {
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const driverToken = signToken({ sub: 'DRIVER-51-CLR', name: 'Driver', role: 'DRIVER', routeId: 'route-51' });
+
+    assert.equal((await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify({ running: true, routeId: 'route-51' }),
+    })).status, 200);
+
+    assert.equal((await fetch(`${base}/api/bus/telemetry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify({ lat: 17.4565, lng: 78.4315, speedKmh: 30, source: 'PHONE_GPS' }),
+    })).status, 200);
+
+    assert.equal((await fetch(`${base}/api/bus/telemetry/route-51`, {
+      headers: { Authorization: `Bearer ${driverToken}` },
+    })).status, 200);
+
+    assert.equal((await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${driverToken}` },
+      body: JSON.stringify({ running: false, routeId: 'route-51' }),
+    })).status, 200);
+
+    const afterEndRes = await fetch(`${base}/api/bus/telemetry/route-51`, {
+      headers: { Authorization: `Bearer ${driverToken}` },
+    });
+    assert.equal(afterEndRes.status, 404);
+  } finally {
+    server.close();
+  }
+});
+
+test("v20.5.2 P1-8: listPushSubscriptions({ routeId: 'route-14' }) matches legacy 'Route 14 (Secunderabad)' student rows", () => {
+  const { db: tdb, x } = freshDb();
+  tdb.prepare(`
+    INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active)
+    VALUES ('26LEG1401', 'Legacy R14 Student', 'CSE', 'Route 14 (Secunderabad)', 'Tarnaka', 'Parent', '+91 90000 11111', 'ACTIVE', '2026-12-01', '2026-12-01'),
+           ('26LEG5101', 'Route 51 Student', 'CSE', 'route-51', 'Erragadda', 'Parent', '+91 90000 22222', 'ACTIVE', '2026-12-01', '2026-12-01')
+  `).run();
+
+  x.savePushSubscription('26leg1401', 'STUDENT', {
+    endpoint: 'https://push.example/legacy-r14',
+    keys: { p256dh: 'k1', auth: 'a1' },
+  });
+  x.savePushSubscription('26leg5101', 'STUDENT', {
+    endpoint: 'https://push.example/r51',
+    keys: { p256dh: 'k2', auth: 'a2' },
+  });
+  x.savePushSubscription('DRIVER-14', 'DRIVER', {
+    endpoint: 'https://push.example/drv14',
+    keys: { p256dh: 'k3', auth: 'a3' },
+  });
+
+  const subs = x.listPushSubscriptions({ routeId: 'route-14' });
+  const endpoints = subs.map((s) => s.endpoint);
+  assert.ok(endpoints.includes('https://push.example/legacy-r14'));
+  assert.ok(endpoints.includes('https://push.example/drv14'));
+  assert.ok(!endpoints.includes('https://push.example/r51'));
+});
+
+test('v20.5.2 P1-11: route-scoped listNotifications and listLostItems isolate route-51 from route-14', () => {
+  const { x } = freshDb();
+  x.logNotification({
+    recipient_type: 'ALL',
+    route_id: 'route-51',
+    category: 'DELAY',
+    title: 'Route 51 Delay Notice',
+    message: 'Delayed on NH-65',
+  });
+  x.logNotification({
+    recipient_type: 'ALL',
+    route_id: 'route-14',
+    category: 'DELAY',
+    title: 'Route 14 Delay Notice',
+    message: 'Delayed at Tarnaka',
+  });
+
+  const r51Notifs = x.listNotifications('26STU1', 'STUDENT', 'route-51').map((n) => n.title);
+  const r14Notifs = x.listNotifications('26STU2', 'STUDENT', 'route-14').map((n) => n.title);
+  assert.ok(r51Notifs.includes('Route 51 Delay Notice'));
+  assert.ok(!r51Notifs.includes('Route 14 Delay Notice'));
+  assert.ok(r14Notifs.includes('Route 14 Delay Notice'));
+  assert.ok(!r14Notifs.includes('Route 51 Delay Notice'));
+
+  x.reportLostItem('Aarav', '9876543210', 'Blue Water Bottle R51', 'route-51');
+  x.reportLostItem('Diya', '9876543211', 'Lab Notebook R14', 'route-14');
+
+  const r51Lost = x.listLostItems(true, 'route-51').map((i) => i.msg);
+  const r14Lost = x.listLostItems(true, 'route-14').map((i) => i.msg);
+  assert.ok(r51Lost.includes('Blue Water Bottle R51'));
+  assert.ok(!r51Lost.includes('Lab Notebook R14'));
+  assert.ok(r14Lost.includes('Lab Notebook R14'));
+  assert.ok(!r14Lost.includes('Blue Water Bottle R51'));
 });
 
 

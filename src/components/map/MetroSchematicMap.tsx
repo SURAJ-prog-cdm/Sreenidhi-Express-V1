@@ -161,9 +161,12 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
     Number.isFinite(activeBus.currentLng) && Math.abs(activeBus.currentLng) > 0.0001
       ? activeBus.currentLng
       : SREENIDHI_CAMPUS.lng;
+  const nextStopIndex = projection.segmentProgress > 0.1
+    ? Math.min(Math.max(stops.length - 1, 0), projection.segmentIndex + 1)
+    : Math.max(0, projection.segmentIndex);
   const googleMapsRouteUrl = buildGoogleMapsRouteUrl(stops, {
     livePosition: hasLiveGps ? { lat: activeBus.currentLat, lng: activeBus.currentLng } : null,
-    startFromStopIndex: hasLiveGps ? Math.max(0, projection.segmentIndex) : undefined,
+    startFromStopIndex: hasLiveGps ? nextStopIndex : undefined,
     lat: fallbackLat,
     lng: fallbackLng,
   });

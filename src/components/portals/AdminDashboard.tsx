@@ -181,9 +181,10 @@ export const AdminDashboard: React.FC = () => {
     }>
   >([]);
   const [isRefreshingResets, setIsRefreshingResets] = useState(false);
-  // Shared Pagination State (15 rows per page)
+  // Pagination State (15 rows per page)
   const PAGE_SIZE = 15;
-  const [queuePage, setQueuePage] = useState(1);
+  const [verificationPage, setVerificationPage] = useState(1);
+  const [resetQueuePage, setResetQueuePage] = useState(1);
   const [logsPage, setLogsPage] = useState(1);
   const [rosterPage, setRosterPage] = useState(1);
   const [rosterSearch, setRosterSearch] = useState('');
@@ -740,7 +741,7 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               ) : (
                 pendingVerifications
-                  .slice((queuePage - 1) * PAGE_SIZE, queuePage * PAGE_SIZE)
+                  .slice((verificationPage - 1) * PAGE_SIZE, verificationPage * PAGE_SIZE)
                   .map((stu) => (
                   <div
                     key={stu.roll_number}
@@ -796,6 +797,12 @@ export const AdminDashboard: React.FC = () => {
                 ))
               )}
             </div>
+            <PaginationControls
+              totalItems={pendingVerifications.length}
+              page={verificationPage}
+              pageSize={PAGE_SIZE}
+              onPageChange={setVerificationPage}
+            />
 
             {passwordResetRequests.length > 0 && (
               <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-[#2E3646]">
@@ -818,7 +825,7 @@ export const AdminDashboard: React.FC = () => {
 
                 <div className="mt-2.5 space-y-2">
                   {passwordResetRequests
-                    .slice((queuePage - 1) * PAGE_SIZE, queuePage * PAGE_SIZE)
+                    .slice((resetQueuePage - 1) * PAGE_SIZE, resetQueuePage * PAGE_SIZE)
                     .map((req) => {
                     const minsRemaining = Math.max(1, Math.ceil((req.expires_at - Date.now()) / 60000));
                     return (
@@ -844,14 +851,14 @@ export const AdminDashboard: React.FC = () => {
                     );
                   })}
                 </div>
+                <PaginationControls
+                  totalItems={passwordResetRequests.length}
+                  page={resetQueuePage}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setResetQueuePage}
+                />
               </div>
             )}
-            <PaginationControls
-              totalItems={Math.max(pendingVerifications.length, passwordResetRequests.length)}
-              page={queuePage}
-              pageSize={PAGE_SIZE}
-              onPageChange={setQueuePage}
-            />
           </div>
 
           {/* Detailed Timestamps & Stop Duration Report Panel */}
@@ -877,8 +884,11 @@ export const AdminDashboard: React.FC = () => {
                   className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
                 >
                   <option value="">All Routes</option>
-                  <option value="route-51">Route 51</option>
-                  <option value="route-14">Route 14</option>
+                  {buses.map((b) => (
+                    <option key={b.routeId} value={b.routeId}>
+                      {b.routeName || b.routeId}
+                    </option>
+                  ))}
                 </select>
 
                 <input

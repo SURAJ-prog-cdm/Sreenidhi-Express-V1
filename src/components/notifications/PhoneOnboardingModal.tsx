@@ -8,7 +8,7 @@ interface PhoneOnboardingModalProps {
   userType: 'STUDENT' | 'PARENT';
   rollNumber: string;
   initialPhone?: string;
-  onSuccess: (verifiedPhone: string) => void;
+  onSuccess: (verifiedPhone: string, verified?: boolean) => void;
 }
 
 export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
@@ -56,12 +56,13 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
         throw new Error(data?.error || 'Failed to send verification code');
       }
       if (data.mode === 'SAVED_UNVERIFIED') {
+        onSuccess(clean, false);
         setStep('SAVED_UNVERIFIED');
         return;
       }
       if (data.verified === true) {
         setStep('VERIFIED');
-        onSuccess(clean);
+        onSuccess(clean, true);
         setTimeout(() => {
           onClose();
         }, 1800);
@@ -92,7 +93,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
       }
 
       setStep('VERIFIED');
-      onSuccess(phoneNumber);
+      onSuccess(phoneNumber, true);
       setTimeout(() => {
         onClose();
       }, 1800);

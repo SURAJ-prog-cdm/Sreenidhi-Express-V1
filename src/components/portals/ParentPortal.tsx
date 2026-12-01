@@ -612,10 +612,17 @@ export const ParentPortal: React.FC = () => {
         userType="PARENT"
         rollNumber={studentRoll}
         initialPhone={parentPhone}
-        onSuccess={(verifiedPhone) => {
+        onSuccess={(verifiedPhone, verified) => {
           setParentPhone(verifiedPhone);
-          setIsPhoneVerified(true);
-          pushToast('success', 'Parent Mobile Alerts Configured', `Notifications configured for +91 ${verifiedPhone}`);
+          const isVerified = Boolean(verified);
+          setIsPhoneVerified(isVerified);
+          pushToast(
+            isVerified ? 'success' : 'info',
+            isVerified ? 'Parent Mobile Alerts Configured' : 'Parent Number Saved (Unverified)',
+            isVerified
+              ? `Verified notifications configured for +91 ${verifiedPhone}`
+              : `Saved +91 ${verifiedPhone} locally (SMS OTP verification unavailable on ₹0 server).`
+          );
         }}
       />
 

@@ -203,8 +203,11 @@ export const StudentPortal: React.FC = () => {
     }
   };
 
-  // Load backend contact & bus states on mount
+  // Load backend contact & bus states on mount (wait until forced temporary password change clears)
   useEffect(() => {
+    if (currentUser?.mustChangePassword || (activeStudent as any)?.mustChangePassword) {
+      return;
+    }
     let mounted = true;
 
     const roll = currentUser?.role === 'STUDENT' ? (currentUser.rollNumber || activeStudent?.rollNumber || '23SN1A0501') : (activeStudent?.rollNumber || '23SN1A0501');
@@ -249,7 +252,7 @@ export const StudentPortal: React.FC = () => {
       mounted = false;
       window.clearInterval(statePollId);
     };
-  }, [activeStudent?.rollNumber, activeBus?.routeId]);
+  }, [activeStudent?.rollNumber, activeBus?.routeId, currentUser?.mustChangePassword, (activeStudent as any)?.mustChangePassword]);
 
   useEffect(() => {
     if (activeBus?.status && activeBus.status !== 'ON_ROUTE') {
@@ -1506,10 +1509,17 @@ export const StudentPortal: React.FC = () => {
         userType="STUDENT"
         rollNumber={studentRoll}
         initialPhone={studentPhone}
-        onSuccess={(verifiedPhone) => {
+        onSuccess={(verifiedPhone, verified) => {
           setStudentPhone(verifiedPhone);
-          setIsPhoneVerified(true);
-          pushToast('success', 'Mobile Alerts Activated', `Notifications configured for +91 ${verifiedPhone}`);
+          const isVerified = Boolean(verified);
+          setIsPhoneVerified(isVerified);
+          pushToast(
+            isVerified ? 'success' : 'info',
+            isVerified ? 'Mobile Alerts Activated' : 'Mobile Number Saved (Unverified)',
+            isVerified
+              ? `Verified notifications configured for +91 ${verifiedPhone}`
+              : `Saved +91 ${verifiedPhone} locally (SMS OTP verification unavailable on ₹0 server).`
+          );
         }}
       />
 

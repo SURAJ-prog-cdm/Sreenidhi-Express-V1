@@ -3,8 +3,11 @@ try { process.loadEnvFile?.(); } catch {}
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { createClient } from '@libsql/client/http';
+
+const gzipAsync = promisify(zlib.gzip);
 
 const SNAPSHOT_ID = 'primary';
 const CHUNK_SIZE = 256 * 1024; // 262144 chars per chunk
@@ -27,6 +30,7 @@ let lastError = null;
 let uploading = false;
 let pendingUpload = false;
 let debounceTimer = null;
+let maxWaitTimer = null;
 let activeUploadPromise = null;
 
 /**
@@ -155,14 +159,14 @@ async function performSingleSnapshotUpload(db, dbFilePath) {
     const normalizedPath = tempSnapshotPath.replace(/\\/g, '/').replace(/'/g, "''");
     db.exec(`VACUUM INTO '${normalizedPath}'`);
 
-    const buf = fs.readFileSync(tempSnapshotPath);
+    const buf = await fs.promises.readFile(tempSnapshotPath);
     const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
     if (sha256 === lastSha256) {
       lastError = null;
       return { uploaded: false, skipped: true, sha256 };
     }
 
-    const gzBuf = zlib.gzipSync(buf, { level: 6 });
+    const gzBuf = await gzipAsync(buf, { level: 6 });
     const b64 = gzBuf.toString('base64');
     const chunks = [];
     for (let i = 0; i < b64.length; i += CHUNK_SIZE) {
@@ -249,16 +253,33 @@ export async function uploadSqliteSnapshotToTurso(db, dbFilePath) {
 }
 
 /**
- * Debounces snapshot uploads after mutating HTTP requests so bursts coalesce into one Turso batch.
+ * Debounces snapshot uploads after mutating HTTP requests so bursts coalesce into one Turso batch,
+ * bounded by a 20s maxWaitMs ceiling so rapid non-telemetry writes cannot starve syncs.
  */
-export function scheduleTursoSnapshotUpload(db, dbFilePath, delayMs = 5000) {
+export function scheduleTursoSnapshotUpload(db, dbFilePath, delayMs = 5000, maxWaitMs = 20_000) {
   if (!isTursoConfigured()) return;
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
     debounceTimer = null;
+    if (maxWaitTimer) {
+      clearTimeout(maxWaitTimer);
+      maxWaitTimer = null;
+    }
     void uploadSqliteSnapshotToTurso(db, dbFilePath);
   }, delayMs);
   debounceTimer.unref?.();
+
+  if (!maxWaitTimer) {
+    maxWaitTimer = setTimeout(() => {
+      maxWaitTimer = null;
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      void uploadSqliteSnapshotToTurso(db, dbFilePath);
+    }, maxWaitMs);
+    maxWaitTimer.unref?.();
+  }
 }
 
 /**
@@ -268,6 +289,10 @@ export async function flushTursoSnapshotNow(db, dbFilePath) {
   if (debounceTimer) {
     clearTimeout(debounceTimer);
     debounceTimer = null;
+  }
+  if (maxWaitTimer) {
+    clearTimeout(maxWaitTimer);
+    maxWaitTimer = null;
   }
   return uploadSqliteSnapshotToTurso(db, dbFilePath);
 }

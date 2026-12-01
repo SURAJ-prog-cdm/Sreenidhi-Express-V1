@@ -1,12 +1,14 @@
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.5.0';
+const CACHE_NAME = 'sreenidhi-express-v20.5.2';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/pwa-install-capture.js',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
+  '/sreenidhi_express_logo.jpg',
   '/favicon.svg',
   '/app-icon.svg',
 ];
@@ -83,7 +85,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static hashed Vite assets (/assets/*, icons, fonts, manifest): Cache-First with network fallback and runtime caching
+  // Manifest requests: Network-First so app metadata updates cleanly while still working offline
+  if (url.pathname.endsWith('.webmanifest') || url.pathname.includes('manifest')) {
+    event.respondWith(
+      fetch(req)
+        .then((networkRes) => {
+          if (networkRes && networkRes.ok) {
+            const resClone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
+          }
+          return networkRes;
+        })
+        .catch(async () => (await caches.match(req)) || Response.error())
+    );
+    return;
+  }
+
+  // Static hashed Vite assets (/assets/*, icons, fonts): Cache-First with network fallback and runtime caching
   const isStaticAsset =
     url.pathname.startsWith('/assets/') ||
     url.pathname.endsWith('.svg') ||
@@ -93,8 +111,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.woff') ||
     url.pathname.endsWith('.woff2') ||
     url.pathname.endsWith('.css') ||
-    url.pathname.endsWith('.js') ||
-    url.pathname.includes('manifest');
+    url.pathname.endsWith('.js');
 
   if (isStaticAsset) {
     event.respondWith(

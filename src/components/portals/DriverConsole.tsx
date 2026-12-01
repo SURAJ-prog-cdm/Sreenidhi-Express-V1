@@ -131,7 +131,14 @@ export const DriverConsole: React.FC = () => {
   };
 
   // Telemetry transmission with dead-zone breadcrumb buffer
-  const transmitDriverTelemetry = async (coords: { lat: number; lng: number; speedKmh: number; heading?: number; accuracyM?: number | null }) => {
+  const transmitDriverTelemetry = async (coords: {
+    lat: number;
+    lng: number;
+    speedKmh: number;
+    heading?: number;
+    accuracyM?: number | null;
+    source?: 'PHONE_GPS' | 'DRIVER_GPS';
+  }) => {
     const payload = {
       routeId: activeBus.routeId,
       lat: coords.lat,
@@ -142,6 +149,7 @@ export const DriverConsole: React.FC = () => {
       delayMinutes: activeDelayMin,
       flyoverBypassActive: activeBus.flyoverBypassActive,
       accuracyM: coords.accuracyM ?? null,
+      source: coords.source ?? (livePhoneGpsActive ? 'PHONE_GPS' : 'DRIVER_GPS'),
     };
     const success = await excelService.sendBusTelemetry(payload);
     if (!success) {
@@ -179,6 +187,7 @@ export const DriverConsole: React.FC = () => {
             delayMinutes: activeDelayMin,
             flyoverBypassActive: activeBus.flyoverBypassActive,
             accuracyM: latest.accuracyM ?? null,
+            source: 'PHONE_GPS',
           });
         }
       }
@@ -379,6 +388,7 @@ export const DriverConsole: React.FC = () => {
     const entry = arrivedAtMsRef.current;
     if (!entry) return;
     arrivedAtMsRef.current = null;
+    if (livePhoneGpsActive) return;
     const departedMs = Date.now();
     const dwellSec = Math.max(0, Math.round((departedMs - entry.arrivedAtMs) / 1000));
     void excelService.recordStopDwell({

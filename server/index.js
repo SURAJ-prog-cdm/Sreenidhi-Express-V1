@@ -133,8 +133,13 @@ app.use((req, res, next) => {
 
 // Schedule debounced Turso snapshot upload after successful mutating API calls
 const TURSO_MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const TURSO_HIGH_FREQ_PATHS = new Set([
+  '/api/bus/telemetry',
+  '/api/bus/crowd-telemetry',
+  '/api/bus/stream-ticket',
+]);
 app.use((req, res, next) => {
-  if (TURSO_MUTATING_METHODS.has(req.method)) {
+  if (TURSO_MUTATING_METHODS.has(req.method) && !TURSO_HIGH_FREQ_PATHS.has(req.path)) {
     res.on('finish', () => {
       if (res.statusCode < 400) {
         scheduleTursoSnapshotUpload(db, DB_FILE_PATH);
@@ -642,6 +647,9 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
 
   // 24/7 Self-Service Instant Reset (Roll + Registered 10-digit Phone + Pickup Stop -> New Password)
   if (isSelfServiceInstant) {
+    if (IS_PROD && process.env.ENABLE_SELF_SERVICE_PASSWORD_RESET !== 'true') {
+      throw new HttpError(403, 'Instant self-service password reset is disabled in production. Please request a 6-digit reset code instead.');
+    }
     const phoneInput = String(req.body?.phone ?? req.body?.contact ?? '');
     const pickupStopInput = str(req.body?.pickupStop, 80, 'pickupStop').trim();
     const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
@@ -657,9 +665,11 @@ app.post('/api/auth/forgot-password', authLimiter, async (req, res) => {
     const phoneOk = matchesRegisteredPhone(row, phoneInput);
     const normRegisteredStop = normalizeStopCompare(row.pickup_stop);
     const normInputStop = normalizeStopCompare(pickupStopInput);
-    const resolvedInput = resolveStopForStudent(row.route_id, pickupStopInput);
+    const resolvedInput = normInputStop.length >= 2
+      ? resolveStopForStudent(row.route_id, pickupStopInput, { allowSubstring: false })
+      : null;
     const stopOk = Boolean(
-      (normRegisteredStop && normInputStop && (normRegisteredStop === normInputStop || normRegisteredStop.includes(normInputStop) || normInputStop.includes(normRegisteredStop))) ||
+      (normRegisteredStop && normInputStop.length >= 2 && normRegisteredStop === normInputStop) ||
       (row.stop_id && resolvedInput?.stopId && row.stop_id === resolvedInput.stopId)
     );
 
@@ -1276,6 +1286,13 @@ app.post('/api/bus/crowd-telemetry', requireRole('STUDENT'), telemetryLimiter, (
 
   const nowMs = Date.now();
   const prev = liveBus.get(routeKey);
+  if (prev) {
+    const km = haversineKm(prev, { lat, lng });
+    const hrs = (nowMs - prev.updatedAt) / 3.6e6;
+    if (km > 0.3 && hrs > 0 && km / hrs > 200) {
+      throw new HttpError(422, 'Position jump rejected');
+    }
+  }
   const lastDriverTs = routeLastDriverTs.get(routeKey) || (prev && !prev.isBackupGps ? prev.updatedAt : 0);
   if (lastDriverTs && nowMs - lastDriverTs <= STALE_AFTER_MS) {
     return res.json({ success: true, accepted: false, reason: 'DRIVER_GPS_ACTIVE' });
@@ -1333,7 +1350,24 @@ app.get('/api/bus/live-stream', (req, res) => {
   res.flushHeaders?.();
   const client = { res, sub: u.sub, role: u.role, routeKey: u.role === 'ADMIN' ? null : normalizeRoute(u.routeId) };
   sseClients.add(client);
-  for (const [k, t] of liveBus) if (!client.routeKey || client.routeKey === k) res.write(`data: ${JSON.stringify({ type: 'BUS_TELEMETRY', data: t })}\n\n`);
+  for (const [k, t] of liveBus) {
+    if (!client.routeKey || client.routeKey === k) {
+      res.write(`data: ${JSON.stringify({ type: 'BUS_TELEMETRY', data: t })}\n\n`);
+      if (staleFlag.has(k)) {
+        res.write(`data: ${JSON.stringify({
+          type: 'BUS_STALE',
+          data: {
+            routeId: k,
+            lastSeen: routeLastDriverTs.get(k) || t.updatedAt,
+            lastBatteryPct: t.batteryPct,
+            lat: t.lat,
+            lng: t.lng,
+            crowdFailoverEligible: true,
+          },
+        })}\n\n`);
+      }
+    }
+  }
   const hb = setInterval(() => { try { res.write(': hb\n\n'); } catch { clearInterval(hb); sseClients.delete(client); } }, 15_000);
   req.on('close', () => { clearInterval(hb); sseClients.delete(client); });
 });
@@ -1409,19 +1443,20 @@ app.post('/api/alerts/notify-parent', requireRole('STUDENT', 'DRIVER', 'ADMIN'),
   });
 
   // Notify driver cabin immediately for critical anomalies (oversleep, early exit, emergency)
+  const normStudentRoute = normalizeRoute(s.route_id);
   if (['OVERSLEEP_MISSED_STOP', 'EARLY_EXIT', 'EMERGENCY'].includes(category)) {
     broadcast('STUDENT_SAFETY_ALERT', {
-      routeId: s.route_id,
+      routeId: normStudentRoute,
       rollNumber: s.roll_number,
       studentName: s.name,
       category,
       message: ALERTS[category],
       timestamp: Date.now(),
-    }, s.route_id);
+    }, normStudentRoute);
     extras.createIncident(
       'SAFETY_ANOMALY',
       s.name,
-      s.route_id,
+      normStudentRoute,
       `Safety Alert: ${category} for ${s.name} (${s.roll_number})`
     );
   }
@@ -1740,6 +1775,11 @@ app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
     closeActiveStopVisit(rId);
     extras.closeTripBoarding(rId);
   }
+  if (!running) {
+    liveBus.delete(rId);
+    staleFlag.delete(rId);
+    routeLastDriverTs.delete(rId);
+  }
   const nextHeadcount = isEndingActiveTrip ? 0 : st.headcount;
   const updatedState = extras.setTripState(rId, running, updatedDelay, nextHeadcount, startedAtIso);
   if (running && !st.running) {
@@ -1767,6 +1807,7 @@ app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
   extras.createAnnouncement(rId, msg);
   extras.logNotification({
     recipient_type: 'ALL',
+    route_id: rId,
     category: running ? 'TRIP_STARTED' : 'CAMPUS_ARRIVED',
     title: running ? `🚀 Trip Started: ${routeLabel} En Route` : `🏁 Trip Completed: Arrived at ${destName}`,
     message: running
@@ -1815,6 +1856,9 @@ app.post('/api/bus/stop-dwell', requireRole('DRIVER'), telemetryLimiter, (req, r
     throw new HttpError(400, 'dwellSec must be a finite number between 0 and 3600');
   }
   const routeKey = normalizeRoute(req.user.routeId || 'route-51');
+  if (extras.hasRecentStopDwell(routeKey, stopId, 30_000)) {
+    return res.json({ success: true, deduplicated: true, dwellSec: Math.round(dwellSec) });
+  }
   const saved = extras.recordStopDwell(routeKey, stopId, stopName, arrivedAt, departedAt, dwellSec);
   const logPayload = {
     routeId: routeKey,
@@ -1844,6 +1888,7 @@ app.post('/api/bus/delay', requireRole('DRIVER', 'ADMIN'), (req, res) => {
     extras.createAnnouncement(rId, msg);
     extras.logNotification({
       recipient_type: 'ALL',
+      route_id: rId,
       category: 'DELAY',
       title: `⚠️ Traffic Delay: +${delayMinutes}m`,
       message: `${routeLabel} is running +${delayMinutes} minutes behind schedule along the corridor. Live countdown ETA updated.`,
@@ -2280,7 +2325,7 @@ app.get('/api/incidents', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (
   res.json({ success: true, incidents: filtered });
 });
 
-app.post('/api/incidents', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req, res) => {
+app.post('/api/incidents', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), alertLimiter, (req, res) => {
   const kind = str(req.body?.kind, 30, 'kind').toUpperCase();
   const msg = str(req.body?.msg || 'Emergency Alert reported', 280, 'msg');
   const routeId = req.user.role === 'ADMIN' && req.body?.routeId
@@ -2292,6 +2337,14 @@ app.post('/api/incidents', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), 
     Category: kind === 'SOS' ? 'EMERGENCY_SOS' : 'VEHICLE_BREAKDOWN', Title: `${kind} Incident Reported`,
     Message: `${msg} (Reported by ${req.user.name} on ${routeId})`, 'Delivery Status': 'BROADCAST',
   });
+  broadcast('INCIDENT_REPORTED', {
+    id,
+    kind,
+    who: req.user.name || req.user.sub,
+    routeId,
+    msg,
+    ts: Date.now(),
+  }, routeId);
   res.json({ success: true, incidentId: id });
 });
 
@@ -2315,6 +2368,7 @@ app.post('/api/announcements', requireRole('ADMIN', 'DRIVER'), (req, res) => {
   const id = extras.createAnnouncement(rId, msg);
   extras.logNotification({
     recipient_type: 'ALL',
+    route_id: rId,
     category: 'EMERGENCY',
     title: '📢 Transport Control Announcement',
     message: msg,
@@ -2468,7 +2522,8 @@ app.post('/api/otp/verify', requireRole('STUDENT', 'PARENT', 'ADMIN'), (req, res
 app.get('/api/notifications/feed', requireRole('STUDENT', 'PARENT', 'ADMIN'), (req, res) => {
   const userType = req.user.role === 'PARENT' ? 'PARENT' : (req.user.role === 'ADMIN' && req.query?.userType ? String(req.query.userType).toUpperCase() : 'STUDENT');
   const roll = req.user.role === 'PARENT' ? req.user.wardRoll : (req.user.role === 'ADMIN' && req.query?.rollNumber ? String(req.query.rollNumber).toUpperCase() : req.user.sub);
-  const notifications = extras.listNotifications(roll, userType);
+  const routeScope = req.user.role === 'ADMIN' ? null : normalizeRoute(req.user.routeId || 'route-51');
+  const notifications = extras.listNotifications(roll, userType, routeScope);
   res.json({ success: true, notifications });
 });
 
@@ -2591,13 +2646,25 @@ app.post('/api/admin/billing-cycle/reset', requireRole('ADMIN'), (req, res) => {
 /* ---------------- Lost & Found Desk ---------------- */
 app.get('/api/lost', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req, res) => {
   const openOnly = req.query?.open !== 'false';
-  res.json({ success: true, items: extras.listLostItems(openOnly) });
+  const routeScope = req.user.role === 'ADMIN' ? null : normalizeRoute(req.user.routeId || 'route-51');
+  const rawItems = extras.listLostItems(openOnly, routeScope);
+  const callerIdentity = req.user.name || req.user.sub;
+  const privileged = req.user.role === 'ADMIN' || req.user.role === 'DRIVER';
+  const items = rawItems.map((it) => (
+    privileged || it.who === callerIdentity
+      ? it
+      : { ...it, contact: 'Contact Transport Office' }
+  ));
+  res.json({ success: true, items });
 });
 
 app.post('/api/lost', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req, res) => {
   const msg = str(req.body?.msg, 280, 'msg');
   const contact = req.body?.contact ? str(req.body.contact, 80, 'contact') : req.user.name || req.user.sub;
-  const id = extras.reportLostItem(req.user.name || req.user.sub, contact, msg);
+  const routeId = req.user.role === 'ADMIN' && req.body?.routeId
+    ? normalizeRoute(req.body.routeId)
+    : normalizeRoute(req.user.routeId || 'route-51');
+  const id = extras.reportLostItem(req.user.name || req.user.sub, contact, msg, routeId);
   res.json({ success: true, itemId: id });
 });
 

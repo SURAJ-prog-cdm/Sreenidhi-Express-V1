@@ -238,6 +238,8 @@ export function createExtras(db) {
     addCol('trip_states', 'avg_speed_kmh', 'REAL');
     addCol('trip_states', 'speed_sum_kmh', 'REAL NOT NULL DEFAULT 0');
     addCol('trip_states', 'speed_sample_count', 'INTEGER NOT NULL DEFAULT 0');
+    addCol('mobile_notifications', 'route_id', 'TEXT');
+    addCol('lost_and_found', 'route_id', 'TEXT');
     // The seed file creates a duplicate 'SUH24AIM014' alias row for Aarav; fold it away.
     db.prepare("DELETE FROM students WHERE roll_number = 'SUH24AIM014' AND EXISTS (SELECT 1 FROM students WHERE roll_number='23SN1A0501')").run();
 
@@ -856,12 +858,21 @@ export function createExtras(db) {
     db.prepare('DELETE FROM announcements WHERE id = ?').run(id).changes > 0;
 
   /* Lost and Found */
-  const reportLostItem = (who, contact, msg) => {
-    const r = db.prepare('INSERT INTO lost_and_found (ts, who, contact, msg, open) VALUES (?,?,?,?,1)')
-      .run(Date.now(), who, contact || '', msg);
+  const reportLostItem = (who, contact, msg, routeId = null) => {
+    const normRoute = routeId
+      ? (String(routeId).trim().toUpperCase() === 'ALL' ? 'ALL' : normalizeRouteTopologyId(routeId))
+      : null;
+    const r = db.prepare('INSERT INTO lost_and_found (ts, who, contact, route_id, msg, open) VALUES (?,?,?,?,?,1)')
+      .run(Date.now(), who, contact || '', normRoute, msg);
     return r.lastInsertRowid;
   };
-  const listLostItems = (openOnly) => {
+  const listLostItems = (openOnly, routeId = null) => {
+    const normRoute = routeId ? normalizeRouteTopologyId(routeId) : null;
+    if (normRoute) {
+      return openOnly
+        ? db.prepare("SELECT * FROM lost_and_found WHERE open = 1 AND (route_id IS NULL OR UPPER(route_id) = 'ALL' OR route_id = ?) ORDER BY id DESC").all(normRoute)
+        : db.prepare("SELECT * FROM lost_and_found WHERE (route_id IS NULL OR UPPER(route_id) = 'ALL' OR route_id = ?) ORDER BY id DESC LIMIT 200").all(normRoute);
+    }
     return openOnly
       ? db.prepare('SELECT * FROM lost_and_found WHERE open = 1 ORDER BY id DESC').all()
       : db.prepare('SELECT * FROM lost_and_found ORDER BY id DESC LIMIT 200').all();
@@ -1043,14 +1054,36 @@ export function createExtras(db) {
 
   /* Mobile Push / SMS Notifications */
   const logNotification = (n) => {
+    const normRoute = n.route_id
+      ? (String(n.route_id).trim().toUpperCase() === 'ALL' ? 'ALL' : normalizeRouteTopologyId(n.route_id))
+      : null;
     const r = db.prepare(`INSERT INTO mobile_notifications 
-      (ts, recipient_type, roll_number, phone_number, category, title, message, status, channel) 
-      VALUES (?,?,?,?,?,?,?,?,?)`)
-      .run(n.ts || Date.now(), n.recipient_type || 'ALL', n.roll_number || null, n.phone_number || '', n.category || 'INFO', n.title || 'Transit Alert', n.message, n.status || 'DELIVERED', n.channel || 'IN_APP_SMS');
+      (ts, recipient_type, roll_number, phone_number, route_id, category, title, message, status, channel) 
+      VALUES (?,?,?,?,?,?,?,?,?,?)`)
+      .run(
+        n.ts || Date.now(),
+        n.recipient_type || 'ALL',
+        n.roll_number || null,
+        n.phone_number || '',
+        normRoute,
+        n.category || 'INFO',
+        n.title || 'Transit Alert',
+        n.message,
+        n.status || 'DELIVERED',
+        n.channel || 'IN_APP_SMS',
+      );
     return r.lastInsertRowid;
   };
 
-  const listNotifications = (roll, userType) => {
+  const listNotifications = (roll, userType, routeId = null) => {
+    const normRoute = routeId ? normalizeRouteTopologyId(routeId) : null;
+    if (normRoute) {
+      return db.prepare(`SELECT * FROM mobile_notifications 
+        WHERE (roll_number IS NULL OR roll_number = ? OR roll_number = 'ALL')
+          AND (recipient_type = 'ALL' OR recipient_type = ?)
+          AND (route_id IS NULL OR UPPER(route_id) = 'ALL' OR route_id = ?)
+        ORDER BY ts DESC LIMIT 50`).all(roll || 'ALL', userType || 'STUDENT', normRoute);
+    }
     return db.prepare(`SELECT * FROM mobile_notifications 
       WHERE (roll_number IS NULL OR roll_number = ? OR roll_number = 'ALL')
         AND (recipient_type = 'ALL' OR recipient_type = ?)
@@ -1372,18 +1405,31 @@ export function createExtras(db) {
     let sql = 'SELECT * FROM push_subscriptions WHERE 1=1';
     const params = [];
     if (roll) {
-      sql += ' AND roll_number = ?';
-      params.push(String(roll).trim());
-    } else if (routeId) {
-      sql += ` AND (roll_number IN (SELECT roll_number FROM students WHERE route_id = ?) OR user_type IN ('DRIVER', 'ADMIN'))`;
-      params.push(String(routeId).trim());
+      sql += ' AND UPPER(TRIM(roll_number)) = ?';
+      params.push(String(roll).trim().toUpperCase());
     }
     if (userType) {
-      sql += ' AND user_type = ?';
-      params.push(String(userType).trim());
+      sql += ' AND UPPER(TRIM(user_type)) = ?';
+      params.push(String(userType).trim().toUpperCase());
     }
     sql += ' ORDER BY id ASC';
-    return db.prepare(sql).all(...params);
+    const subs = db.prepare(sql).all(...params);
+    if (!roll && routeId) {
+      const normRoute = normalizeRouteTopologyId(routeId);
+      const studentRoutes = new Map(
+        db.prepare('SELECT roll_number, route_id FROM students').all().map((s) => [
+          String(s.roll_number || '').trim().toUpperCase(),
+          normalizeRouteTopologyId(s.route_id),
+        ]),
+      );
+      return subs.filter((sub) => {
+        const uType = String(sub.user_type || '').trim().toUpperCase();
+        if (uType === 'DRIVER' || uType === 'ADMIN') return true;
+        const subRoll = String(sub.roll_number || '').trim().toUpperCase();
+        return studentRoutes.get(subRoll) === normRoute;
+      });
+    }
+    return subs;
   }
 
   function recordStopSegmentDuration(routeId, fromStopId, toStopId, durationSec, recordedAt = Date.now()) {
@@ -1459,7 +1505,8 @@ export function createExtras(db) {
       for (let i = 0; i < slice.length; i++) {
         const row = slice[i];
         const rowIdx = i + 1;
-        const rollNumber = typeof row?.rollNumber === 'string' ? row.rollNumber.trim() : (typeof row?.roll_number === 'string' ? row.roll_number.trim() : '');
+        const rawRoll = typeof row?.rollNumber === 'string' ? row.rollNumber : (typeof row?.roll_number === 'string' ? row.roll_number : '');
+        const rollNumber = rawRoll.trim().toUpperCase();
         const name = typeof row?.name === 'string' ? row.name.trim() : (typeof row?.student_name === 'string' ? row.student_name.trim() : '');
         const routeId = typeof row?.routeId === 'string' ? row.routeId.trim() : (typeof row?.route_id === 'string' ? row.route_id.trim() : '');
         const pickupStop = typeof row?.pickupStop === 'string' ? row.pickupStop.trim() : (typeof row?.pickup_stop === 'string' ? row.pickup_stop.trim() : '');
@@ -1603,6 +1650,16 @@ export function createExtras(db) {
     } catch {}
 
     return { routeId: normRoute, stopId, stopName, arrivedAt: arrivedAtIso, departedAt: departedAtIso, dwellSec: cleanSec, flag, recordedAt };
+  }
+
+  function hasRecentStopDwell(routeId, stopId, windowMs = 30_000) {
+    const normRoute = normalizeRouteTopologyId(routeId);
+    const cleanStopId = String(stopId || '').trim() || 'stop';
+    const cutoffMs = Date.now() - Math.max(0, Number(windowMs) || 30_000);
+    const row = db
+      .prepare('SELECT 1 FROM stop_dwell_logs WHERE route_id = ? AND stop_id = ? AND recorded_at >= ? LIMIT 1')
+      .get(normRoute, cleanStopId, cutoffMs);
+    return Boolean(row);
   }
 
   function getDriverUtilityLogs(routeId = null, limit = 100) {
@@ -1776,7 +1833,7 @@ export function createExtras(db) {
     savePushSubscription, deletePushSubscription, listPushSubscriptions,
     recordStopSegmentDuration, getHistoricalSegmentMedians, bulkImportRiders,
     getCachedRouteGeometry, saveCachedRouteGeometry,
-    recordStopDwell, getDriverUtilityLogs,
+    recordStopDwell, hasRecentStopDwell, getDriverUtilityLogs,
     createPendingStudent, listPendingVerifications, verifyStudentRegistration,
     getAdminUser, hasAnyActiveAdmin, listAdminUsers, createAdminUser, setAdminUserActive, setAdminPasswordHash };
 }

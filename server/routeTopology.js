@@ -730,7 +730,7 @@ export function normalizeRouteTopologyId(s) {
  * Resolves a pickup stop name, id, or alias to a canonical stop & area cluster.
  * Returns { stopId, stopName, areaClusterId, areaClusterName, lat, lng, sequence } or null.
  */
-export function resolveStopForStudent(routeId, pickupStopText) {
+export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring = true } = {}) {
   if (!pickupStopText || typeof pickupStopText !== 'string') return null;
   const normRoute = normalizeRouteTopologyId(routeId);
   const route = ROUTE_TOPOLOGY[normRoute] || ROUTE_TOPOLOGY['route-51'] || ROUTE_TOPOLOGY['route-14'];
@@ -787,24 +787,26 @@ export function resolveStopForStudent(routeId, pickupStopText) {
     }
   }
 
-  // 4. Substring alias match (prefer longer aliases)
+  // 4. Substring alias match (prefer longer aliases; disabled in strict security lookup)
   let bestMatch = null;
   let bestMatchLen = 0;
-  for (const stop of route.stops) {
-    for (const alias of stop.aliases || []) {
-      const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (aliasNorm.length >= 4 && (lower.includes(aliasNorm) || aliasNorm.includes(lower))) {
-        if (aliasNorm.length > bestMatchLen) {
-          bestMatchLen = aliasNorm.length;
-          bestMatch = {
-            stopId: stop.id,
-            stopName: stop.name,
-            areaClusterId: stop.areaClusterId,
-            areaClusterName: stop.areaClusterName,
-            lat: stop.lat,
-            lng: stop.lng,
-            sequence: stop.sequence,
-          };
+  if (allowSubstring) {
+    for (const stop of route.stops) {
+      for (const alias of stop.aliases || []) {
+        const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (aliasNorm.length >= 4 && lower.length >= 4 && (lower.includes(aliasNorm) || aliasNorm.includes(lower))) {
+          if (aliasNorm.length > bestMatchLen) {
+            bestMatchLen = aliasNorm.length;
+            bestMatch = {
+              stopId: stop.id,
+              stopName: stop.name,
+              areaClusterId: stop.areaClusterId,
+              areaClusterName: stop.areaClusterName,
+              lat: stop.lat,
+              lng: stop.lng,
+              sequence: stop.sequence,
+            };
+          }
         }
       }
     }

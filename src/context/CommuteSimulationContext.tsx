@@ -537,23 +537,36 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     };
   }, []);
 
+  const getDirectedStops = useCallback(
+    (rawBus: BusVehicle): RouteStop[] => {
+      if (tripDirection === 'EVENING_FROM_CAMPUS') {
+        const campusStop =
+          rawBus.stops.find((s) => s.areaClusterId === 'cluster-campus') ||
+          rawBus.stops[rawBus.stops.length - 1];
+        const boardingStops = rawBus.stops
+          .filter((s) => s.areaClusterId !== 'cluster-campus')
+          .slice()
+          .reverse();
+        return [
+          { ...campusStop, sequence: 1, scheduledEveningTime: '05:10 PM' },
+          ...boardingStops.map((s, idx) => ({ ...s, sequence: idx + 2 })),
+        ];
+      }
+      return rawBus.stops;
+    },
+    [tripDirection],
+  );
+
   const activeBus = useMemo(() => {
     const rawBus = buses.find((b) => b.routeId === activeRouteId) ?? buses[0];
     if (tripDirection === 'EVENING_FROM_CAMPUS' && rawBus) {
-      // Reverse stops for evening drop (SUH Campus -> ... -> Terminal)
-      const campusStop = rawBus.stops.find((s) => s.areaClusterId === 'cluster-campus') || rawBus.stops[rawBus.stops.length - 1];
-      const boardingStops = rawBus.stops.filter((s) => s.areaClusterId !== 'cluster-campus').slice().reverse();
-      const eveningStops = [
-        { ...campusStop, sequence: 1, scheduledEveningTime: '05:10 PM' },
-        ...boardingStops.map((s, idx) => ({ ...s, sequence: idx + 2 })),
-      ];
       return {
         ...rawBus,
-        stops: eveningStops,
+        stops: getDirectedStops(rawBus),
       };
     }
     return rawBus;
-  }, [buses, activeRouteId, tripDirection]);
+  }, [buses, activeRouteId, tripDirection, getDirectedStops]);
 
   const activeStudent = useMemo(() => {
     if (currentUser?.role === 'STUDENT' || currentUser?.role === 'PARENT') {
@@ -664,25 +677,26 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   // Active Destination Timer ETA calculation
   const activeStudentEtaSec = useMemo(() => {
-    const bus = buses.find((b) => b.routeId === activeStudent.routeId) ?? activeBus;
+    const rawBus = buses.find((b) => b.routeId === activeStudent.routeId) ?? activeBus;
+    const directedStops = getDirectedStops(rawBus);
     const targetStopId =
       tripDirection === 'MORNING_TO_CAMPUS'
-        ? bus.stops[bus.stops.length - 1]?.id
+        ? directedStops[directedStops.length - 1]?.id
         : activeStudent.alternateReturnStopId || activeStudent.defaultDropStopId;
 
-    const targetIndex = bus.stops.findIndex((s) => s.id === targetStopId);
-    const resolvedTargetIdx = targetIndex >= 0 ? targetIndex : bus.stops.length - 1;
+    const targetIndex = directedStops.findIndex((s) => s.id === targetStopId);
+    const resolvedTargetIdx = targetIndex >= 0 ? targetIndex : Math.max(0, directedStops.length - 1);
 
     return calculateStopEtaSeconds(
-      bus.currentLat,
-      bus.currentLng,
-      bus.stops,
-      bus.currentStopIndex,
+      rawBus.currentLat,
+      rawBus.currentLng,
+      directedStops,
+      rawBus.currentStopIndex,
       resolvedTargetIdx,
-      bus.speedKmh,
-      bus.trafficDelayMinutes,
+      rawBus.speedKmh,
+      rawBus.trafficDelayMinutes,
     );
-  }, [buses, activeBus, activeStudent, tripDirection]);
+  }, [buses, activeBus, activeStudent, tripDirection, getDirectedStops]);
 
   // Sync active bus telemetry to Firebase if connected
   useEffect(() => {
@@ -752,16 +766,18 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         prev.map((bus) => {
           if (bus.routeId !== rId) return bus;
           if (bus.status === 'BREAKDOWN_RESCUE_ACTIVE') return bus;
+          const directedStops = getDirectedStops(bus);
+          if (!directedStops.length) return bus;
 
           let nextIdx = bus.currentStopIndex + 1;
-          while (nextIdx < bus.stops.length && bus.stops[nextIdx].isBypassed) {
+          while (nextIdx < directedStops.length && directedStops[nextIdx].isBypassed) {
             nextIdx++;
           }
-          if (nextIdx >= bus.stops.length) {
+          if (nextIdx >= directedStops.length) {
             nextIdx = 0; // loop back for continuous testing
           }
 
-          const stop = bus.stops[nextIdx];
+          const stop = directedStops[nextIdx];
           const updated: BusVehicle = {
             ...bus,
             currentStopIndex: nextIdx,
@@ -780,7 +796,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             stu.wakeUpAlarmEnabled
           ) {
             const dropStopId = stu.alternateReturnStopId || stu.defaultDropStopId;
-            const dropStop = bus.stops.find((s) => s.id === dropStopId);
+            const dropStop = directedStops.find((s) => s.id === dropStopId);
             if (dropStop) {
               const distKm = haversineKm(stop.lat, stop.lng, dropStop.lat, dropStop.lng);
               if (distKm <= 1.6 && stop.id !== dropStop.id) {
@@ -794,7 +810,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         }),
       );
     },
-    [activeRouteId, students, activeStudentId],
+    [activeRouteId, students, activeStudentId, getDirectedStops],
   );
 
   // Continuous Auto-Drive loop
@@ -890,31 +906,12 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   // Stage 2: Stop Arrival (Start 2:00 Countdown Timer)
   const triggerStopArrivalTimer = useCallback(() => {
+    const bus = activeBus ?? buses[0];
+    if (!bus || !bus.stops?.length) return;
+    const stopIdx = Math.max(0, Math.min(bus.currentStopIndex ?? 0, bus.stops.length - 1));
+    const stop = bus.stops[stopIdx];
     const stu = students.find((s) => s.id === activeStudentId) ?? students[0];
-    const bus = buses.find((b) => b.routeId === stu.routeId) ?? buses[0];
-    const pickupIdx = bus.stops.findIndex((s) => s.id === stu.pickupStopId);
-    const stop = bus.stops[pickupIdx >= 0 ? pickupIdx : 0];
 
-    setBuses((prev) =>
-      prev.map((b) =>
-        b.routeId === bus.routeId && stop
-          ? {
-              ...b,
-              currentStopIndex: pickupIdx >= 0 ? pickupIdx : 0,
-              segmentProgress: 0,
-              currentLat: stop.lat,
-              currentLng: stop.lng,
-            }
-          : b,
-      ),
-    );
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === stu.id
-          ? { ...s, boardingStatus: 'WAITING', checkInMethod: 'NONE' }
-          : s,
-      ),
-    );
     setTwoMinCountdownSec(120);
     setArrivalStage('ARRIVED_2_MIN_TIMER');
 
@@ -928,22 +925,22 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     );
 
     // Broadcast authoritative stop timer to server so all students & driver devices sync
-    void excelService.startStopTimer(stop?.name ?? 'Current Stop', 120);
+    void excelService.startStopTimer(stop?.name ?? 'current stop', 120);
 
     void appendNotification({
       eventType: 'STOP_ARRIVAL_2M',
       recipient: 'STUDENT',
-      recipientLabel: `${stu.name} (${stop?.shortName ?? ''})`,
+      recipientLabel: `${stu?.name ?? 'Route Riders'} (${stop?.shortName ?? 'stop'})`,
       title: 'Stage 2: Bus Arrived — 2:00 Timer Started',
-      message: `${bus.routeNumber} entered the 150m geofence at ${stop?.name}. Walk to the single front gate or tap "Not Coming".`,
+      message: `${bus.routeNumber} entered the 150m geofence at ${stop?.name ?? 'current stop'}. Walk to the single front gate or tap "Not Coming".`,
       channel: 'FCM_PUSH',
     });
     pushToast(
       'warning',
-      `Arrived at ${stop?.shortName ?? 'Stop'}`,
+      `Arrived at ${stop?.shortName ?? 'stop'}`,
       '2:00 latecomer countdown started on Student & Driver screens.',
     );
-  }, [students, activeStudentId, buses, driverVoiceEnabled, appendNotification, pushToast]);
+  }, [activeBus, buses, students, activeStudentId, driverVoiceEnabled, appendNotification, pushToast]);
 
   const markStudentNotComing = useCallback(
     (studentId: string, note = 'Skipping today') => {
