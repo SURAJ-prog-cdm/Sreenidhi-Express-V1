@@ -147,6 +147,26 @@ export function projectGpsOntoStops(
 }
 
 /**
+ * Advance stop index monotonically forward along directed stops without backward jitter regression.
+ */
+export function advanceMonotonicStopIndex(
+  currentStopIndex: number,
+  projectedSegmentIndex: number,
+  isGpsProjected: boolean,
+  totalStops: number,
+): number {
+  const safeTotal = Math.max(0, Math.floor(totalStops));
+  if (safeTotal === 0) return 0;
+  const maxIdx = safeTotal - 1;
+  const safeCurr = Math.max(0, Math.min(Math.floor(currentStopIndex || 0), maxIdx));
+  if (!isGpsProjected || !Number.isFinite(projectedSegmentIndex)) {
+    return safeCurr;
+  }
+  const clampedProj = Math.max(0, Math.min(Math.floor(projectedSegmentIndex), maxIdx));
+  return clampedProj > safeCurr ? clampedProj : safeCurr;
+}
+
+/**
  * Build a zero-cost multi-stop Google Maps Directions URL (/maps/dir/?api=1)
  * showing the driving polyline and waypoint stop sidebar across Hyderabad.
  */

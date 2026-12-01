@@ -240,6 +240,7 @@ export function createExtras(db) {
     addCol('trip_states', 'speed_sample_count', 'INTEGER NOT NULL DEFAULT 0');
     addCol('mobile_notifications', 'route_id', 'TEXT');
     addCol('lost_and_found', 'route_id', 'TEXT');
+    addCol('lost_and_found', 'reporter_sub', 'TEXT');
     // The seed file creates a duplicate 'SUH24AIM014' alias row for Aarav; fold it away.
     db.prepare("DELETE FROM students WHERE roll_number = 'SUH24AIM014' AND EXISTS (SELECT 1 FROM students WHERE roll_number='23SN1A0501')").run();
 
@@ -858,12 +859,13 @@ export function createExtras(db) {
     db.prepare('DELETE FROM announcements WHERE id = ?').run(id).changes > 0;
 
   /* Lost and Found */
-  const reportLostItem = (who, contact, msg, routeId = null) => {
+  const reportLostItem = (who, contact, msg, routeId = null, reporterSub = null) => {
     const normRoute = routeId
       ? (String(routeId).trim().toUpperCase() === 'ALL' ? 'ALL' : normalizeRouteTopologyId(routeId))
       : null;
-    const r = db.prepare('INSERT INTO lost_and_found (ts, who, contact, route_id, msg, open) VALUES (?,?,?,?,?,1)')
-      .run(Date.now(), who, contact || '', normRoute, msg);
+    const cleanSub = reporterSub ? String(reporterSub).trim() : null;
+    const r = db.prepare('INSERT INTO lost_and_found (ts, who, contact, route_id, reporter_sub, msg, open) VALUES (?,?,?,?,?,?,1)')
+      .run(Date.now(), who, contact || '', normRoute, cleanSub, msg);
     return r.lastInsertRowid;
   };
   const listLostItems = (openOnly, routeId = null) => {

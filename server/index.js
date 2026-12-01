@@ -2650,11 +2650,14 @@ app.get('/api/lost', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req, 
   const rawItems = extras.listLostItems(openOnly, routeScope);
   const callerIdentity = req.user.name || req.user.sub;
   const privileged = req.user.role === 'ADMIN' || req.user.role === 'DRIVER';
-  const items = rawItems.map((it) => (
-    privileged || it.who === callerIdentity
+  const items = rawItems.map((it) => {
+    const isOwner = it.reporter_sub
+      ? it.reporter_sub === req.user.sub
+      : it.who === callerIdentity;
+    return privileged || isOwner
       ? it
-      : { ...it, contact: 'Contact Transport Office' }
-  ));
+      : { ...it, contact: 'Contact Transport Office' };
+  });
   res.json({ success: true, items });
 });
 
@@ -2664,7 +2667,7 @@ app.post('/api/lost', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req,
   const routeId = req.user.role === 'ADMIN' && req.body?.routeId
     ? normalizeRoute(req.body.routeId)
     : normalizeRoute(req.user.routeId || 'route-51');
-  const id = extras.reportLostItem(req.user.name || req.user.sub, contact, msg, routeId);
+  const id = extras.reportLostItem(req.user.name || req.user.sub, contact, msg, routeId, req.user.sub);
   res.json({ success: true, itemId: id });
 });
 

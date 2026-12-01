@@ -25,7 +25,7 @@ import {
   scheduleTursoSnapshotUpload,
   flushTursoSnapshotNow,
 } from '../server/tursoSnapshot.js';
-import { buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } from '../src/services/corridorProjection.ts';
+import { advanceMonotonicStopIndex, buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } from '../src/services/corridorProjection.ts';
 
 after(() => {
   try {
@@ -2145,6 +2145,127 @@ test('v20.5.2 P1-11: route-scoped listNotifications and listLostItems isolate ro
   assert.ok(!r51Lost.includes('Lab Notebook R14'));
   assert.ok(r14Lost.includes('Lab Notebook R14'));
   assert.ok(!r14Lost.includes('Blue Water Bottle R51'));
+});
+
+test('v20.5.3 Issue 1: advanceMonotonicStopIndex catches up mid-route starts monotonically on morning and evening directed stops', () => {
+  const morningStops = [
+    { id: 's-1', lat: 17.4948, lng: 78.3568 },
+    { id: 's-2', lat: 17.4840, lng: 78.3880 },
+    { id: 's-3', lat: 17.4565, lng: 78.4315 },
+    { id: 's-4', lat: 17.4430, lng: 78.4680 },
+    { id: 's-5', lat: 17.4280, lng: 78.5320 },
+    { id: 's-6', lat: 17.4555, lng: 78.6660 },
+  ];
+  const eveningStops = [...morningStops].reverse();
+
+  // Mid-route morning trip started halfway between Stop 5 (s-5) and Stop 6 (s-6) while currentStopIndex is still 0
+  const morningProj = projectGpsOntoStops(17.4418, 78.5990, morningStops, 0, 0);
+  assert.equal(morningProj.isGpsProjected, true);
+  assert.equal(morningProj.segmentIndex, 4);
+  const caughtUpMorning = advanceMonotonicStopIndex(0, morningProj.segmentIndex, morningProj.isGpsProjected, morningStops.length);
+  assert.equal(caughtUpMorning, morningProj.segmentIndex);
+
+  // Mid-route evening return trip started halfway between s-2 (idx 4) and s-1 (idx 5) in reversed evening order
+  const eveningProj = projectGpsOntoStops(17.4894, 78.3724, eveningStops, 0, 0);
+  assert.equal(eveningProj.isGpsProjected, true);
+  assert.equal(eveningProj.segmentIndex, 4);
+  const caughtUpEvening = advanceMonotonicStopIndex(0, eveningProj.segmentIndex, eveningProj.isGpsProjected, eveningStops.length);
+  assert.equal(caughtUpEvening, eveningProj.segmentIndex);
+
+  // Monotonic guard: noisy backward GPS jitter never regresses currentStopIndex
+  assert.equal(advanceMonotonicStopIndex(5, 2, true, morningStops.length), 5);
+
+  // Upper bound clamp and unprojected guard
+  assert.equal(advanceMonotonicStopIndex(3, 99, true, morningStops.length), morningStops.length - 1);
+  assert.equal(advanceMonotonicStopIndex(2, 5, false, morningStops.length), 2);
+});
+
+test('v20.5.3 Issue 2: forgot-password UI defaults to CODE in PROD, switches on 403, and excelService propagates HTTP status', () => {
+  const loginPageSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/auth/StudentLoginPage.tsx'),
+    'utf8',
+  );
+  assert.match(loginPageSrc, /useState<'SELF_SERVICE' \| 'CODE'>\(\s*import\.meta\.env\.PROD \? 'CODE' : 'SELF_SERVICE',?\s*\)/);
+  assert.match(loginPageSrc, /res\.status === 403[\s\S]*setResetMethod\('CODE'\)/);
+
+  const excelServiceSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/services/excelService.ts'),
+    'utf8',
+  );
+  const fnStart = excelServiceSrc.indexOf('async requestSelfServicePasswordReset(');
+  assert.ok(fnStart !== -1, 'requestSelfServicePasswordReset should exist in excelService.ts');
+  const fnSnippet = excelServiceSrc.slice(fnStart, fnStart + 1500);
+  assert.match(fnSnippet, /status\?: number/);
+  assert.match(fnSnippet, /status: res\.status/);
+});
+
+test('v20.5.3 Issue 3: GET /api/lost enforces reporter_sub ownership even on display-name changes or collisions, preserves legacy who fallback, and autoDrive uses getDirectedStops', async () => {
+  const ctxSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/context/CommuteSimulationContext.tsx'),
+    'utf8',
+  );
+  assert.match(ctxSrc, /const directedStops = getDirectedStops\(bus\);/);
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  db.prepare(`
+    INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active)
+    VALUES ('26STUA001', 'Shared Name', 'CSE', 'route-51', 'Erragadda', 'Parent A', '+91 90000 00001', 'ACTIVE', '2026-12-01', '2026-12-01'),
+           ('26STUB002', 'Shared Name', 'CSE', 'route-51', 'Erragadda', 'Parent B', '+91 90000 00002', 'ACTIVE', '2026-12-01', '2026-12-01'),
+           ('26LEG001', 'Legacy Reporter', 'CSE', 'route-51', 'Erragadda', 'Parent L', '+91 90000 00003', 'ACTIVE', '2026-12-01', '2026-12-01')
+  `).run();
+  try {
+    const studentAToken = signToken({ sub: '26STUA001', name: 'Shared Name', role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 });
+    const studentARenamedToken = signToken({ sub: '26STUA001', name: 'Updated Student Name', role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 });
+    const studentBToken = signToken({ sub: '26STUB002', name: 'Shared Name', role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 });
+    const adminToken = signToken({ sub: 'ADMIN-LOST-TEST', name: 'Admin', role: 'ADMIN' });
+
+    const postRes = await fetch(`${base}/api/lost`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${studentAToken}` },
+      body: JSON.stringify({ msg: 'v20.5.3 Blue Bag', contact: '9876543299' }),
+    });
+    assert.equal(postRes.status, 200);
+    const { itemId } = await postRes.json();
+    assert.ok(itemId);
+
+    // Insert legacy row (simulated by posting and clearing reporter_sub to NULL)
+    const legacyOwnerToken = signToken({ sub: '26LEG001', name: 'Legacy Reporter', role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 });
+    const legacyPostRes = await fetch(`${base}/api/lost`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${legacyOwnerToken}` },
+      body: JSON.stringify({ msg: 'v20.5.3 Legacy ID Card', contact: '9111122222' }),
+    });
+    assert.equal(legacyPostRes.status, 200);
+    db.prepare(`UPDATE lost_and_found SET reporter_sub = NULL WHERE msg = 'v20.5.3 Legacy ID Card'`).run();
+
+    // Same sub with renamed display name still sees unmasked contact
+    const renamedRes = await fetch(`${base}/api/lost`, { headers: { Authorization: `Bearer ${studentARenamedToken}` } });
+    assert.equal(renamedRes.status, 200);
+    const renamedItems = (await renamedRes.json()).items;
+    assert.equal(renamedItems.find((i) => i.id === itemId)?.contact, '9876543299');
+
+    // Different sub sharing the exact display name gets masked contact
+    const collidingRes = await fetch(`${base}/api/lost`, { headers: { Authorization: `Bearer ${studentBToken}` } });
+    assert.equal(collidingRes.status, 200);
+    const collidingItems = (await collidingRes.json()).items;
+    assert.equal(collidingItems.find((i) => i.id === itemId)?.contact, 'Contact Transport Office');
+
+    // Admin sees unmasked contact
+    const adminRes = await fetch(`${base}/api/lost`, { headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(adminRes.status, 200);
+    const adminItems = (await adminRes.json()).items;
+    assert.equal(adminItems.find((i) => i.id === itemId)?.contact, '9876543299');
+
+    // Legacy NULL reporter_sub row falls back to who match and masks non-match
+    const legacyOwnerItems = (await (await fetch(`${base}/api/lost`, { headers: { Authorization: `Bearer ${legacyOwnerToken}` } })).json()).items;
+    assert.equal(legacyOwnerItems.find((i) => i.msg === 'v20.5.3 Legacy ID Card')?.contact, '9111122222');
+    assert.equal(collidingItems.find((i) => i.msg === 'v20.5.3 Legacy ID Card')?.contact, 'Contact Transport Office');
+  } finally {
+    server.close();
+    db.prepare(`DELETE FROM lost_and_found WHERE msg IN ('v20.5.3 Blue Bag', 'v20.5.3 Legacy ID Card')`).run();
+    db.prepare(`DELETE FROM students WHERE roll_number IN ('26STUA001', '26STUB002', '26LEG001')`).run();
+  }
 });
 
 

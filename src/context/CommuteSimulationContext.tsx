@@ -21,6 +21,10 @@ import {
   haversineKm,
   verifyAndLoadGoogleMaps,
 } from '../services/mapsService';
+import {
+  advanceMonotonicStopIndex,
+  projectGpsOntoStops,
+} from '../services/corridorProjection';
 import { nativeDeviceService } from '../services/nativeDeviceService';
 import { dispatchSafetyNotification } from '../services/notificationService';
 import { excelService } from '../services/excelService';
@@ -822,15 +826,17 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           if (bus.routeId !== activeRouteId || bus.status === 'BREAKDOWN_RESCUE_ACTIVE') {
             return bus;
           }
+          const directedStops = getDirectedStops(bus);
+          if (!directedStops.length) return bus;
           let nextIdx = bus.currentStopIndex + 1;
-          while (nextIdx < bus.stops.length && bus.stops[nextIdx].isBypassed) {
+          while (nextIdx < directedStops.length && directedStops[nextIdx].isBypassed) {
             nextIdx++;
           }
-          if (nextIdx >= bus.stops.length) {
+          if (nextIdx >= directedStops.length) {
             nextIdx = 0;
           }
-          const currStop = bus.stops[bus.currentStopIndex];
-          const nextStop = bus.stops[nextIdx];
+          const currStop = directedStops[bus.currentStopIndex];
+          const nextStop = directedStops[nextIdx];
           if (!currStop || !nextStop) return bus;
 
           const newProg = bus.segmentProgress + 0.25;
@@ -853,7 +859,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       );
     }, 1500);
     return () => window.clearInterval(iv);
-  }, [autoDriveEnabled, activeRouteId]);
+  }, [autoDriveEnabled, activeRouteId, getDirectedStops]);
 
   const toggleAutoDrive = useCallback(() => {
     if (!IS_DEMO_MODE) {
@@ -1974,22 +1980,55 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
 
         const latestBus = busesRef.current.find((b) => b.routeId === activeRouteId) ?? busesRef.current[0];
+        let nextTelemetryStopIndex = latestBus?.currentStopIndex ?? 0;
+        if (latestBus && latestBus.status === 'ON_ROUTE') {
+          const directed = getDirectedStops(latestBus);
+          if (directed.length > 0) {
+            const proj = projectGpsOntoStops(lat, lng, directed, latestBus.currentStopIndex, latestBus.segmentProgress);
+            if (proj.isGpsProjected) {
+              nextTelemetryStopIndex = advanceMonotonicStopIndex(
+                latestBus.currentStopIndex,
+                proj.segmentIndex,
+                proj.isGpsProjected,
+                directed.length,
+              );
+            }
+          }
+        }
 
         setBuses((prev) =>
-          prev.map((b) =>
-            b.routeId === activeRouteId
-              ? {
-                  ...b,
-                  currentLat: lat,
-                  currentLng: lng,
-                  speedKmh,
-                  gpsStatus: 'CONNECTED',
-                  gpsAccuracyMeters: accuracyM ?? b.gpsAccuracyMeters ?? null,
-                  gpsSource: 'DRIVER_GPS',
-                  isBackupGps: false,
+          prev.map((b) => {
+            if (b.routeId !== activeRouteId) return b;
+            let nextStopIndex = b.currentStopIndex;
+            let nextSegProgress = b.segmentProgress;
+            if (b.status === 'ON_ROUTE') {
+              const directed = getDirectedStops(b);
+              if (directed.length > 0) {
+                const proj = projectGpsOntoStops(lat, lng, directed, b.currentStopIndex, b.segmentProgress);
+                if (proj.isGpsProjected) {
+                  nextStopIndex = advanceMonotonicStopIndex(
+                    b.currentStopIndex,
+                    proj.segmentIndex,
+                    proj.isGpsProjected,
+                    directed.length,
+                  );
+                  nextSegProgress = proj.segmentProgress;
                 }
-              : b,
-          ),
+              }
+            }
+            return {
+              ...b,
+              currentLat: lat,
+              currentLng: lng,
+              speedKmh,
+              currentStopIndex: nextStopIndex,
+              segmentProgress: nextSegProgress,
+              gpsStatus: 'CONNECTED',
+              gpsAccuracyMeters: accuracyM ?? b.gpsAccuracyMeters ?? null,
+              gpsSource: 'DRIVER_GPS',
+              isBackupGps: false,
+            };
+          }),
         );
 
         void firebaseService.publishBusTelemetry(activeRouteId, {
@@ -1997,7 +2036,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           lat,
           lng,
           speedKmh,
-          currentStopIndex: latestBus?.currentStopIndex ?? 0,
+          currentStopIndex: nextTelemetryStopIndex,
           status: latestBus?.status ?? 'ON_ROUTE',
           flyoverBypassActive: latestBus?.flyoverBypassActive ?? false,
           skippedClusterIds: latestBus?.skippedClusterIds ?? [],
@@ -2012,7 +2051,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           speedKmh,
           accuracyM,
           heading,
-          currentStopIndex: latestBus?.currentStopIndex ?? 0,
+          currentStopIndex: nextTelemetryStopIndex,
           source: 'PHONE_GPS',
           timestamp: Date.now(),
         });
@@ -2045,7 +2084,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       `Streaming device coordinates for ${activeRouteId.toUpperCase()}.`,
     );
     return true;
-  }, [activeRouteId, pushToast, stopActivePhoneGps]);
+  }, [activeRouteId, getDirectedStops, pushToast, stopActivePhoneGps]);
 
   const toggleLivePhoneGps = useCallback(async (): Promise<boolean> => {
     if (livePhoneGpsActive) {

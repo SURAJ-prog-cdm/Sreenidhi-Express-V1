@@ -433,6 +433,18 @@ export const DriverConsole: React.FC = () => {
 
   useEffect(() => {
     if (!tripRunning || !currentStop) return;
+
+    // Clear stale arrival tracking ref if external GPS projection already advanced past it
+    if (autoArrivedStopIdRef.current) {
+      const arrivedIdx = activeBus.stops.findIndex((s) => s.id === autoArrivedStopIdRef.current);
+      if (arrivedIdx >= 0 && arrivedIdx < activeBus.currentStopIndex) {
+        autoArrivedStopIdRef.current = null;
+        if (arrivedAtMsRef.current && arrivedAtMsRef.current.stopId !== currentStop.id) {
+          arrivedAtMsRef.current = null;
+        }
+      }
+    }
+
     const distKm = haversineKm(activeBus.currentLat, activeBus.currentLng, currentStop.lat, currentStop.lng);
     const distM = Math.round(distKm * 1000);
     setAutoGeofenceDistanceM(distM);
@@ -456,14 +468,45 @@ export const DriverConsole: React.FC = () => {
         }
         handleArriveCurrentStop();
       }
-    } else if (distM > 225) {
-      // Auto-depart when bus has left the stop perimeter
-      if (arrivalStage !== 'IDLE' && autoArrivedStopIdRef.current === currentStop.id) {
-        handleDepartStop();
+    } else {
+      // Catch up cleanly if bus entered a downstream stop's <= 150m geofence between polls or started mid-route
+      const maxForwardIdx = Math.min(activeBus.stops.length - 1, activeBus.currentStopIndex + 5);
+      let caughtStopIdx = -1;
+      let caughtDistM = Infinity;
+      for (let idx = activeBus.currentStopIndex + 1; idx <= maxForwardIdx; idx++) {
+        const candidate = activeBus.stops[idx];
+        if (!candidate) continue;
+        const candDistM = Math.round(
+          haversineKm(activeBus.currentLat, activeBus.currentLng, candidate.lat, candidate.lng) * 1000,
+        );
+        const candThreshold = Math.min(150, candidate.geofenceRadiusMeters || 150);
+        if (candDistM <= candThreshold && candDistM < caughtDistM) {
+          caughtDistM = candDistM;
+          caughtStopIdx = idx;
+        }
+      }
+      if (caughtStopIdx > activeBus.currentStopIndex) {
+        if (arrivalStage !== 'IDLE' && autoArrivedStopIdRef.current === currentStop.id) {
+          flushStopDwellLog();
+          lastDepartedStopRef.current = { stopId: currentStop.id, timestampMs: Date.now() };
+        }
         autoArrivedStopIdRef.current = null;
+        const stepsToAdvance = caughtStopIdx - activeBus.currentStopIndex;
+        for (let s = 0; s < stepsToAdvance; s++) {
+          stepBusForward(activeBus.routeId);
+        }
+        return;
+      }
+
+      if (distM > 225) {
+        // Auto-depart when bus has left the stop perimeter
+        if (arrivalStage !== 'IDLE' && autoArrivedStopIdRef.current === currentStop.id) {
+          handleDepartStop();
+          autoArrivedStopIdRef.current = null;
+        }
       }
     }
-  }, [tripRunning, activeBus.currentLat, activeBus.currentLng, currentStop, arrivalStage]);
+  }, [tripRunning, activeBus.currentLat, activeBus.currentLng, activeBus.currentStopIndex, activeBus.stops, activeBus.routeId, currentStop, arrivalStage]);
 
   const oversleepingStudents = busStudents.filter(
     (s) => s.boardingStatus === 'OVERSLEPT',

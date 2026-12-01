@@ -656,7 +656,7 @@ class ExcelService {
     phone: string;
     pickupStop: string;
     newPassword: string;
-  }): Promise<{ success: boolean; selfServiceCompleted?: boolean; message: string }> {
+  }): Promise<{ success: boolean; status?: number; selfServiceCompleted?: boolean; message: string }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/auth/forgot-password`, {
         method: 'POST',
@@ -672,7 +672,7 @@ class ExcelService {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        return { success: false, message: data.error || 'Verification details did not match our records.' };
+        return { success: false, status: res.status, message: data.error || 'Verification details did not match our records.' };
       }
       return {
         success: true,

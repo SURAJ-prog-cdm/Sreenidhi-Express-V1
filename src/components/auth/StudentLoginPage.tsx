@@ -55,7 +55,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
   const [regSuccessMsg, setRegSuccessMsg] = useState<string | null>(null);
 
   // Forgot password state (24/7 Self-Service + Optional Resend Email OTP + Admin Desk / Telegram)
-  const [resetMethod, setResetMethod] = useState<'SELF_SERVICE' | 'CODE'>('SELF_SERVICE');
+  const [resetMethod, setResetMethod] = useState<'SELF_SERVICE' | 'CODE'>(
+    import.meta.env.PROD ? 'CODE' : 'SELF_SERVICE',
+  );
   const [resetRoll, setResetRoll] = useState('');
   const [resetContact, setResetContact] = useState('');
   const [resetPickupStop, setResetPickupStop] = useState('');
@@ -218,6 +220,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         newPassword: resetNewPassword,
       });
       if (!res.success) {
+        if (res.status === 403 || /disabled in production/i.test(res.message || '')) {
+          setResetMethod('CODE');
+          setAuthError(
+            res.message ||
+              '24/7 instant password reset is disabled in production. Switched to 6-Digit Reset Code mode — enter your Roll/Employee ID and mobile/email to request a code.',
+          );
+          return;
+        }
         setAuthError(res.message);
         return;
       }
