@@ -150,7 +150,7 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 6. [`index.html`](#indexhtml) — *HTML5 light-first application shell (#F7F9FF theme, #4F46E5 theme-color, /manifest.webmanifest link, PNG PWA/touch icons, external /pwa-install-capture.js loader without inline script CSP violations, electric pre-hydration splash, and responsive mobile viewport).*
 7. [`public/pwa-install-capture.js`](#publicpwainstallcapturejs) — *External static CSP-compliant script capturing beforeinstallprompt events into window.__sreenidhiInstallPrompt and dispatching sreenidhi-install-prompt-ready.*
 8. [`public/manifest.webmanifest`](#publicmanifestwebmanifest) — *W3C Web App Manifest defining standalone display, theme/background colors, and PNG (192x192, 512x512, maskable 512x512) + SVG app icons for PWA installability.*
-9. [`public/sw.js`](#publicswjs) — *Versioned offline PWA Service Worker (sreenidhi-express-v20.5.2) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.*
+9. [`public/sw.js`](#publicswjs) — *Versioned offline PWA Service Worker (sreenidhi-express-v20.5.3) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.*
 10. [`src/index.css`](#srcindexcss) — *Tailwind CSS 4 setup, Prismatic Daylight Glass tokens (.bg-prismatic-canvas, .prismatic-card, .electric-hero, .electric-cta, .futuristic-tile), and pulse animations (Leaflet CSS stripped).*
 11. [`server/security.js`](#serversecurityjs) — *Hardened security engine: scrypt password hashing, RFC 7519 HS256 JWT sessions, brute-force IP rate-limiting, LAN & local CORS origin matching, DELETE method support, strict CSP_HEADER allowing Google Maps SDK without unsafe-inline in script-src, event allowlist validation, and time-skew gate tokens.*
 12. [`server/routeTopology.js`](#serverroutetopologyjs) — *Canonical transit route topology, area clusters, stop coordinates, and length/substring-guarded resolveStopForStudent matching engine for Route 51 & Route 14.*
@@ -570,12 +570,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
 
 ## 9. `public/sw.js` <a id="publicswjs"></a>
 
-**Description:** Versioned offline PWA Service Worker (sreenidhi-express-v20.5.2) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.  
+**Description:** Versioned offline PWA Service Worker (sreenidhi-express-v20.5.3) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.  
 **File Path:** `sreenidhi-express/public/sw.js`  
 
 ```javascript
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.5.2';
+const CACHE_NAME = 'sreenidhi-express-v20.5.3';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
