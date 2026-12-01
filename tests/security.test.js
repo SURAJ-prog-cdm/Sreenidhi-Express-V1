@@ -889,12 +889,18 @@ test('v20 pilot hardening: dwell audit logging, trip started_at, student self-ch
     });
     assert.equal(rInactive.status, 409);
 
-    // Start trip on DB and self-checkin -> 200
+    // Start trip on DB + post fresh PHONE_GPS fix and self-checkin within 150m -> 200
     db.prepare('UPDATE trip_states SET running = 1, headcount = 0 WHERE route_id = ?').run('route-51');
+    const drvToken = signToken({ sub: 'DRIVER-51', name: 'Route 51 Driver', role: 'DRIVER', routeId: 'route-51' });
+    await fetch(`${baseUrl}/api/bus/telemetry`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${drvToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 17.4558, lng: 78.4294, speedKmh: 20, source: 'PHONE_GPS' }),
+    });
     const rActive = await fetch(`${baseUrl}/api/boarding/self-checkin`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${studentToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ method: 'STUDENT_SELF_TAP' }),
+      body: JSON.stringify({ method: 'STUDENT_SELF_TAP', lat: 17.456, lng: 78.4295, accuracyM: 12 }),
     });
     assert.equal(rActive.status, 200);
     const body1 = await rActive.json();
@@ -906,7 +912,7 @@ test('v20 pilot hardening: dwell audit logging, trip started_at, student self-ch
     const rDup = await fetch(`${baseUrl}/api/boarding/self-checkin`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${studentToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ method: 'STUDENT_SELF_TAP' }),
+      body: JSON.stringify({ method: 'STUDENT_SELF_TAP', lat: 17.456, lng: 78.4295, accuracyM: 12 }),
     });
     assert.equal(rDup.status, 200);
     const body2 = await rDup.json();
@@ -1682,6 +1688,133 @@ test('v20.5.0 zero fake seed data in production when ENABLE_DEMO_SEED is unset',
   } finally {
     if (prevDemo !== undefined) process.env.ENABLE_DEMO_SEED = prevDemo;
   }
+});
+
+test('v20.5.0 return-trip boarding reset: closeTripBoarding clears isBoardedToday & resets headcount on trip end', async () => {
+  const { db: testDb, x } = freshDb();
+  testDb.prepare(`
+    INSERT INTO boarding_attendance (timestamp, roll_number, name, route_id, stop_name, event_type, check_in_method, notes)
+    VALUES (?, '26011CSEAI0109', 'Suraj', 'route-51', 'Erragadda', 'BOARDED_CONFIRMED', 'STUDENT_SELF_TAP', 'morning')
+  `).run(new Date().toISOString());
+  assert.equal(x.isBoardedToday('26011CSEAI0109', 'route-51'), true);
+  x.closeTripBoarding('route-51');
+  assert.equal(x.isBoardedToday('26011CSEAI0109', 'route-51'), false, 'Boarded status must clear after trip boundary closes');
+  assert.equal(x.isOptedOutToday('26011CSEAI0109', 'route-51'), false);
+
+  // Live API check: ending active trip resets headcount to 0 and closes boarding boundary
+  const prevTrip = db.prepare("SELECT * FROM trip_states WHERE route_id = 'route-51'").get();
+  const prevBoundary = db.prepare("SELECT * FROM trip_boundaries WHERE route_id = 'route-51'").get();
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const driverToken = signToken({ sub: 'DRIVER-51', name: 'Route 51 Driver', role: 'DRIVER', routeId: 'route-51' });
+    await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driverToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ running: true, routeId: 'route-51' }),
+    });
+    await fetch(`${base}/api/bus/headcount`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driverToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ headcount: 14, routeId: 'route-51' }),
+    });
+    const endRes = await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driverToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ running: false, routeId: 'route-51' }),
+    });
+    assert.equal(endRes.status, 200);
+    const endData = await endRes.json();
+    assert.equal(endData.running, false);
+    assert.equal(endData.headcount, 0, 'Ending trip must reset headcount to 0 for return run');
+  } finally {
+    server.close();
+    if (prevTrip) {
+      db.prepare(`UPDATE trip_states SET running = ?, delay_minutes = ?, headcount = ?, started_at = ? WHERE route_id = 'route-51'`)
+        .run(prevTrip.running, prevTrip.delay_minutes, prevTrip.headcount, prevTrip.started_at);
+    }
+    if (prevBoundary) {
+      db.prepare(`INSERT OR REPLACE INTO trip_boundaries (route_id, last_boarding_id, closed_at) VALUES ('route-51', ?, ?)`)
+        .run(prevBoundary.last_boarding_id, prevBoundary.closed_at);
+    } else {
+      db.prepare("DELETE FROM trip_boundaries WHERE route_id = 'route-51'").run();
+    }
+  }
+});
+
+test('v20.5.0 150m GPS self check-in: 403 when bus GPS stale/missing or student > 150m away, 200 within 150m', async () => {
+  const prevTrip = db.prepare("SELECT * FROM trip_states WHERE route_id = 'route-51'").get();
+  const maxAttId = db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM boarding_attendance').get().m;
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const driverToken = signToken({ sub: 'DRIVER-51', name: 'Route 51 Driver', role: 'DRIVER', routeId: 'route-51' });
+    const stuToken = signToken({ sub: '26011CSEAI0109', name: 'Suraj', role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 });
+    db.prepare('DELETE FROM boarding_attendance WHERE roll_number = ? AND date(timestamp) = date(\'now\')').run('26011CSEAI0109');
+
+    await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driverToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ running: true, routeId: 'route-51' }),
+    });
+
+    // Without fresh PHONE_GPS fix -> 403 BUS_GPS_UNAVAILABLE (or if simulated telemetry had gps:false)
+    await fetch(`${base}/api/bus/telemetry`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driverToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 17.4558, lng: 78.4294, speedKmh: 0, source: 'SIMULATED' }),
+    });
+    const noGpsRes = await fetch(`${base}/api/boarding/self-checkin`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 17.4558, lng: 78.4294, accuracyM: 10 }),
+    });
+    assert.equal(noGpsRes.status, 403);
+    assert.equal((await noGpsRes.json()).code, 'BUS_GPS_UNAVAILABLE');
+
+    // Driver sends real PHONE_GPS
+    await fetch(`${base}/api/bus/telemetry`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driverToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 17.4558, lng: 78.4294, speedKmh: 18, source: 'PHONE_GPS' }),
+    });
+
+    // Student ~467m away -> 403 OUTSIDE_BUS_RADIUS
+    const farRes = await fetch(`${base}/api/boarding/self-checkin`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 17.46, lng: 78.4294, accuracyM: 15 }),
+    });
+    assert.equal(farRes.status, 403);
+    assert.equal((await farRes.json()).code, 'OUTSIDE_BUS_RADIUS');
+
+    // Student ~50m away -> 200 STUDENT_SELF_TAP
+    const nearRes = await fetch(`${base}/api/boarding/self-checkin`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 17.4562, lng: 78.4296, accuracyM: 15 }),
+    });
+    assert.equal(nearRes.status, 200);
+    const nearBody = await nearRes.json();
+    assert.equal(nearBody.success, true);
+    assert.equal(nearBody.method, 'STUDENT_SELF_TAP');
+  } finally {
+    server.close();
+    db.prepare('DELETE FROM boarding_attendance WHERE id > ?').run(maxAttId);
+    if (prevTrip) {
+      db.prepare(`UPDATE trip_states SET running = ?, delay_minutes = ?, headcount = ?, started_at = ? WHERE route_id = 'route-51'`)
+        .run(prevTrip.running, prevTrip.delay_minutes, prevTrip.headcount, prevTrip.started_at);
+    }
+  }
+});
+
+test('v20.5.0 honest phone verification: saveUnverifiedStudentPhone stores student_phone_verified = 0', () => {
+  const { x } = freshDb();
+  const ok = x.saveUnverifiedStudentPhone('26011CSEAI0109', '9876501234');
+  assert.equal(ok, true);
+  const row = x.getStudentRow('26011CSEAI0109');
+  assert.equal(row.student_phone, '9876501234');
+  assert.equal(Number(row.student_phone_verified), 0);
 });
 
 

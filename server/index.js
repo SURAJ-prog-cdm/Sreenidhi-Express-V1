@@ -953,6 +953,9 @@ app.post('/api/boarding/check-in', requireRole('STUDENT'), apiLimiter, (req, res
   res.json({ success: true, ...result });
 });
 
+const SELF_CHECKIN_RADIUS_M = 150;
+const SELF_CHECKIN_MAX_ACCURACY_M = 100;
+
 app.post('/api/boarding/self-checkin', requireRole('STUDENT'), apiLimiter, (req, res) => {
   const s = extras.getStudentRow(req.user.sub);
   if (!s) throw new HttpError(401, 'Unknown student');
@@ -971,8 +974,41 @@ app.post('/api/boarding/self-checkin', requireRole('STUDENT'), apiLimiter, (req,
       error: 'Bus trip is not currently active.',
     });
   }
-  const rawMethod = String(req.body?.method || 'STUDENT_SELF_TAP').trim().toUpperCase();
-  const checkInMethod = rawMethod === 'BLE_PROXIMITY' ? 'BLE_PROXIMITY' : 'STUDENT_SELF_TAP';
+  const checkInMethod = 'STUDENT_SELF_TAP';
+
+  const lat = Number(req.body?.lat);
+  const lng = Number(req.body?.lng);
+  const accuracyM = Number(req.body?.accuracyM);
+  if (
+    !Number.isFinite(lat) || lat < -90 || lat > 90 ||
+    !Number.isFinite(lng) || lng < -180 || lng > 180 ||
+    !Number.isFinite(accuracyM) || accuracyM < 0 || accuracyM > SELF_CHECKIN_MAX_ACCURACY_M
+  ) {
+    return res.status(403).json({
+      success: false,
+      code: 'STUDENT_GPS_REQUIRED',
+      error: 'High-accuracy phone GPS (<= 100m) is required to confirm boarding. Enable GPS or ask your driver to mark you on board.',
+    });
+  }
+
+  const bus = liveBus.get(route);
+  if (!bus || !bus.gps || (Date.now() - bus.updatedAt) > STALE_AFTER_MS) {
+    return res.status(403).json({
+      success: false,
+      code: 'BUS_GPS_UNAVAILABLE',
+      error: 'Live bus GPS is currently unavailable. Please ask your driver to mark you on board.',
+    });
+  }
+
+  const distanceMeters = haversineKm({ lat: bus.lat, lng: bus.lng }, { lat, lng }) * 1000;
+  if (distanceMeters > SELF_CHECKIN_RADIUS_M + accuracyM) {
+    return res.status(403).json({
+      success: false,
+      code: 'OUTSIDE_BUS_RADIUS',
+      distanceMeters: Math.round(distanceMeters),
+      error: `You are ~${Math.round(distanceMeters)}m from the bus (must be within ${SELF_CHECKIN_RADIUS_M}m). Board the bus first or ask your driver to mark you on board.`,
+    });
+  }
 
   if (extras.isBoardedToday(s.roll_number, s.route_id)) {
     return res.json({
@@ -1134,6 +1170,7 @@ function broadcastTripHeadcountUpdate(rId) {
   const st = extras.getTripState(routeKey);
   const absencesToday = extras.countAbsencesForRoute(routeKey, getTodayStr());
   const totalStudents = extras.getAssignedStudentCount(routeKey);
+  const expectedRouteStudents = Math.max(0, totalStudents - absencesToday);
   const payload = {
     routeId: routeKey,
     headcount: st.headcount,
@@ -1142,6 +1179,8 @@ function broadcastTripHeadcountUpdate(rId) {
     startedAt: st.startedAt,
     updatedAt: st.updatedAt,
     absencesToday,
+    absentRouteStudents: absencesToday,
+    expectedRouteStudents,
     totalStudents,
     minSpeedKmh: st.minSpeedKmh,
     maxSpeedKmh: st.maxSpeedKmh,
@@ -1202,7 +1241,8 @@ app.post('/api/bus/telemetry', requireRole('DRIVER'), telemetryLimiter, (req, re
     currentStopIndex: num(b.currentStopIndex, 0, 200, 0), delayMinutes: num(b.delayMinutes, -60, 600, 0),
     flyoverBypassActive: b.flyoverBypassActive === true, batteryPct: num(b.batteryPct, 0, 100, null),
     accuracyM: num(b.accuracyM, 0, 10_000, null), updatedAt: nowMs, reportedBy: req.user.sub,
-    source: 'DRIVER_GPS', isBackupGps: false,
+    gps: b.source === 'PHONE_GPS',
+    source: b.source === 'PHONE_GPS' ? 'PHONE_GPS' : 'DRIVER_GPS', isBackupGps: false,
     minSpeedKmh: latestState.minSpeedKmh, maxSpeedKmh: latestState.maxSpeedKmh,
     avgSpeedKmh: latestState.avgSpeedKmh, speedSampleCount: latestState.speedSampleCount,
   };
@@ -1693,11 +1733,14 @@ app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
   const running = Boolean(req.body?.running);
   const st = extras.getTripState(rId);
   const updatedDelay = running ? st.delayMinutes : 0;
+  const isEndingActiveTrip = Boolean(st.running && !running);
   const startedAtIso = running && !st.running ? new Date().toISOString() : undefined;
-  if (!running && st.running) {
+  if (isEndingActiveTrip) {
     closeActiveStopVisit(rId);
+    extras.closeTripBoarding(rId);
   }
-  const updatedState = extras.setTripState(rId, running, updatedDelay, st.headcount, startedAtIso);
+  const nextHeadcount = isEndingActiveTrip ? 0 : st.headcount;
+  const updatedState = extras.setTripState(rId, running, updatedDelay, nextHeadcount, startedAtIso);
   if (running && !st.running) {
     const istStart = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
     appendSheetRow('Driver_Trip_Logs', {
@@ -1708,25 +1751,35 @@ app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
       Notes: `Started at ${istStart} IST (${startedAtIso})`,
     });
   }
-  const msg = running ? `Bus trip for ${rId} has started from departure terminal.` : `Bus trip for ${rId} completed/paused by driver.`;
+  const istHour = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCHours();
+  const isEvening = istHour >= 12;
+  const routeStops = getRouteStops(rId);
+  const firstStopName = routeStops[0]?.name || 'Starting Stop';
+  const lastStopName = routeStops[routeStops.length - 1]?.name || 'Destination';
+  const originName = isEvening ? lastStopName : firstStopName;
+  const destName = isEvening ? firstStopName : lastStopName;
+  const routeLabel = rId.replace('route-', 'Route ');
+
+  const msg = running
+    ? `Bus trip for ${routeLabel} has departed ${originName} toward ${destName}.`
+    : `Bus trip for ${routeLabel} completed at ${destName}.`;
   extras.createAnnouncement(rId, msg);
-  // Log e-commerce style mobile push notification
   extras.logNotification({
     recipient_type: 'ALL',
     category: running ? 'TRIP_STARTED' : 'CAMPUS_ARRIVED',
-    title: running ? `🚀 Trip Started: ${rId.replace('route-', 'Route ')} En Route` : `🏫 Trip Completed: Reached SNIST`,
-    message: running 
-      ? `${rId.replace('route-', 'Route ')} bus has departed Erragadda terminal. Live tracking is active. Estimated arrival at campus: 08:35 AM.` 
-      : `${rId.replace('route-', 'Route ')} bus has safely completed its trip and arrived at Sreenidhi University Campus.`,
+    title: running ? `🚀 Trip Started: ${routeLabel} En Route` : `🏁 Trip Completed: Arrived at ${destName}`,
+    message: running
+      ? `${routeLabel} bus has departed ${originName} toward ${destName}. Live GPS tracking is active.`
+      : `${routeLabel} bus has safely completed its trip and arrived at ${destName}.`,
     channel: 'IN_APP_SMS',
     status: 'DELIVERED'
   });
-  const pushTitle = running ? `🚀 Trip Started: ${rId.replace('route-', 'Route ')}` : `🏫 Trip Ended: ${rId.replace('route-', 'Route ')}`;
-  const pushBody = running 
-    ? `Bus on ${rId.replace('route-', 'Route ')} has departed. Live tracking is active.` 
-    : `Bus on ${rId.replace('route-', 'Route ')} completed its trip.`;
+  const pushTitle = running ? `🚀 Trip Started: ${routeLabel}` : `🏁 Trip Ended: ${routeLabel}`;
+  const pushBody = running
+    ? `${routeLabel} departed ${originName} toward ${destName}. Live tracking is active.`
+    : `${routeLabel} arrived at ${destName}.`;
   void sendWebPush({ routeId: rId, title: pushTitle, body: pushBody, url: '/' });
-  broadcast('BUS_TRIP', { routeId: rId, running, delayMinutes: updatedDelay, startedAt: updatedState.startedAt }, rId);
+  broadcast('BUS_TRIP', { routeId: rId, running, delayMinutes: updatedDelay, startedAt: updatedState.startedAt, headcount: updatedState.headcount }, rId);
   broadcastTripHeadcountUpdate(rId);
   res.json({ success: true, running, routeId: rId, startedAt: updatedState.startedAt, headcount: updatedState.headcount });
 });
@@ -1785,20 +1838,21 @@ app.post('/api/bus/delay', requireRole('DRIVER', 'ADMIN'), (req, res) => {
   extras.setTripState(rId, st.running, delayMinutes, st.headcount);
   broadcastTripHeadcountUpdate(rId);
   if (delayMinutes > 0) {
-    const msg = `Traffic Delay Notice: ${rId.replace('route-', 'Route ')} is running +${delayMinutes} minutes behind schedule due to highway congestion.`;
+    const routeLabel = rId.replace('route-', 'Route ');
+    const msg = `Traffic Delay Notice: ${routeLabel} is running +${delayMinutes} minutes behind schedule due to traffic congestion.`;
     extras.createAnnouncement(rId, msg);
     extras.logNotification({
       recipient_type: 'ALL',
       category: 'DELAY',
-      title: `⚠️ Highway Traffic Delay: +${delayMinutes}m`,
-      message: `${rId.replace('route-', 'Route ')} is running +${delayMinutes} minutes behind schedule due to traffic congestion near Uppal Ring Road. Live countdown ETA updated.`,
+      title: `⚠️ Traffic Delay: +${delayMinutes}m`,
+      message: `${routeLabel} is running +${delayMinutes} minutes behind schedule along the corridor. Live countdown ETA updated.`,
       channel: 'IN_APP_SMS',
       status: 'DELIVERED'
     });
     void sendWebPush({
       routeId: rId,
       title: `⚠️ Traffic Delay: +${delayMinutes}m`,
-      body: `${rId.replace('route-', 'Route ')} is running +${delayMinutes}m behind schedule.`,
+      body: `${routeLabel} is running +${delayMinutes}m behind schedule.`,
       url: '/'
     });
   }
@@ -2325,27 +2379,25 @@ app.post('/api/otp/request', requireRole('STUDENT', 'PARENT', 'ADMIN'), otpReque
   const { roll, userType, phone } = getOtpTarget(req);
   const smsGateway = process.env.SMS_GATEWAY_URL;
   if (IS_PROD && !smsGateway) {
-    if (userType === 'PARENT') {
-      extras.updateParentPhoneVerified(roll);
-    } else if (userType === 'STUDENT') {
-      extras.updateStudentPhone(roll, phone);
+    if (userType === 'STUDENT') {
+      extras.saveUnverifiedStudentPhone(roll, phone);
     }
     extras.logNotification({
       recipient_type: userType,
       roll_number: roll,
       phone_number: phone,
       category: 'INFO',
-      title: '📱 Alerts Activated (Direct In-App)',
-      message: `Registered mobile number +91 ${phone.slice(0, 5)} ${phone.slice(5)} confirmed for In-App & WhatsApp transit alerts.`,
-      status: 'DELIVERED',
+      title: '📱 Mobile Number Saved (Unverified)',
+      message: `Mobile number +91 ${phone.slice(0, 5)} ${phone.slice(5)} was saved for Transport Office & WhatsApp alerts. SMS OTP verification is not configured on this server.`,
+      status: 'SAVED',
       channel: 'IN_APP_SMS'
     });
     return res.json({
       success: true,
-      mode: 'DIRECT_IN_APP',
-      verified: true,
+      mode: 'SAVED_UNVERIFIED',
+      verified: false,
       phoneNumber: phone,
-      message: `Registered number +91 ${phone.slice(0, 5)} ${phone.slice(5)} confirmed for In-App & WhatsApp alerts.`,
+      message: `Number +91 ${phone.slice(0, 5)} ${phone.slice(5)} saved as unverified (no SMS OTP gateway configured).`,
     });
   }
 

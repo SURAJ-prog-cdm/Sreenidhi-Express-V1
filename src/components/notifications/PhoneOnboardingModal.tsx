@@ -20,7 +20,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
   onSuccess
 }) => {
   const [phoneNumber, setPhoneNumber] = useState(initialPhone.replace(/\D/g, '').slice(-10));
-  const [step, setStep] = useState<'PHONE_INPUT' | 'OTP_INPUT' | 'VERIFIED'>('PHONE_INPUT');
+  const [step, setStep] = useState<'PHONE_INPUT' | 'OTP_INPUT' | 'VERIFIED' | 'SAVED_UNVERIFIED'>('PHONE_INPUT');
   const [otp, setOtp] = useState('');
   const [simulatedOtp, setSimulatedOtp] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -54,6 +54,10 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
       const data = await excelService.requestOtp(clean);
       if (!data || !data.success) {
         throw new Error(data?.error || 'Failed to send verification code');
+      }
+      if (data.mode === 'SAVED_UNVERIFIED') {
+        setStep('SAVED_UNVERIFIED');
+        return;
       }
       if (data.verified === true) {
         setStep('VERIFIED');
@@ -272,6 +276,26 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
               +91 {phoneNumber} is now registered for live bus departure, 5m pickup alerts, and campus arrival updates.
             </p>
+          </div>
+        )}
+
+        {/* Step 3b: Saved Without SMS Verification */}
+        {step === 'SAVED_UNVERIFIED' && (
+          <div className="py-5 text-center space-y-3">
+            <div className="w-14 h-14 mx-auto rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 dark:bg-amber-950/60 dark:border-amber-700 dark:text-amber-300">
+              <Smartphone className="w-7 h-7" />
+            </div>
+            <h4 className="text-base font-extrabold text-slate-900 dark:text-white">Number Saved (Unverified)</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
+              +91 {phoneNumber} was saved to your profile for Transport Office &amp; WhatsApp records. SMS OTP verification is disabled because no paid SMS gateway is configured.
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="tactile-btn mt-2 rounded-xl bg-slate-100 px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:bg-[#2E3646] dark:text-slate-200 cursor-pointer"
+            >
+              Done
+            </button>
           </div>
         )}
       </div>

@@ -2013,7 +2013,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           accuracyM,
           heading,
           stopIndex: activeBus.currentStopIndex,
-          source: 'DRIVER_PRIMARY',
+          source: 'PHONE_GPS',
           timestamp: Date.now(),
         });
       },
@@ -2164,14 +2164,29 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             ),
           );
         } else if (statusEvt.type === 'BUS_TRIP') {
+          const evtRoute = statusEvt.data?.routeId || route;
           const running = Boolean(statusEvt.data?.running);
           setBuses((prev) =>
             prev.map((b) =>
-              b.routeId === (statusEvt.data?.routeId || route)
-                ? { ...b, status: running ? 'ON_ROUTE' : 'BOARDING_AT_BAY' }
+              b.routeId === evtRoute
+                ? {
+                    ...b,
+                    status: running ? 'ON_ROUTE' : 'BOARDING_AT_BAY',
+                    boardedCount: running ? b.boardedCount : 0,
+                  }
                 : b,
             ),
           );
+          if (!running) {
+            setStudents((prev) =>
+              prev.map((s) =>
+                s.routeId === evtRoute && (s.boardingStatus === 'ON_BOARD' || s.boardingStatus === 'NOT_COMING')
+                  ? { ...s, boardingStatus: 'WAITING', checkInMethod: 'NONE', notComingNote: undefined }
+                  : s,
+              ),
+            );
+            setArrivalStage('IDLE');
+          }
         } else if (statusEvt.type === 'STOP_BOARDED') {
           const count = Number(statusEvt.data?.headcount) || 0;
           setBuses((prev) =>
@@ -2379,25 +2394,23 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     };
   }, [currentUser?.role, isBusLocationStale, crowdBackupOptIn, activeStudent?.boardingStatus]);
 
-  const triggerNativeBleGateScan = useCallback(async () => {
-    void nativeDeviceService.triggerHaptic('medium');
-    const scan = await nativeDeviceService.scanGateBeaconToken();
-    if (!scan.detected || !scan.token) {
-      pushToast('info', 'Gate BLE Proximity Scan', scan.reason);
-      return;
-    }
-    const r = await excelService.checkIn({
-      routeId: activeBus.routeId,
-      method: 'BLE',
-      token: scan.token,
-      rssi: scan.rssi,
-    });
-    if (r.success) {
-      performBoarding(activeStudentId, 'BLE_PROXIMITY');
-    } else {
-      pushToast('warning', 'Check-in failed', r.message);
-    }
-  }, [activeBus.routeId, performBoarding, activeStudentId, pushToast]);
+  const resetTripBoarding = useCallback((routeId?: string) => {
+    const targetRoute = routeId || activeRouteId;
+    setBuses((prev) =>
+      prev.map((b) =>
+        b.routeId === targetRoute ? { ...b, boardedCount: 0, status: 'BOARDING_AT_BAY' } : b,
+      ),
+    );
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.routeId === targetRoute && (s.boardingStatus === 'ON_BOARD' || s.boardingStatus === 'NOT_COMING')
+          ? { ...s, boardingStatus: 'WAITING', checkInMethod: 'NONE', notComingNote: undefined }
+          : s,
+      ),
+    );
+    setArrivalStage('IDLE');
+    setTwoMinCountdownSec(0);
+  }, [activeRouteId]);
 
   const value: CommuteSimulationContextValue = useMemo(
     () => ({
@@ -2481,7 +2494,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       triggerPwaInstall,
       updateStudentEmail,
       lastAdminEvent,
-      triggerNativeBleGateScan,
+      resetTripBoarding,
       excelStatus,
       downloadMasterExcel,
       trafficAlerts,
@@ -2581,7 +2594,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       triggerPwaInstall,
       updateStudentEmail,
       lastAdminEvent,
-      triggerNativeBleGateScan,
+      resetTripBoarding,
       excelStatus,
       downloadMasterExcel,
       trafficAlerts,

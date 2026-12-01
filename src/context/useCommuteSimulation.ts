@@ -111,7 +111,7 @@ export interface CommuteSimulationContextValue {
   triggerPwaInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
   updateStudentEmail: (email: string) => Promise<{ success: boolean; message?: string }>;
   lastAdminEvent: { type: string; data: any; ts: number } | null;
-  triggerNativeBleGateScan: () => Promise<void>;
+  resetTripBoarding: (routeId?: string) => void;
 
   // Excel Backend & Sheet Synchronization
   excelStatus: {

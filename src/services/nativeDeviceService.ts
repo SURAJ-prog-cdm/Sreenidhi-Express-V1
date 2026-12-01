@@ -280,85 +280,49 @@ class NativeDeviceService {
   }
 
   /**
-   * Hardware BLE gate scanning helper (zero-hardware prototype mode).
+   * Obtain a single high-accuracy GPS fix for 150 m proximity self check-in.
    */
-  public async scanGateBeaconToken(_opts: { timeoutMs?: number; minRssi?: number } = {}): Promise<{ detected: boolean; token?: string; rssi?: number; reason: string }> {
-    return { detected: false, reason: 'BLE gate beacon scanner is disabled in ₹0 zero-hardware deployment mode.' };
-  }
-
-  /**
-   * Optional non-blocking Capacitor BLE proximity check-in helper.
-   * Only activates on native Capacitor shells where BluetoothLe plugin is installed;
-   * web browsers and hardware-free deployments rely on 1-tap "I'm On Board" check-in.
-   */
-  public async tryProximityBleCheckIn(
-    routeId: string,
-    onDetected: (method: 'BLE_PROXIMITY' | 'STUDENT_SELF_TAP') => void,
-  ): Promise<() => void> {
-    if (!this.isNative() || typeof window === 'undefined') {
-      return () => undefined;
-    }
-
-    const ble = (window as unknown as {
-      Capacitor?: {
-        Plugins?: {
-          BluetoothLe?: {
-            initialize?: (opts?: { androidNeverForLocation?: boolean }) => Promise<void>;
-            requestLEScan?: (
-              opts: { allowDuplicates?: boolean },
-              cb: (result: { device?: { name?: string }; localName?: string; rssi?: number }) => void,
-            ) => Promise<void>;
-            stopLEScan?: () => Promise<void>;
-          };
-        };
-      };
-    })?.Capacitor?.Plugins?.BluetoothLe;
-
-    if (!ble || typeof ble.requestLEScan !== 'function') {
-      return () => undefined;
-    }
-
-    let stopped = false;
-    let triggered = false;
-    const digits = String(routeId || '').replace(/\D+/g, '');
-    const matchPrefixes = ['SREENIDHI-BUS', digits ? `BUS-${digits}` : '', digits ? `ROUTE-${digits}` : ''].filter(Boolean);
-
-    const cleanup = () => {
-      if (stopped) return;
-      stopped = true;
-      try {
-        void ble.stopLEScan?.();
-      } catch {
-        // Ignore scan cleanup errors
+  public async getCurrentFix(): Promise<{ lat: number; lng: number; accuracyM: number }> {
+    if (this.isNative()) {
+      const perm = await Geolocation.requestPermissions();
+      if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
+        throw new Error('Location permission denied. Enable GPS or ask your driver to mark you on board.');
       }
-    };
-
-    try {
-      await ble.initialize?.({ androidNeverForLocation: true });
-      await ble.requestLEScan({ allowDuplicates: true }, (result) => {
-        if (stopped || triggered) return;
-        const name = String(result?.localName || result?.device?.name || '').toUpperCase();
-        const rssi = typeof result?.rssi === 'number' ? result.rssi : -999;
-        if (rssi >= -72 && matchPrefixes.some((p) => name.includes(p))) {
-          triggered = true;
-          cleanup();
-          onDetected('BLE_PROXIMITY');
-        }
+      const pos = await Geolocation.getCurrentPosition({
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 3000,
       });
-      const timer = setTimeout(cleanup, 15000);
-      return () => {
-        clearTimeout(timer);
-        cleanup();
+      return {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        accuracyM: typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy)
+          ? Math.round(pos.coords.accuracy)
+          : 25,
       };
-    } catch {
-      cleanup();
-      return () => undefined;
     }
-  }
 
-  /** @deprecated Kept so existing call sites compile. */
-  public async scanGateBleBeacon(_expectedBeaconName: string): Promise<{ detected: boolean; rssi?: number; reason: string; token?: string }> {
-    return this.scanGateBeaconToken();
+    if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+      return new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            resolve({
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracyM: typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy)
+                ? Math.round(pos.coords.accuracy)
+                : 25,
+            });
+          },
+          (err) => {
+            reject(new Error(err.message || 'Unable to get high-accuracy GPS fix.'));
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 3000 },
+        );
+      });
+    }
+
+    throw new Error('Geolocation is unavailable on this device. Ask your driver to mark you on board.');
   }
 }
 

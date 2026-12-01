@@ -225,16 +225,39 @@ export const StudentPortal: React.FC = () => {
     excelService.getBusState(activeBus?.routeId || 'route-51')
       .then((data) => {
         if (mounted && data.success) {
-          setIsTripActive(data.running ?? true);
+          setIsTripActive(Boolean(data.running));
           setBusDelayMinutes(data.delayMinutes || 0);
+          if (!data.running) setLocalSelfBoarded(false);
         }
       })
       .catch((err) => console.error('Failed to load bus state', err));
 
+    // 15-second fallback poll in case SSE misses trip end/start
+    const statePollId = window.setInterval(() => {
+      excelService.getBusState(activeBus?.routeId || 'route-51')
+        .then((data) => {
+          if (!mounted || !data.success) return;
+          setIsTripActive(Boolean(data.running));
+          setBusDelayMinutes(data.delayMinutes || 0);
+          if (!data.running) setLocalSelfBoarded(false);
+        })
+        .catch(() => {});
+    }, 15_000);
+
     return () => {
       mounted = false;
+      window.clearInterval(statePollId);
     };
   }, [activeStudent?.rollNumber, activeBus?.routeId]);
+
+  useEffect(() => {
+    if (activeBus?.status && activeBus.status !== 'ON_ROUTE') {
+      setIsTripActive(false);
+      setLocalSelfBoarded(false);
+    } else if (activeBus?.status === 'ON_ROUTE') {
+      setIsTripActive(true);
+    }
+  }, [activeBus?.status]);
 
   // Fetch learned Hyderabad traffic segment medians (₹0 ML / Median model)
   useEffect(() => {
@@ -410,46 +433,29 @@ export const StudentPortal: React.FC = () => {
     arrivalStage === 'CLEARED_ON_BOARD' ||
     arrivalStage === 'CLEARED_BOARDED';
 
-  const handleSelfCheckIn = async (method: 'STUDENT_SELF_TAP' | 'BLE_PROXIMITY' = 'STUDENT_SELF_TAP') => {
+  const handleSelfCheckIn = async () => {
     if (isSelfCheckingIn || isOnBoardCleared) return;
     setIsSelfCheckingIn(true);
     try {
-      const res = await excelService.selfCheckInBoarding(method);
+      const fix = await nativeDeviceService.getCurrentFix();
+      const res = await excelService.selfCheckInBoarding(fix);
       if (res.success) {
         setLocalSelfBoarded(true);
         void nativeDeviceService.triggerHaptic('medium');
         pushToast(
           'success',
           res.alreadyBoarded ? 'Already Checked In' : 'On Board ✓',
-          method === 'BLE_PROXIMITY'
-            ? 'Proximity beacon detected — you are checked in on board.'
-            : 'Driver headcount and transit milestones updated.'
+          'Driver headcount and transit milestones updated.'
         );
       } else {
-        pushToast('warning', 'Check-In Unavailable', res.message || 'Wait until the driver starts the trip.');
+        pushToast('warning', 'Check-In Unavailable', res.message || 'Ask your driver to mark you on board.');
       }
+    } catch (err: any) {
+      pushToast('warning', 'GPS Required for Check-In', err?.message || 'Enable phone GPS or ask your driver to mark you on board.');
     } finally {
       setIsSelfCheckingIn(false);
     }
   };
-
-  useEffect(() => {
-    if (isOnBoardCleared || !isTripActive || !activeBus?.routeId) return;
-    let cleanup: (() => void) | undefined;
-    let cancelled = false;
-    void nativeDeviceService
-      .tryProximityBleCheckIn(activeBus.routeId, (method) => {
-        if (!cancelled) void handleSelfCheckIn(method);
-      })
-      .then((fn) => {
-        if (cancelled) fn();
-        else cleanup = fn;
-      });
-    return () => {
-      cancelled = true;
-      cleanup?.();
-    };
-  }, [isOnBoardCleared, isTripActive, activeBus?.routeId]);
 
   useEffect(() => {
     let active = true;
@@ -728,7 +734,7 @@ export const StudentPortal: React.FC = () => {
               ) : (
                 <button
                   type="button"
-                  onClick={() => void handleSelfCheckIn('STUDENT_SELF_TAP')}
+                  onClick={() => void handleSelfCheckIn()}
                   disabled={isSelfCheckingIn || !isTripActive}
                   className="animate-electric-sheen tactile-btn relative flex-1 overflow-hidden rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#4F46E5] shadow-md transition hover:bg-indigo-50 disabled:opacity-60 cursor-pointer"
                 >

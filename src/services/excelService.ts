@@ -466,15 +466,20 @@ class ExcelService {
     }
   }
 
-  /* ---------------- v20 Hybrid Self-Check-In, Dwell Audit & Self-Signup ---------------- */
+  /* ---------------- v20.5 GPS-Proximity Self-Check-In, Dwell Audit & Self-Signup ---------------- */
   public async selfCheckInBoarding(
-    method: 'STUDENT_SELF_TAP' | 'BLE_PROXIMITY' = 'STUDENT_SELF_TAP',
+    fix: { lat: number; lng: number; accuracyM: number },
   ): Promise<{ success: boolean; alreadyBoarded?: boolean; boardedCount?: number; message?: string }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/boarding/self-checkin`, {
         method: 'POST',
         headers: this.authHeaders(),
-        body: JSON.stringify({ method }),
+        body: JSON.stringify({
+          method: 'STUDENT_SELF_TAP',
+          lat: fix.lat,
+          lng: fix.lng,
+          accuracyM: fix.accuracyM,
+        }),
         signal: AbortSignal.timeout(8000),
       });
       const data = await res.json();

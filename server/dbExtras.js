@@ -87,6 +87,10 @@ export function createExtras(db) {
         delay_minutes INTEGER NOT NULL DEFAULT 0,
         headcount INTEGER NOT NULL DEFAULT 0,
         updated_at TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS trip_boundaries (
+        route_id TEXT PRIMARY KEY,
+        last_boarding_id INTEGER NOT NULL DEFAULT 0,
+        closed_at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS incidents (
         id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL,
         who TEXT NOT NULL, route_id TEXT, msg TEXT NOT NULL, open INTEGER NOT NULL DEFAULT 1);
@@ -631,16 +635,40 @@ export function createExtras(db) {
 
   const stopKey = (value) => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
-  /* Boarding idempotency checker */
+  /* Boarding idempotency checker (scoped after latest closed trip boundary for return-trip reset) */
+  const tripBoundary = (routeNum) => {
+    try {
+      const row = db.prepare('SELECT last_boarding_id FROM trip_boundaries WHERE route_id = ?').get(`route-${routeNum}`);
+      return Number(row?.last_boarding_id || 0);
+    } catch {
+      return 0;
+    }
+  };
+
+  const closeTripBoarding = (routeId) => {
+    const num = extractRouteNum(routeId) || 14;
+    const norm = `route-${num}`;
+    const maxId = Number(db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM boarding_attendance').get()?.m || 0);
+    db.prepare(`
+      INSERT INTO trip_boundaries (route_id, last_boarding_id, closed_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(route_id) DO UPDATE SET
+        last_boarding_id = excluded.last_boarding_id,
+        closed_at = excluded.closed_at
+    `).run(norm, maxId, new Date().toISOString());
+    return maxId;
+  };
+
   const isBoardedToday = (roll, routeId) => {
     try {
       const num = extractRouteNum(routeId) || 14;
+      const boundary = tripBoundary(num);
       const r = db.prepare(`
         SELECT 1 FROM boarding_attendance 
-        WHERE roll_number = ? AND (route_id = ? OR route_id = ? OR route_id LIKE ?)
+        WHERE roll_number = ? AND id > ? AND (route_id = ? OR route_id = ? OR route_id LIKE ?)
           AND event_type LIKE 'BOARDED%' AND date(timestamp) = date('now')
         LIMIT 1
-      `).get(roll, `route-${num}`, `Route ${num}`, `%Route ${num}%`);
+      `).get(roll, boundary, `route-${num}`, `Route ${num}`, `%Route ${num}%`);
       return Boolean(r);
     } catch {
       return false;
@@ -649,10 +677,11 @@ export function createExtras(db) {
 
   const isOptedOutToday = (roll, routeId) => {
     const num = extractRouteNum(routeId) || 14;
+    const boundary = tripBoundary(num);
     return !!db.prepare(`SELECT 1 FROM boarding_attendance
-      WHERE roll_number = ? AND (route_id = ? OR route_id = ? OR route_id LIKE ?)
+      WHERE roll_number = ? AND id > ? AND (route_id = ? OR route_id = ? OR route_id LIKE ?)
         AND event_type = 'NOT_COMING_OPT_OUT' AND date(timestamp) = date('now') LIMIT 1`)
-      .get(roll, `route-${num}`, `Route ${num}`, `%Route ${num}%`);
+      .get(roll, boundary, `route-${num}`, `Route ${num}`, `%Route ${num}%`);
   };
 
   const getPendingStopStudentCount = (routeId, stopName) => {
@@ -989,7 +1018,12 @@ export function createExtras(db) {
 
   const updateStudentPhone = (roll, phone) => {
     return db.prepare('UPDATE students SET student_phone = ?, student_phone_verified = 1 WHERE roll_number = ?')
-      .run(phone, roll).changes > 0;
+      .run(phone, normalizeRoll(roll)).changes > 0;
+  };
+
+  const saveUnverifiedStudentPhone = (roll, phone) => {
+    return db.prepare('UPDATE students SET student_phone = ?, student_phone_verified = 0 WHERE roll_number = ?')
+      .run(phone, normalizeRoll(roll)).changes > 0;
   };
 
   const updateParentPhone = (roll, phone) => {
@@ -1735,9 +1769,9 @@ export function createExtras(db) {
     createIncident, listIncidents, resolveIncident, createAnnouncement, listAnnouncements, deleteAnnouncement,
     reportLostItem, listLostItems, resolveLostItem, saveFeedback, listFeedback,
     saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, listActivePasswordResetRequests,
-    updateStudentPhone, updateParentPhone, updateStudentPhoneVerified, updateParentPhoneVerified, logNotification, listNotifications,
+    updateStudentPhone, saveUnverifiedStudentPhone, updateParentPhone, updateStudentPhoneVerified, updateParentPhoneVerified, logNotification, listNotifications,
     getNotificationPreferences, saveNotificationPreferences, resetBillingCycle,
-    setStopTimer, getStopTimer, clearStopTimer, clearStopTimerIfNoPending, getPendingStopStudentCount, isBoardedToday, isOptedOutToday,
+    setStopTimer, getStopTimer, clearStopTimer, clearStopTimerIfNoPending, getPendingStopStudentCount, closeTripBoarding, isBoardedToday, isOptedOutToday,
     computeRouteOptimization, setRoutePlanLock, setClusterOverride, getRoutePlan,
     savePushSubscription, deletePushSubscription, listPushSubscriptions,
     recordStopSegmentDuration, getHistoricalSegmentMedians, bulkImportRiders,

@@ -286,6 +286,8 @@ export const DriverConsole: React.FC = () => {
       }
     } else {
       setStartedTimeIst(null);
+      prevBusBoardedRef.current = 0;
+      setManualPassengerCount(0);
       await setLivePhoneGps(false);
       setWakeLockActive(false);
     }
@@ -318,8 +320,8 @@ export const DriverConsole: React.FC = () => {
 
   const totalBooked = busStudents.length;
   const boardedCount = Math.max(manualPassengerCount, busStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length);
-  const waitingCount = Math.max(0, totalBooked - boardedCount);
   const notComingCount = busStudents.filter((s) => s.boardingStatus === 'NOT_COMING').length;
+  const waitingCount = Math.max(0, totalBooked - boardedCount - notComingCount);
 
   const currentStop = activeBus.stops[activeBus.currentStopIndex] || activeBus.stops[0];
 
