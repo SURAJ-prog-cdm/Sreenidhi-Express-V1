@@ -198,7 +198,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       const stored = localStorage.getItem('transitpulse_auth_user_v1');
       if (stored) {
         const u = JSON.parse(stored);
-        if (u?.wardRouteId || u?.routeId) return u.wardRouteId || u.routeId;
+        if (u?.wardRouteId || u?.routeId) return normalRouteId(u.wardRouteId || u.routeId) || 'route-51';
       }
     } catch {
       // ignore

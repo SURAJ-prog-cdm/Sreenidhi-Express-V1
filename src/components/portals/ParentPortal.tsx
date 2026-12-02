@@ -189,7 +189,7 @@ export const ParentPortal: React.FC = () => {
         if (mounted && data && data.parentPhone) {
           setParentPhone(data.parentPhone);
           setIsPhoneVerified(Boolean(data.parentPhoneVerified));
-        } else if (mounted) {
+        } else if (mounted && data && !data.parentPhone) {
           const prompted = sessionStorage.getItem('parent_phone_prompted');
           if (!prompted) {
             setIsPhoneModalOpen(true);

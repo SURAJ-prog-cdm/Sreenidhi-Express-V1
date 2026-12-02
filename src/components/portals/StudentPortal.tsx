@@ -216,7 +216,7 @@ export const StudentPortal: React.FC = () => {
         if (mounted && data && data.studentPhone) {
           setStudentPhone(data.studentPhone);
           setIsPhoneVerified(Boolean(data.studentPhoneVerified));
-        } else if (mounted) {
+        } else if (mounted && data && !data.studentPhone) {
           const prompted = sessionStorage.getItem('student_phone_prompted');
           if (!prompted) {
             setIsPhoneModalOpen(true);

@@ -137,6 +137,7 @@ const TURSO_HIGH_FREQ_PATHS = new Set([
   '/api/bus/telemetry',
   '/api/bus/crowd-telemetry',
   '/api/bus/stream-ticket',
+  '/api/auth/refresh',
 ]);
 app.use((req, res, next) => {
   if (TURSO_MUTATING_METHODS.has(req.method) && !TURSO_HIGH_FREQ_PATHS.has(req.path)) {
@@ -583,7 +584,7 @@ app.post('/api/parents/login', ipLoginLimiter, loginLimiter, (req, res) => {
   });
 });
 
-app.post('/api/auth/refresh', requireAuth, (req, res) => {
+app.post('/api/auth/refresh', requireAuth, apiLimiter, (req, res) => {
   const u = req.user;
   const ttlSec = u.role === 'ADMIN'
     ? (Number(process.env.ADMIN_JWT_TTL_SECONDS) || 7 * 24 * 3600)
