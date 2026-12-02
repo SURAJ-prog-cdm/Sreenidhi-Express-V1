@@ -2268,5 +2268,110 @@ test('v20.5.3 Issue 3: GET /api/lost enforces reporter_sub ownership even on dis
   }
 });
 
+test('v20.5.3 Persistent Sessions: 30d/7d TTLs, POST /api/auth/refresh extends session and honors revocation', async () => {
+  // Default TTL is 30 days, while explicit short stream TTL remains 120s
+  const defaultTok = signToken({ sub: '26TTLDEFAULT', role: 'STUDENT' });
+  const defaultPayload = verifyToken(defaultTok);
+  assert.ok(defaultPayload);
+  assert.equal(defaultPayload.exp - defaultPayload.iat, 30 * 24 * 3600);
+
+  const shortStreamTok = signToken({ sub: '26TTLSTREAM', role: 'STUDENT' }, { ttlSec: 120, scope: 'stream' });
+  const shortPayload = verifyToken(shortStreamTok, { scope: 'stream' });
+  assert.ok(shortPayload);
+  assert.equal(shortPayload.exp - shortPayload.iat, 120);
+
+  const roll = '26REFRESH01';
+  const extras = createExtras(db);
+  db.prepare(`
+    INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, password_hash, verification_status, session_version)
+    VALUES (?, 'Refresh Tester', 'CSE', 'route-51', 'Erragadda', 'Parent R', '+91 98765 00111', 'ACTIVE', '2026-12-02', '2026-12-02', ?, 'VERIFIED', 0)
+  `).run(roll, await hashPassword('InitialPass123!'));
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    // Student token refresh preserves claims, clears mustChangePassword, uses 30d TTL
+    const stuToken = signToken({
+      sub: roll,
+      name: 'Refresh Tester',
+      role: 'STUDENT',
+      routeId: 'route-51',
+      pickupStop: 'Erragadda',
+      mustChangePassword: false,
+      sessionVersion: 0,
+    });
+    const refreshRes = await fetch(`${base}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}` },
+    });
+    assert.equal(refreshRes.status, 200);
+    const refreshBody = await refreshRes.json();
+    assert.equal(refreshBody.success, true);
+    assert.equal(refreshBody.role, 'STUDENT');
+    const refreshedPayload = verifyToken(refreshBody.token);
+    assert.ok(refreshedPayload);
+    assert.equal(refreshedPayload.sub, roll);
+    assert.equal(refreshedPayload.name, 'Refresh Tester');
+    assert.equal(refreshedPayload.routeId, 'route-51');
+    assert.equal(refreshedPayload.pickupStop, 'Erragadda');
+    assert.equal(refreshedPayload.mustChangePassword, false);
+    assert.equal(refreshedPayload.sessionVersion, 0);
+    assert.equal(refreshedPayload.exp - refreshedPayload.iat, 30 * 24 * 3600);
+
+    // mustChangePassword: true cannot bypass via /api/auth/refresh
+    const forcedChangeTok = signToken({ sub: roll, role: 'STUDENT', mustChangePassword: true, sessionVersion: 0 });
+    const forcedRes = await fetch(`${base}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${forcedChangeTok}` },
+    });
+    assert.equal(forcedRes.status, 403);
+
+    // Admin refresh uses 7-day TTL; Driver & Parent login use 30-day TTL
+    const adminTok = signToken({ sub: 'ADMIN-REF', name: 'Admin', role: 'ADMIN' }, { ttlSec: 7 * 24 * 3600 });
+    const adminRefresh = await fetch(`${base}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminTok}` },
+    });
+    assert.equal(adminRefresh.status, 200);
+    const adminRefreshedPayload = verifyToken((await adminRefresh.json()).token);
+    assert.equal(adminRefreshedPayload.exp - adminRefreshedPayload.iat, 7 * 24 * 3600);
+
+    const parentCode = extras.createParentCode(roll);
+    const parentLoginRes = await fetch(`${base}/api/parents/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: parentCode }),
+    });
+    assert.equal(parentLoginRes.status, 200);
+    const parentToken = (await parentLoginRes.json()).token;
+    const parentPayload = verifyToken(parentToken);
+    assert.equal(parentPayload.exp - parentPayload.iat, 30 * 24 * 3600);
+
+    // Password reset / session revocation invalidates both initial and refreshed tokens (401)
+    extras.revokeStudentSessions(roll);
+    const afterRevokeOld = await fetch(`${base}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}` },
+    });
+    assert.equal(afterRevokeOld.status, 401);
+    const afterRevokeNew = await fetch(`${base}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${refreshBody.token}` },
+    });
+    assert.equal(afterRevokeNew.status, 401);
+
+    // Verify client helpers exist in excelService.ts and mount check in CommuteSimulationContext.tsx
+    const excelSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/services/excelService.ts'), 'utf8');
+    assert.match(excelSrc, /localStorage\.removeItem\('transitpulse_auth_user_v1'\)/);
+    assert.match(excelSrc, /public async refreshAuthSession\(\)/);
+    const ctxSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/context/CommuteSimulationContext.tsx'), 'utf8');
+    assert.match(ctxSrc, /excelService\.refreshAuthSession\(\)/);
+  } finally {
+    server.close();
+    db.prepare(`DELETE FROM telegram_link_codes WHERE roll_number = ?`).run(roll);
+    db.prepare(`DELETE FROM students WHERE roll_number = ?`).run(roll);
+  }
+});
+
 
 

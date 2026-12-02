@@ -21,7 +21,7 @@ export const GATE_SECRET = secretFromEnv('GATE_SECRET');
 const b64u = (b) => Buffer.from(b).toString('base64url');
 const sign = (data, secret) => crypto.createHmac('sha256', secret).update(data).digest('base64url');
 
-export function signToken(payload, { ttlSec = 8 * 3600, scope = 'access', secret = JWT_SECRET } = {}) {
+export function signToken(payload, { ttlSec = Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600, scope = 'access', secret = JWT_SECRET } = {}) {
   const now = Math.floor(Date.now() / 1000);
   const header = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const body = b64u(JSON.stringify({ ...payload, iss: 'transitpulse', scope, iat: now, exp: now + ttlSec }));

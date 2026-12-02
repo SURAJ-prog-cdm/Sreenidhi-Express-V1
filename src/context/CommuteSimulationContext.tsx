@@ -386,6 +386,27 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     setActiveView('STUDENT_LOGIN');
   }, [handleSetCurrentUser, pushToast]);
 
+  const mountedAuthUserRef = useRef(currentUser);
+  const logoutUserRef = useRef(logoutUser);
+  logoutUserRef.current = logoutUser;
+
+  useEffect(() => {
+    if (!mountedAuthUserRef.current) return;
+    if (!excelService.getAuthToken()) {
+      logoutUserRef.current();
+      return;
+    }
+    let cancelled = false;
+    void excelService.refreshAuthSession().then((result) => {
+      if (!cancelled && result.expired) {
+        logoutUserRef.current();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const syncAuthenticatedStudent = useCallback((profile: Record<string, unknown>) => {
     const record = studentFromProfile(profile, buses, currentUser);
     if (!record.rollNumber || !record.routeId || !record.pickupStopId) return;

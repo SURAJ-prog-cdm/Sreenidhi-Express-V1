@@ -513,7 +513,7 @@ app.post('/api/admin/login', ipLoginLimiter, loginLimiter, async (req, res) => {
         ? { adminSource: 'DATABASE', sessionVersion: candidate.sessionVersion || 0 }
         : {}),
     },
-    { ttlSec: 2 * 3600 }
+    { ttlSec: Number(process.env.ADMIN_JWT_TTL_SECONDS) || 7 * 24 * 3600 }
   );
   res.json({ success: true, admin, token });
 });
@@ -544,7 +544,14 @@ app.post('/api/driver/login', ipLoginLimiter, loginLimiter, async (req, res) => 
   loginLimiter.reset(loginKey(req));
   const driver = { id: `driver-${route}`, role: 'DRIVER', routeId: route, name: `Driver (${route})` };
   appendSheetRow('Driver_Trip_Logs', { Timestamp: now(), 'Route ID': route, 'Driver Name': driver.name, Direction: 'SESSION_START' });
-  res.json({ success: true, driver, token: signToken({ sub: driver.id, name: driver.name, role: 'DRIVER', routeId: route }, { ttlSec: 12 * 3600 }) });
+  res.json({
+    success: true,
+    driver,
+    token: signToken(
+      { sub: driver.id, name: driver.name, role: 'DRIVER', routeId: route },
+      { ttlSec: Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600 }
+    ),
+  });
 });
 
 // Parent portal: the student generates a 30-day code in their app and shares it. The token is scoped to that one ward.
@@ -566,7 +573,36 @@ app.post('/api/parents/login', ipLoginLimiter, loginLimiter, (req, res) => {
     wardPickupStop: ward.pickup_stop,
     name: `${ward.name}'s Parent` 
   };
-  res.json({ success: true, parent, token: signToken({ sub: parent.id, name: parent.name, role: 'PARENT', wardRoll: roll, routeId: ward.route_id }, { ttlSec: 7 * 24 * 3600 }) });
+  res.json({
+    success: true,
+    parent,
+    token: signToken(
+      { sub: parent.id, name: parent.name, role: 'PARENT', wardRoll: roll, routeId: ward.route_id },
+      { ttlSec: Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600 }
+    ),
+  });
+});
+
+app.post('/api/auth/refresh', requireAuth, (req, res) => {
+  const u = req.user;
+  const ttlSec = u.role === 'ADMIN'
+    ? (Number(process.env.ADMIN_JWT_TTL_SECONDS) || 7 * 24 * 3600)
+    : (Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600);
+  const refreshedToken = signToken(
+    {
+      sub: u.sub,
+      name: u.name,
+      role: u.role,
+      ...(u.routeId !== undefined ? { routeId: u.routeId } : {}),
+      ...(u.wardRoll !== undefined ? { wardRoll: u.wardRoll } : {}),
+      ...(u.pickupStop !== undefined ? { pickupStop: u.pickupStop } : {}),
+      mustChangePassword: false,
+      ...(u.sessionVersion !== undefined ? { sessionVersion: u.sessionVersion } : {}),
+      ...(u.adminSource ? { adminSource: u.adminSource } : {}),
+    },
+    { ttlSec }
+  );
+  res.json({ success: true, token: refreshedToken, role: u.role });
 });
 
 app.post('/api/students/me/password', requireRole('STUDENT'), loginLimiter, async (req, res) => {

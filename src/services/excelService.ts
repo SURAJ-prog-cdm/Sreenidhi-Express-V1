@@ -1497,8 +1497,37 @@ class ExcelService {
     try {
       localStorage.removeItem(AUTH_SESSION_KEY);
       localStorage.removeItem(AUTH_TOKEN_KEY);
+      localStorage.removeItem('transitpulse_auth_user_v1');
       localStorage.removeItem('sreenidhi_offline_pass_v1');
     } catch { }
+  }
+
+  public async refreshAuthSession(): Promise<{ ok: boolean; expired?: boolean }> {
+    if (!this.getAuthToken()) {
+      return { ok: false, expired: true };
+    }
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/auth/refresh`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data?.token) {
+          this.setAuthToken(data.token);
+          return { ok: true };
+        }
+        return { ok: false, expired: false };
+      }
+      if (res.status === 401) {
+        this.clearAuthSession();
+        return { ok: false, expired: true };
+      }
+      return { ok: false, expired: false };
+    } catch {
+      return { ok: false, expired: false };
+    }
   }
 
   /**
