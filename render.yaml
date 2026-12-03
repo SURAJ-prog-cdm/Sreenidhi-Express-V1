@@ -17,7 +17,7 @@ services:
       - key: VITE_ENABLE_AREA_SKIPPING
         value: "false"
       - key: VITE_ENABLE_PARENT_PORTAL
-        value: "false"
+        value: "true"
       - key: JWT_SECRET
         generateValue: true
       - key: GATE_SECRET
