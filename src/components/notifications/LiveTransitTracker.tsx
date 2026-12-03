@@ -58,7 +58,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
     },
     {
       id: 4,
-      title: 'SNIST Campus Arrival',
+      title: 'University Campus Arrival',
       subtitle: 'Sreenidhi Main Gate',
       time: '08:35 AM',
       status: 'pending',

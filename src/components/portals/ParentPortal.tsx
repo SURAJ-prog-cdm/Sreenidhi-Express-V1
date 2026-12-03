@@ -518,7 +518,7 @@ export const ParentPortal: React.FC = () => {
                 Sreenidhi Transport Helpline
               </p>
               <p className="text-xs font-extrabold text-slate-900 dark:text-white">
-                Campus Transport Desk (SNIST)
+                Campus Transport Desk
               </p>
               <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
                 +91 77999 56801 / +91 77999 56802

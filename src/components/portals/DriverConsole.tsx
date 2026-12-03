@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import {
   AlertOctagon,
+  Battery,
   BatteryCharging,
   Bus,
   CheckCircle2,
@@ -29,6 +30,12 @@ import { nativeDeviceService } from '../../services/nativeDeviceService';
 import { haversineKm } from '../../services/mapsService';
 
 const ENABLE_AREA_SKIPPING = import.meta.env.VITE_ENABLE_AREA_SKIPPING === 'true';
+const ENABLE_HIGHWAY_CORRIDOR_MODE = import.meta.env.VITE_ENABLE_HIGHWAY_CORRIDOR_MODE === 'true';
+
+interface BatteryManagerLike extends EventTarget {
+  level: number;
+  charging: boolean;
+}
 
 function formatTimer(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -57,6 +64,7 @@ export const DriverConsole: React.FC = () => {
     setLivePhoneGps,
     toggleLivePhoneGps,
     toggleDriverFlyoverBypass,
+    updateDriverBattery,
     stepBusForward,
     triggerStopArrivalTimer,
     simulateGateProximityBoarding,
@@ -71,6 +79,18 @@ export const DriverConsole: React.FC = () => {
 
   // Stop-by-Stop Manifest State
   const [manifestExpanded, setManifestExpanded] = useState(true);
+  const [expandedStopIds, setExpandedStopIds] = useState<Record<string, boolean>>({});
+  const toggleStopExpand = (stopId: string) => {
+    setExpandedStopIds((prev) => {
+      const currentStopId = activeBus.stops[activeBus.currentStopIndex]?.id;
+      const currentlyExpanded = prev[stopId] ?? (currentStopId === stopId);
+      return { ...prev, [stopId]: !currentlyExpanded };
+    });
+  };
+
+  // Live Device Battery Status State (Battery Status API; null when blocked by browser privacy policy)
+  const [liveBatteryPct, setLiveBatteryPct] = useState<number | null>(null);
+  const [liveBatteryCharging, setLiveBatteryCharging] = useState<boolean>(false);
 
   // Trip State Machine & Sub-Navigation
   const [driverTab, setDriverTab] = useState<'TRIP' | 'STOPS' | 'ALERTS'>('TRIP');
@@ -78,6 +98,42 @@ export const DriverConsole: React.FC = () => {
   const [startedTimeIst, setStartedTimeIst] = useState<string | null>(null);
   const [activeDelayMin, setActiveDelayMin] = useState<number>(0);
   const [wakeLockActive, setWakeLockActive] = useState<boolean>(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let batteryRef: BatteryManagerLike | null = null;
+    const syncBattery = () => {
+      if (cancelled || !batteryRef) return;
+      const pct = Math.max(0, Math.min(100, Math.round(batteryRef.level * 100)));
+      const charging = Boolean(batteryRef.charging);
+      setLiveBatteryPct(pct);
+      setLiveBatteryCharging(charging);
+      updateDriverBattery?.(pct, charging);
+    };
+
+    const nav = navigator as Navigator & { getBattery?: () => Promise<BatteryManagerLike> };
+    if (typeof nav.getBattery === 'function') {
+      nav.getBattery()
+        .then((battery) => {
+          if (cancelled) return;
+          batteryRef = battery;
+          syncBattery();
+          battery.addEventListener('levelchange', syncBattery);
+          battery.addEventListener('chargingchange', syncBattery);
+        })
+        .catch(() => {
+          // Battery Status API blocked or unsupported
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      if (batteryRef) {
+        batteryRef.removeEventListener('levelchange', syncBattery);
+        batteryRef.removeEventListener('chargingchange', syncBattery);
+      }
+    };
+  }, [updateDriverBattery]);
 
   useEffect(() => {
     return () => {
@@ -708,14 +764,27 @@ export const DriverConsole: React.FC = () => {
                       : 'bg-white/60'
                   }`}
                 />
-                <BatteryCharging className="h-3.5 w-3.5 text-cyan-200" />
+                {liveBatteryPct !== null && (
+                  liveBatteryCharging ? (
+                    <BatteryCharging className="h-3.5 w-3.5 text-emerald-300" />
+                  ) : (
+                    <Battery className="h-3.5 w-3.5 text-cyan-200" />
+                  )
+                )}
                 <span>
-                  {livePhoneGpsActive
-                    ? gpsConnectionStatus === 'CONNECTED'
-                      ? `Phone GPS Connected${gpsAccuracyMeters != null ? ` (±${gpsAccuracyMeters}m)` : ''}`
-                      : 'Reconnecting Phone GPS...'
-                    : 'GPS Standby'}{' '}
-                  • {activeBus.driverBatteryPct ?? 86}%
+                  {liveBatteryPct !== null
+                    ? `${
+                        livePhoneGpsActive
+                          ? gpsConnectionStatus === 'CONNECTED'
+                            ? `Phone GPS Connected${gpsAccuracyMeters != null ? ` (±${gpsAccuracyMeters}m)` : ''}`
+                            : 'Reconnecting Phone GPS...'
+                          : 'GPS Standby'
+                      } • ${liveBatteryPct}%${liveBatteryCharging ? ' ⚡' : ''}`
+                    : livePhoneGpsActive
+                      ? gpsConnectionStatus === 'CONNECTED'
+                        ? `Phone GPS Connected${gpsAccuracyMeters != null ? ` (±${gpsAccuracyMeters}m)` : ''}`
+                        : 'Reconnecting Phone GPS...'
+                      : 'GPS Standby'}
                 </span>
               </div>
             </div>
@@ -870,6 +939,7 @@ export const DriverConsole: React.FC = () => {
                   const isCurrent = idx === activeBus.currentStopIndex;
                   const stopStudents = busStudents.filter((s) => s.pickupStopId === stop.id);
                   const stopBoarded = stopStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length;
+                  const isStopExpanded = expandedStopIds[stop.id] ?? isCurrent;
 
                   return (
                     <div
@@ -882,7 +952,12 @@ export const DriverConsole: React.FC = () => {
                           : 'border-slate-200/80 bg-[#F7F9FF] dark:border-[#2E3646] dark:bg-[#141821]'
                       }`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleStopExpand(stop.id)}
+                        aria-expanded={isStopExpanded}
+                        className="flex w-full flex-wrap items-center justify-between gap-2 text-left cursor-pointer"
+                      >
                         <div className="flex items-center gap-3">
                           <span
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${
@@ -927,60 +1002,80 @@ export const DriverConsole: React.FC = () => {
                           <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
                             {stopBoarded}/{stopStudents.length} Boarded
                           </span>
+                          <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200/80 bg-white/80 text-slate-600 dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-slate-300">
+                            {isStopExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                          </span>
                         </div>
-                      </div>
+                      </button>
 
-                      {isCurrent && stopStudents.length > 0 && (
+                      {isStopExpanded && (
                         <div className="mt-3 border-t border-indigo-100 pt-2.5 dark:border-[#2E3646]">
                           <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1.5">
                             Stop Passenger Manifest:
                           </p>
-                          <div className="space-y-1.5">
-                            {stopStudents.map((st) => (
-                              <div
-                                key={st.id}
-                                className="flex items-center justify-between rounded-xl bg-white/95 px-2.5 py-1.5 text-xs shadow-2xs dark:bg-[#1E2430]"
-                              >
-                                <div className="flex items-center gap-2">
-                                  <span className="font-bold text-slate-900 dark:text-white">{st.name}</span>
-                                  <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                                    ({st.rollNumber || st.id})
-                                  </span>
-                                  {st.riderType === 'FACULTY' && (
-                                    <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-800 dark:bg-purple-950 dark:text-purple-300">
-                                      FACULTY
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${
-                                      st.boardingStatus === 'ON_BOARD'
-                                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                                        : st.boardingStatus === 'NOT_COMING'
-                                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
-                                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                                    }`}
+                          {stopStudents.length === 0 ? (
+                            <p className="text-[11px] italic text-slate-500 dark:text-slate-400">
+                              No students or faculty assigned to this stop
+                            </p>
+                          ) : (
+                            <div className="space-y-1.5">
+                              {stopStudents.map((st) => {
+                                const riderCode = st.rollNumber || st.id;
+                                const isFaculty =
+                                  st.riderType === 'FACULTY' ||
+                                  /^FAC-/i.test(riderCode) ||
+                                  /^(40|60)\d{6}$/.test(riderCode);
+                                return (
+                                  <div
+                                    key={st.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/95 px-2.5 py-1.5 text-xs shadow-2xs dark:bg-[#1E2430]"
                                   >
-                                    {st.boardingStatus === 'ON_BOARD'
-                                      ? '✓ Boarded'
-                                      : st.boardingStatus === 'NOT_COMING'
-                                      ? 'Absent'
-                                      : 'Waiting'}
-                                  </span>
-                                  {st.boardingStatus !== 'ON_BOARD' && st.boardingStatus !== 'NOT_COMING' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCheckInIndividualStudent(st.id, st.name)}
-                                      className="electric-cta rounded-lg px-2.5 py-0.5 text-[10px] font-bold text-white cursor-pointer"
-                                    >
-                                      Board
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="font-bold text-slate-900 dark:text-white">{st.name}</span>
+                                      <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                                        ({riderCode})
+                                      </span>
+                                      <span
+                                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                                          isFaculty
+                                            ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
+                                            : 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
+                                        }`}
+                                      >
+                                        {isFaculty ? 'Faculty' : 'Student'}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <span
+                                        className={`rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                                          st.boardingStatus === 'ON_BOARD'
+                                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                                            : st.boardingStatus === 'NOT_COMING'
+                                            ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                        }`}
+                                      >
+                                        {st.boardingStatus === 'ON_BOARD'
+                                          ? 'ON BOARD'
+                                          : st.boardingStatus === 'NOT_COMING'
+                                          ? 'NOT COMING'
+                                          : 'WAITING'}
+                                      </span>
+                                      {st.boardingStatus !== 'ON_BOARD' && st.boardingStatus !== 'NOT_COMING' && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleCheckInIndividualStudent(st.id, st.name)}
+                                          className="electric-cta rounded-lg px-2.5 py-0.5 text-[10px] font-bold text-white cursor-pointer"
+                                        >
+                                          Board
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1286,37 +1381,39 @@ export const DriverConsole: React.FC = () => {
           </div>
 
           {/* NH-163 Warangal Highway Corridor Mode */}
-          <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-                  <Zap className="h-4 w-4" />
-                </span>
-                <div>
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                    NH-163 Warangal Highway Corridor Mode
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {activeBus.flyoverBypassActive
-                      ? 'Bypassing congested ground traffic over the Uppal-Narapally elevated flyover (-14 min saved).'
-                      : 'Operating on ground-level service road for student neighborhood cluster pickup stops.'}
-                  </p>
+          {ENABLE_HIGHWAY_CORRIDOR_MODE && (
+            <div className="prismatic-card rounded-3xl p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                    <Zap className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+                      NH-163 Warangal Highway Corridor Mode
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {activeBus.flyoverBypassActive
+                        ? 'Bypassing congested ground traffic over the Uppal-Narapally elevated flyover (-14 min saved).'
+                        : 'Operating on ground-level service road for student neighborhood cluster pickup stops.'}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <button
-                type="button"
-                onClick={() => toggleDriverFlyoverBypass()}
-                className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
-                  activeBus.flyoverBypassActive
-                    ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300'
-                    : 'electric-cta text-white'
-                }`}
-              >
-                {activeBus.flyoverBypassActive ? 'Flyover Active (-14 min)' : 'Engage Uppal Flyover Bypass'}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => toggleDriverFlyoverBypass()}
+                  className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+                    activeBus.flyoverBypassActive
+                      ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'electric-cta text-white'
+                  }`}
+                >
+                  {activeBus.flyoverBypassActive ? 'Flyover Active (-14 min)' : 'Engage Uppal Flyover Bypass'}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>

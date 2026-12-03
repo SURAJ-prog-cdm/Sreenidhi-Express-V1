@@ -241,7 +241,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
               desc: userType === 'FACULTY' ? 'Confirmation when faculty safely steps onboard' : 'Confirmation when student safely steps onboard'
             },
             { key: 'traffic_delay', label: '⚠️ Highway Traffic Delays', desc: 'Real-time +10m/+20m delay announcements' },
-            { key: 'campus_arrived', label: '🏫 Campus Arrival', desc: 'Safe arrival confirmation at SNIST gate' },
+            { key: 'campus_arrived', label: '🏫 Campus Arrival', desc: 'Safe arrival confirmation at University Gate' },
             { key: 'emergency_broadcast', label: '📢 Control Room Broadcasts', desc: 'Urgent announcements and weather notices' },
           ].map((item) => {
             const active = preferences[item.key as keyof typeof preferences];
