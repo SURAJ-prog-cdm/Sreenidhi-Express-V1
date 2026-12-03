@@ -3,14 +3,14 @@
 > **Project Name:** Sreenidhi Express (Smart Campus Bus & Student Safety Platform)
 > **Target Institution:** Sreenidhi Institute of Science and Technology (SNIST), Yamnampet, Ghatkesar, Hyderabad, Telangana 501301
 > **Target Reviewer:** Gemini Argon / Senior System Architect / Evaluation Committee
-> **Date of Compilation:** December 2, 2026
-> **Build Status:** Production Pilot Release / v20.5.3 Edge-Case, UX, Persistent Session & Cold-Start Stabilization — v20.5.0 Unified Pilot Release + Turso Free Snapshot Sync + v20.5.1 Live-GPS Patch + v20.5.2 Stabilization & Security Hardening + All 3 Verified v20.5.3 Edge-Case & UX Fixes + Persistent 30d/7d Sessions & `/api/auth/refresh` + Cold-Start & Hydration Polish (**63/63** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite 8 + TypeScript Clean Build, **0** Lint Errors)
+> **Date of Compilation:** December 3, 2026
+> **Build Status:** Production Pilot Release / v20.5.4 Phase 2 Parent Portal & Driver Console UI Polish — v20.5.0 Unified Pilot Release + Turso Free Snapshot Sync + v20.5.1 Live-GPS Patch + v20.5.2 Stabilization & Security Hardening + v20.5.3 Edge-Case, UX, Persistent 30d/7d Sessions (`/api/auth/refresh`) & Cold-Start Polish + v20.5.4 Phase 2 Parent Portal (`VITE_ENABLE_PARENT_PORTAL=true`), SW `v20.5.4`, Live Device Battery Sync, Per-Stop Rider Dropdown & Corridor Gate (**63/63** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite 8 + TypeScript Clean Build, **0** Lint Errors)
 
 ---
 
-## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit (All 117 Findings Resolved)
+## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit (All 119 Findings Resolved)
 
-Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.4.4 upgrades (Multi-Admin RBAC, Curved GPS Schematic Map, Turso Free Cloud Snapshot Sync), **v20.5.0 Unified Pilot Release**, **v20.5.1 Live-GPS & Failover Stability Patch**, **v20.5.2 Stabilization & Security Hardening Patch**, and the **v20.5.3 Edge-Case, UX, Persistent Session & Cold-Start Stabilization** (monotonic mid-route `currentStopIndex` catch-up + downstream geofence window, production `CODE` reset default + `403` switch, `getDirectedStops(bus)` evening `autoDriveEnabled` + `reporter_sub` Lost/Found ownership, persistent 30d/7d JWT sessions via `POST /api/auth/refresh`, and cold-start phone onboarding guard + refresh Turso exclusion + normalized `activeRouteId` hydration), all 117 issues and enhancements across P0, P1, and P2 have been resolved and verified (**63/63** unit/regression tests, `npm run build`, and **0** lint errors).
+Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.4.4 upgrades (Multi-Admin RBAC, Curved GPS Schematic Map, Turso Free Cloud Snapshot Sync), **v20.5.0 Unified Pilot Release**, **v20.5.1 Live-GPS & Failover Stability Patch**, **v20.5.2 Stabilization & Security Hardening Patch**, **v20.5.3 Edge-Case, UX, Persistent Session & Cold-Start Stabilization**, and **v20.5.4 Phase 2 Parent Portal & Driver UI Polish** (enabling `VITE_ENABLE_PARENT_PORTAL=true`, bumping `public/sw.js` cache to `sreenidhi-express-v20.5.4`, updating Parent Portal text labels, wiring live `navigator.getBattery()` telemetry with fallback omission, adding per-stop Student & Faculty dropdown manifests, and gating NH-163 Corridor Mode behind `VITE_ENABLE_HIGHWAY_CORRIDOR_MODE`), all 119 issues and enhancements across P0, P1, and P2 have been resolved and verified (**63/63** unit/regression tests, `npm run build`, and **0** lint errors).
 
 ### Summary Audit Matrix:
 
@@ -133,6 +133,8 @@ Following the rigorous static architecture, HOD pre-pilot review, Prismatic Dayl
 | **115** | **P2** | v20.5.3 Evening Loop & Privacy | **Directed Evening `autoDriveEnabled` & `reporter_sub` Lost/Found Ownership**: Updated `autoDriveEnabled` loop in `CommuteSimulationContext.tsx` to iterate `getDirectedStops(bus)` instead of raw morning stops; added `reporter_sub` migration in `server/dbExtras.js` (`reportLostItem`), persisted `req.user.sub` on `POST /api/lost`, and enforced `reporter_sub === req.user.sub` contact unmasking with legacy `who` fallback in `GET /api/lost` (Test #62). | [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`server/dbExtras.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/dbExtras.js), [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
 | **116** | **P1** | v20.5.3 Persistent Sessions | **30d/7d Role TTLs, `POST /api/auth/refresh` & Offline-Safe Session Hydration**: Increased default `signToken` / Driver / Parent TTLs to 30 days (`JWT_TTL_SECONDS`) and Admin TTL to 7 days (`ADMIN_JWT_TTL_SECONDS`); added `POST /api/auth/refresh` preserving claims & session revocation checks (`tokenIsCurrent`, `mustChangePassword`); synced `clearAuthSession()` with `transitpulse_auth_user_v1` and added background mount `refreshAuthSession()` keeping offline/cold-start boots signed in while clearing `401` revoked sessions (Test #63). | [`server/security.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/security.js), [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`src/services/excelService.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/services/excelService.ts), [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
 | **117** | **P2** | v20.5.3 Cold-Start & Hydration Polish | **Cold-Start Phone Modal Guard, Refresh Turso Exclusion & Normalized `activeRouteId`**: Guarded `PhoneOnboardingModal` auto-open in `StudentPortal.tsx` (`mounted && data && !data.studentPhone`) and `ParentPortal.tsx` (`mounted && data && !data.parentPhone`) against null cold-start/offline responses; added `/api/auth/refresh` to `TURSO_HIGH_FREQ_PATHS` and attached `apiLimiter`; normalized stored `u.wardRouteId \|\| u.routeId` via `normalRouteId` in `CommuteSimulationContext.tsx` `activeRouteId` initializer. | [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx) |
+| **118** | **P2** | v20.5.4 Phase 2 Rollout | **Permanent Parent Portal Enablement & SW Cache Bump**: Enabled `VITE_ENABLE_PARENT_PORTAL=true` in `render.yaml`, `.env.example`, and local `.env` (preserving `VITE_ENABLE_AREA_SKIPPING=false`), and bumped `CACHE_NAME` in `public/sw.js` to `sreenidhi-express-v20.5.4` so installed PWAs pick up the Parent Portal tab cleanly. | [`render.yaml`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/render.yaml), [`.env.example`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/.env.example), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js) |
+| **119** | **P2** | v20.5.4 Driver & Parent UI Polish | **Parent Copy Cleanup, Real Device Battery Sync, Per-Stop Manifest Dropdown & Corridor Feature Gate**: Updated SNIST wording to `University Gate`, `University Campus Arrival`, and `Campus Transport Desk` across `MobileAlertCard.tsx`, `LiveTransitTracker.tsx`, and `ParentPortal.tsx`; wired `navigator.getBattery()` (`levelchange` / `chargingchange`) in `DriverConsole.tsx` omitting fake `92%`/`86%` fallback when blocked; added clickable `expandedStopIds` per-stop dropdowns across all stops showing Student/Faculty badges, `ON BOARD`/`NOT COMING`/`WAITING` pills, and empty-stop notes; gated `NH-163 Warangal Highway Corridor Mode` behind `VITE_ENABLE_HIGHWAY_CORRIDOR_MODE === 'true'`. | [`src/components/notifications/MobileAlertCard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/notifications/MobileAlertCard.tsx), [`src/components/notifications/LiveTransitTracker.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/notifications/LiveTransitTracker.tsx), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx) |
 
 ---
 
@@ -146,13 +148,13 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 
 1. [`package.json`](#packagejson) — *Package dependencies (including @libsql/client, web-push, xlsx, Lucide), Node engine requirements (>=22.12.0), Capacitor plugins, and npm scripts.*
 2. [`.node-version`](#nodeversion) — *Node.js runtime version pin (22.13.1) for unflagged node:sqlite support in cloud builds.*
-3. [`render.yaml`](#renderyaml) — *Render Free blueprint (Singapore region) specifying Node 22.13.1 build/start commands, Phase 1 feature defaults, and sync:false secrets for Turso Free, Resend Email OTP, VAPID keys, and admin/driver auth.*
+3. [`render.yaml`](#renderyaml) — *Render Free blueprint (Singapore region) specifying Node 22.13.1 build/start commands, Phase 2 Parent Portal enabled (VITE_ENABLE_PARENT_PORTAL=true, VITE_ENABLE_AREA_SKIPPING=false), and sync:false secrets for Turso Free, Resend Email OTP, VAPID keys, and admin/driver auth.*
 4. [`vite.config.ts`](#viteconfigts) — *Vite 8 build engine configuration with React and Tailwind CSS plugins.*
 5. [`capacitor.config.ts`](#capacitorconfigts) — *Capacitor 8 Android and native mobile configuration for Sreenidhi Express (in.edu.suh.express).*
 6. [`index.html`](#indexhtml) — *HTML5 light-first application shell (#F7F9FF theme, #4F46E5 theme-color, /manifest.webmanifest link, PNG PWA/touch icons, external /pwa-install-capture.js loader without inline script CSP violations, electric pre-hydration splash, and responsive mobile viewport).*
 7. [`public/pwa-install-capture.js`](#publicpwainstallcapturejs) — *External static CSP-compliant script capturing beforeinstallprompt events into window.__sreenidhiInstallPrompt and dispatching sreenidhi-install-prompt-ready.*
 8. [`public/manifest.webmanifest`](#publicmanifestwebmanifest) — *W3C Web App Manifest defining standalone display, theme/background colors, and PNG (192x192, 512x512, maskable 512x512) + SVG app icons for PWA installability.*
-9. [`public/sw.js`](#publicswjs) — *Versioned offline PWA Service Worker (sreenidhi-express-v20.5.3) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.*
+9. [`public/sw.js`](#publicswjs) — *Versioned offline PWA Service Worker (sreenidhi-express-v20.5.4) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.*
 10. [`src/index.css`](#srcindexcss) — *Tailwind CSS 4 setup, Prismatic Daylight Glass tokens (.bg-prismatic-canvas, .prismatic-card, .electric-hero, .electric-cta, .futuristic-tile), and pulse animations (Leaflet CSS stripped).*
 11. [`server/security.js`](#serversecurityjs) — *Hardened security engine: scrypt password hashing, RFC 7519 HS256 JWT sessions (30-day JWT_TTL_SECONDS default with explicit short stream TTL overrides), brute-force IP rate-limiting, LAN & local CORS origin matching, DELETE method support, strict CSP_HEADER allowing Google Maps SDK without unsafe-inline in script-src, event allowlist validation, and time-skew gate tokens.*
 12. [`server/routeTopology.js`](#serverroutetopologyjs) — *Canonical transit route topology, area clusters, stop coordinates, and length/substring-guarded resolveStopForStudent matching engine for Route 51 & Route 14.*
@@ -174,7 +176,7 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 28. [`src/components/common/MobileBottomNav.tsx`](#srccomponentscommonmobilebottomnavtsx) — *Bottom navigation bar optimized for mobile viewports and Capacitor native shells.*
 29. [`src/components/common/SreenidhiLogo.tsx`](#srccomponentscommonsreenidhilogotsx) — *Official branded Sreenidhi Express shield and bus insignia component.*
 30. [`src/components/portals/StudentPortal.tsx`](#srccomponentsportalsstudentportaltsx) — *Prismatic Daylight 4-tab Student Commuter Portal (Home, Map, Help, More) with 2-row header, electric indigo-cyan ETA window hero, native 150 m GPS check-in trigger, live stop-by-stop IST clock sequence, offline cached pass fallback, persisted emailDraft hydration, mustChangePassword contact-modal guard, and honest SAVED_UNVERIFIED phone onboarding sync.*
-31. [`src/components/portals/DriverConsole.tsx`](#srccomponentsportalsdriverconsoletsx) — *Prismatic Daylight 3-tab Driver Cockpit (Trip, Stops, Alerts) with always-on Phone GPS watch + 15s watchdog status pill, PHONE_GPS reconnect source tagging, server-deduplicated dwell flushing, auto WakeLock recovery, local resetTripBoarding on trip completion, live headcount hero card, IST timer, and external-advance + downstream forward-window geofence controls.*
+31. [`src/components/portals/DriverConsole.tsx`](#srccomponentsportalsdriverconsoletsx) — *Prismatic Daylight 3-tab Driver Cockpit (Trip, Stops, Alerts) with always-on Phone GPS watch + 15s watchdog status pill, PHONE_GPS reconnect source tagging, real navigator.getBattery() telemetry (omitted when blocked), clickable per-stop Student & Faculty dropdown manifest, VITE_ENABLE_HIGHWAY_CORRIDOR_MODE-gated bypass card, server-deduplicated dwell flushing, auto WakeLock recovery, local resetTripBoarding on trip completion, live headcount hero card, IST timer, and external-advance + downstream forward-window geofence controls.*
 32. [`src/components/portals/AdminDashboard.tsx`](#srccomponentsportalsadmindashboardtsx) — *Prismatic Daylight 3-tab Transport Admin Desk (Verify, Fleet, Logs) with split verificationPage/resetQueuePage pagination, dynamic bus-list route filter, live SSE auto-refresh, trip speed analytics (min/max/avg km/h), pending verification & reset queues, multi-admin controls, fleet matrix, and health/CSV tools.*
 33. [`src/components/portals/ParentPortal.tsx`](#srccomponentsportalsparentportaltsx) — *Prismatic Daylight Parent oversight portal (feature-gated via VITE_ENABLE_PARENT_PORTAL) for tracking child bus arrival, lost item reporting, honest SAVED_UNVERIFIED phone sync, and WhatsApp/in-app safety alerts.*
 34. [`src/services/corridorProjection.ts`](#srcservicescorridorprojectionts) — *Equirectangular GPS-to-route segment projection, advanceMonotonicStopIndex mid-route catch-up helper, Haversine meter distance, 3-sample inverse-accuracy GPS smoothing (filterAndSmoothGpsSample <= 60 m / <= 120 km/h), and sliding-window <= 9-waypoint buildGoogleMapsRouteUrl Directions helper.*
@@ -283,7 +285,7 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 
 ## 3. `render.yaml` <a id="renderyaml"></a>
 
-**Description:** Render Free blueprint (Singapore region) specifying Node 22.13.1 build/start commands, Phase 1 feature defaults, and sync:false secrets for Turso Free, Resend Email OTP, VAPID keys, and admin/driver auth.  
+**Description:** Render Free blueprint (Singapore region) specifying Node 22.13.1 build/start commands, Phase 2 Parent Portal enabled (VITE_ENABLE_PARENT_PORTAL=true, VITE_ENABLE_AREA_SKIPPING=false), and sync:false secrets for Turso Free, Resend Email OTP, VAPID keys, and admin/driver auth.  
 **File Path:** `sreenidhi-express/render.yaml`  
 
 ```yaml
@@ -306,7 +308,7 @@ services:
       - key: VITE_ENABLE_AREA_SKIPPING
         value: "false"
       - key: VITE_ENABLE_PARENT_PORTAL
-        value: "false"
+        value: "true"
       - key: JWT_SECRET
         generateValue: true
       - key: GATE_SECRET
@@ -572,12 +574,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
 
 ## 9. `public/sw.js` <a id="publicswjs"></a>
 
-**Description:** Versioned offline PWA Service Worker (sreenidhi-express-v20.5.3) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.  
+**Description:** Versioned offline PWA Service Worker (sreenidhi-express-v20.5.4) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.  
 **File Path:** `sreenidhi-express/public/sw.js`  
 
 ```javascript
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.5.3';
+const CACHE_NAME = 'sreenidhi-express-v20.5.4';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -20212,13 +20214,14 @@ export const StudentPortal: React.FC = () => {
 
 ## 31. `src/components/portals/DriverConsole.tsx` <a id="srccomponentsportalsdriverconsoletsx"></a>
 
-**Description:** Prismatic Daylight 3-tab Driver Cockpit (Trip, Stops, Alerts) with always-on Phone GPS watch + 15s watchdog status pill, PHONE_GPS reconnect source tagging, server-deduplicated dwell flushing, auto WakeLock recovery, local resetTripBoarding on trip completion, live headcount hero card, IST timer, and external-advance + downstream forward-window geofence controls.  
+**Description:** Prismatic Daylight 3-tab Driver Cockpit (Trip, Stops, Alerts) with always-on Phone GPS watch + 15s watchdog status pill, PHONE_GPS reconnect source tagging, real navigator.getBattery() telemetry (omitted when blocked), clickable per-stop Student & Faculty dropdown manifest, VITE_ENABLE_HIGHWAY_CORRIDOR_MODE-gated bypass card, server-deduplicated dwell flushing, auto WakeLock recovery, local resetTripBoarding on trip completion, live headcount hero card, IST timer, and external-advance + downstream forward-window geofence controls.  
 **File Path:** `sreenidhi-express/src/components/portals/DriverConsole.tsx`  
 
 ```tsx
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import {
   AlertOctagon,
+  Battery,
   BatteryCharging,
   Bus,
   CheckCircle2,
@@ -20247,6 +20250,12 @@ import { nativeDeviceService } from '../../services/nativeDeviceService';
 import { haversineKm } from '../../services/mapsService';
 
 const ENABLE_AREA_SKIPPING = import.meta.env.VITE_ENABLE_AREA_SKIPPING === 'true';
+const ENABLE_HIGHWAY_CORRIDOR_MODE = import.meta.env.VITE_ENABLE_HIGHWAY_CORRIDOR_MODE === 'true';
+
+interface BatteryManagerLike extends EventTarget {
+  level: number;
+  charging: boolean;
+}
 
 function formatTimer(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -20275,6 +20284,7 @@ export const DriverConsole: React.FC = () => {
     setLivePhoneGps,
     toggleLivePhoneGps,
     toggleDriverFlyoverBypass,
+    updateDriverBattery,
     stepBusForward,
     triggerStopArrivalTimer,
     simulateGateProximityBoarding,
@@ -20289,6 +20299,18 @@ export const DriverConsole: React.FC = () => {
 
   // Stop-by-Stop Manifest State
   const [manifestExpanded, setManifestExpanded] = useState(true);
+  const [expandedStopIds, setExpandedStopIds] = useState<Record<string, boolean>>({});
+  const toggleStopExpand = (stopId: string) => {
+    setExpandedStopIds((prev) => {
+      const currentStopId = activeBus.stops[activeBus.currentStopIndex]?.id;
+      const currentlyExpanded = prev[stopId] ?? (currentStopId === stopId);
+      return { ...prev, [stopId]: !currentlyExpanded };
+    });
+  };
+
+  // Live Device Battery Status State (Battery Status API; null when blocked by browser privacy policy)
+  const [liveBatteryPct, setLiveBatteryPct] = useState<number | null>(null);
+  const [liveBatteryCharging, setLiveBatteryCharging] = useState<boolean>(false);
 
   // Trip State Machine & Sub-Navigation
   const [driverTab, setDriverTab] = useState<'TRIP' | 'STOPS' | 'ALERTS'>('TRIP');
@@ -20296,6 +20318,42 @@ export const DriverConsole: React.FC = () => {
   const [startedTimeIst, setStartedTimeIst] = useState<string | null>(null);
   const [activeDelayMin, setActiveDelayMin] = useState<number>(0);
   const [wakeLockActive, setWakeLockActive] = useState<boolean>(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let batteryRef: BatteryManagerLike | null = null;
+    const syncBattery = () => {
+      if (cancelled || !batteryRef) return;
+      const pct = Math.max(0, Math.min(100, Math.round(batteryRef.level * 100)));
+      const charging = Boolean(batteryRef.charging);
+      setLiveBatteryPct(pct);
+      setLiveBatteryCharging(charging);
+      updateDriverBattery?.(pct, charging);
+    };
+
+    const nav = navigator as Navigator & { getBattery?: () => Promise<BatteryManagerLike> };
+    if (typeof nav.getBattery === 'function') {
+      nav.getBattery()
+        .then((battery) => {
+          if (cancelled) return;
+          batteryRef = battery;
+          syncBattery();
+          battery.addEventListener('levelchange', syncBattery);
+          battery.addEventListener('chargingchange', syncBattery);
+        })
+        .catch(() => {
+          // Battery Status API blocked or unsupported
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      if (batteryRef) {
+        batteryRef.removeEventListener('levelchange', syncBattery);
+        batteryRef.removeEventListener('chargingchange', syncBattery);
+      }
+    };
+  }, [updateDriverBattery]);
 
   useEffect(() => {
     return () => {
@@ -20926,14 +20984,27 @@ export const DriverConsole: React.FC = () => {
                       : 'bg-white/60'
                   }`}
                 />
-                <BatteryCharging className="h-3.5 w-3.5 text-cyan-200" />
+                {liveBatteryPct !== null && (
+                  liveBatteryCharging ? (
+                    <BatteryCharging className="h-3.5 w-3.5 text-emerald-300" />
+                  ) : (
+                    <Battery className="h-3.5 w-3.5 text-cyan-200" />
+                  )
+                )}
                 <span>
-                  {livePhoneGpsActive
-                    ? gpsConnectionStatus === 'CONNECTED'
-                      ? `Phone GPS Connected${gpsAccuracyMeters != null ? ` (±${gpsAccuracyMeters}m)` : ''}`
-                      : 'Reconnecting Phone GPS...'
-                    : 'GPS Standby'}{' '}
-                  • {activeBus.driverBatteryPct ?? 86}%
+                  {liveBatteryPct !== null
+                    ? `${
+                        livePhoneGpsActive
+                          ? gpsConnectionStatus === 'CONNECTED'
+                            ? `Phone GPS Connected${gpsAccuracyMeters != null ? ` (±${gpsAccuracyMeters}m)` : ''}`
+                            : 'Reconnecting Phone GPS...'
+                          : 'GPS Standby'
+                      } • ${liveBatteryPct}%${liveBatteryCharging ? ' ⚡' : ''}`
+                    : livePhoneGpsActive
+                      ? gpsConnectionStatus === 'CONNECTED'
+                        ? `Phone GPS Connected${gpsAccuracyMeters != null ? ` (±${gpsAccuracyMeters}m)` : ''}`
+                        : 'Reconnecting Phone GPS...'
+                      : 'GPS Standby'}
                 </span>
               </div>
             </div>
@@ -21088,6 +21159,7 @@ export const DriverConsole: React.FC = () => {
                   const isCurrent = idx === activeBus.currentStopIndex;
                   const stopStudents = busStudents.filter((s) => s.pickupStopId === stop.id);
                   const stopBoarded = stopStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length;
+                  const isStopExpanded = expandedStopIds[stop.id] ?? isCurrent;
 
                   return (
                     <div
@@ -21100,7 +21172,12 @@ export const DriverConsole: React.FC = () => {
                           : 'border-slate-200/80 bg-[#F7F9FF] dark:border-[#2E3646] dark:bg-[#141821]'
                       }`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleStopExpand(stop.id)}
+                        aria-expanded={isStopExpanded}
+                        className="flex w-full flex-wrap items-center justify-between gap-2 text-left cursor-pointer"
+                      >
                         <div className="flex items-center gap-3">
                           <span
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${
@@ -21145,60 +21222,80 @@ export const DriverConsole: React.FC = () => {
                           <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
                             {stopBoarded}/{stopStudents.length} Boarded
                           </span>
+                          <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200/80 bg-white/80 text-slate-600 dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-slate-300">
+                            {isStopExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                          </span>
                         </div>
-                      </div>
+                      </button>
 
-                      {isCurrent && stopStudents.length > 0 && (
+                      {isStopExpanded && (
                         <div className="mt-3 border-t border-indigo-100 pt-2.5 dark:border-[#2E3646]">
                           <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1.5">
                             Stop Passenger Manifest:
                           </p>
-                          <div className="space-y-1.5">
-                            {stopStudents.map((st) => (
-                              <div
-                                key={st.id}
-                                className="flex items-center justify-between rounded-xl bg-white/95 px-2.5 py-1.5 text-xs shadow-2xs dark:bg-[#1E2430]"
-                              >
-                                <div className="flex items-center gap-2">
-                                  <span className="font-bold text-slate-900 dark:text-white">{st.name}</span>
-                                  <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                                    ({st.rollNumber || st.id})
-                                  </span>
-                                  {st.riderType === 'FACULTY' && (
-                                    <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-800 dark:bg-purple-950 dark:text-purple-300">
-                                      FACULTY
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${
-                                      st.boardingStatus === 'ON_BOARD'
-                                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                                        : st.boardingStatus === 'NOT_COMING'
-                                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
-                                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                                    }`}
+                          {stopStudents.length === 0 ? (
+                            <p className="text-[11px] italic text-slate-500 dark:text-slate-400">
+                              No students or faculty assigned to this stop
+                            </p>
+                          ) : (
+                            <div className="space-y-1.5">
+                              {stopStudents.map((st) => {
+                                const riderCode = st.rollNumber || st.id;
+                                const isFaculty =
+                                  st.riderType === 'FACULTY' ||
+                                  /^FAC-/i.test(riderCode) ||
+                                  /^(40|60)\d{6}$/.test(riderCode);
+                                return (
+                                  <div
+                                    key={st.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/95 px-2.5 py-1.5 text-xs shadow-2xs dark:bg-[#1E2430]"
                                   >
-                                    {st.boardingStatus === 'ON_BOARD'
-                                      ? '✓ Boarded'
-                                      : st.boardingStatus === 'NOT_COMING'
-                                      ? 'Absent'
-                                      : 'Waiting'}
-                                  </span>
-                                  {st.boardingStatus !== 'ON_BOARD' && st.boardingStatus !== 'NOT_COMING' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCheckInIndividualStudent(st.id, st.name)}
-                                      className="electric-cta rounded-lg px-2.5 py-0.5 text-[10px] font-bold text-white cursor-pointer"
-                                    >
-                                      Board
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="font-bold text-slate-900 dark:text-white">{st.name}</span>
+                                      <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                                        ({riderCode})
+                                      </span>
+                                      <span
+                                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                                          isFaculty
+                                            ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
+                                            : 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300'
+                                        }`}
+                                      >
+                                        {isFaculty ? 'Faculty' : 'Student'}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <span
+                                        className={`rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                                          st.boardingStatus === 'ON_BOARD'
+                                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                                            : st.boardingStatus === 'NOT_COMING'
+                                            ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                        }`}
+                                      >
+                                        {st.boardingStatus === 'ON_BOARD'
+                                          ? 'ON BOARD'
+                                          : st.boardingStatus === 'NOT_COMING'
+                                          ? 'NOT COMING'
+                                          : 'WAITING'}
+                                      </span>
+                                      {st.boardingStatus !== 'ON_BOARD' && st.boardingStatus !== 'NOT_COMING' && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleCheckInIndividualStudent(st.id, st.name)}
+                                          className="electric-cta rounded-lg px-2.5 py-0.5 text-[10px] font-bold text-white cursor-pointer"
+                                        >
+                                          Board
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -21504,37 +21601,39 @@ export const DriverConsole: React.FC = () => {
           </div>
 
           {/* NH-163 Warangal Highway Corridor Mode */}
-          <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-                  <Zap className="h-4 w-4" />
-                </span>
-                <div>
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                    NH-163 Warangal Highway Corridor Mode
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {activeBus.flyoverBypassActive
-                      ? 'Bypassing congested ground traffic over the Uppal-Narapally elevated flyover (-14 min saved).'
-                      : 'Operating on ground-level service road for student neighborhood cluster pickup stops.'}
-                  </p>
+          {ENABLE_HIGHWAY_CORRIDOR_MODE && (
+            <div className="prismatic-card rounded-3xl p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                    <Zap className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+                      NH-163 Warangal Highway Corridor Mode
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {activeBus.flyoverBypassActive
+                        ? 'Bypassing congested ground traffic over the Uppal-Narapally elevated flyover (-14 min saved).'
+                        : 'Operating on ground-level service road for student neighborhood cluster pickup stops.'}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <button
-                type="button"
-                onClick={() => toggleDriverFlyoverBypass()}
-                className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
-                  activeBus.flyoverBypassActive
-                    ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300'
-                    : 'electric-cta text-white'
-                }`}
-              >
-                {activeBus.flyoverBypassActive ? 'Flyover Active (-14 min)' : 'Engage Uppal Flyover Bypass'}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => toggleDriverFlyoverBypass()}
+                  className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+                    activeBus.flyoverBypassActive
+                      ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'electric-cta text-white'
+                  }`}
+                >
+                  {activeBus.flyoverBypassActive ? 'Flyover Active (-14 min)' : 'Engage Uppal Flyover Bypass'}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>
@@ -24207,7 +24306,7 @@ export const ParentPortal: React.FC = () => {
                 Sreenidhi Transport Helpline
               </p>
               <p className="text-xs font-extrabold text-slate-900 dark:text-white">
-                Campus Transport Desk (SNIST)
+                Campus Transport Desk
               </p>
               <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
                 +91 77999 56801 / +91 77999 56802
@@ -29395,7 +29494,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
               desc: userType === 'FACULTY' ? 'Confirmation when faculty safely steps onboard' : 'Confirmation when student safely steps onboard'
             },
             { key: 'traffic_delay', label: '⚠️ Highway Traffic Delays', desc: 'Real-time +10m/+20m delay announcements' },
-            { key: 'campus_arrived', label: '🏫 Campus Arrival', desc: 'Safe arrival confirmation at SNIST gate' },
+            { key: 'campus_arrived', label: '🏫 Campus Arrival', desc: 'Safe arrival confirmation at University Gate' },
             { key: 'emergency_broadcast', label: '📢 Control Room Broadcasts', desc: 'Urgent announcements and weather notices' },
           ].map((item) => {
             const active = preferences[item.key as keyof typeof preferences];
@@ -30048,7 +30147,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
     },
     {
       id: 4,
-      title: 'SNIST Campus Arrival',
+      title: 'University Campus Arrival',
       subtitle: 'Sreenidhi Main Gate',
       time: '08:35 AM',
       status: 'pending',
