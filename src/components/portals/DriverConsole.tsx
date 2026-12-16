@@ -266,8 +266,8 @@ export const DriverConsole: React.FC = () => {
     });
   }, [tripRunning, livePhoneGpsActive, activeBus.currentLat, activeBus.currentLng]);
 
-  const [expectedTomorrow, setExpectedTomorrow] = useState<number>(48);
-  const [absentTomorrowCount, setAbsentTomorrowCount] = useState<number>(2);
+  const [expectedTomorrow, setExpectedTomorrow] = useState<number>(0);
+  const [absentTomorrowCount, setAbsentTomorrowCount] = useState<number>(0);
 
   const prevBusBoardedRef = useRef<number>(activeBus.boardedCount || 0);
   useEffect(() => {
@@ -363,8 +363,8 @@ export const DriverConsole: React.FC = () => {
       'info',
       next ? 'Trip Started' : 'Trip Ended',
       next
-        ? `${activeBus.routeNumber} is now marked IN PROGRESS. Commuters can track your live movement. Screen Wake Lock active.`
-        : 'Trip marked as completed. Bus resting at terminus. Screen Wake Lock released.'
+        ? `${activeBus.routeNumber} started! Students can now see your live bus location.`
+        : 'Trip ended. Bus ready for the next run.'
     );
   };
 
@@ -386,6 +386,12 @@ export const DriverConsole: React.FC = () => {
   );
 
   const totalBooked = busStudents.length;
+  const isFacultyRider = (st: typeof busStudents[number]) => {
+    const code = st.rollNumber || st.id;
+    return st.riderType === 'FACULTY' || /^FAC-/i.test(code) || /^(40|60)\d{6}$/.test(code);
+  };
+  const registeredFacultyCount = busStudents.filter(isFacultyRider).length;
+  const registeredStudentCount = Math.max(0, totalBooked - registeredFacultyCount);
   const boardedCount = Math.max(manualPassengerCount, busStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length);
   const notComingCount = busStudents.filter((s) => s.boardingStatus === 'NOT_COMING').length;
   const waitingCount = Math.max(0, totalBooked - boardedCount - notComingCount);
@@ -568,7 +574,7 @@ export const DriverConsole: React.FC = () => {
     (s) => s.boardingStatus === 'OVERSLEPT',
   );
 
-  const loadPercentage = Math.round((boardedCount / activeBus.capacity) * 100);
+  const loadPercentage = Math.round((boardedCount / Math.max(activeBus.capacity || 1, 1)) * 100);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 pb-16 antialiased">
@@ -610,7 +616,7 @@ export const DriverConsole: React.FC = () => {
                     : 'bg-slate-100 text-slate-500 dark:bg-[#141821] dark:text-slate-400'
                 }`}
               >
-                {wakeLockActive ? 'Wake Lock: ON' : 'Wake Lock: OFF'}
+                {wakeLockActive ? 'Keep Screen On: ON' : 'Keep Screen On: OFF'}
               </span>
             </div>
 
@@ -811,14 +817,14 @@ export const DriverConsole: React.FC = () => {
                   {currentStop?.name}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  {waitingCount} waiting • {notComingCount} opt-out
+                  {waitingCount} coming • {notComingCount} not coming
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-indigo-200/80 bg-indigo-50 px-3 py-1 font-mono text-xs font-bold text-[#4F46E5] dark:border-indigo-700/50 dark:bg-indigo-950/60 dark:text-cyan-300">
                   {arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0
-                    ? `Dwell: ${formatTimer(twoMinCountdownSec)}`
+                    ? `Stop Wait Time: ${formatTimer(twoMinCountdownSec)}`
                     : autoGeofenceDistanceM !== null
                     ? `${autoGeofenceDistanceM}m`
                     : 'Scheduled'}
@@ -873,7 +879,7 @@ export const DriverConsole: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.85)] animate-pulse" />
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                  Live Corridor Radar • {activeBus.routeNumber}
+                  Live Route Map • {activeBus.routeNumber}
                 </h4>
               </div>
               <span className="prismatic-subcard rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold text-[#4F46E5] dark:text-cyan-300">
@@ -899,12 +905,10 @@ export const DriverConsole: React.FC = () => {
                     <Bus className="h-4 w-4" />
                   </span>
                   <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                    Corridor Stop Schedule &amp; Manifest
+                    Bus Stops &amp; Passenger List
                   </h2>
                   <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
-                    {activeBus.routeId === 'route-51'
-                      ? '26 Registered (18 Students • 8 Faculty/Staff)'
-                      : `${busStudents.length} Registered`}
+                    {`${totalBooked} Registered (${registeredStudentCount} Students • ${registeredFacultyCount} Faculty/Staff)`}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -1011,7 +1015,7 @@ export const DriverConsole: React.FC = () => {
                       {isStopExpanded && (
                         <div className="mt-3 border-t border-indigo-100 pt-2.5 dark:border-[#2E3646]">
                           <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1.5">
-                            Stop Passenger Manifest:
+                            Students &amp; Faculty at this stop:
                           </p>
                           {stopStudents.length === 0 ? (
                             <p className="text-[11px] italic text-slate-500 dark:text-slate-400">
@@ -1271,7 +1275,7 @@ export const DriverConsole: React.FC = () => {
                 </span>
                 <div>
                   <span className="text-xs font-extrabold text-[#4F46E5] dark:text-cyan-300">
-                    Automatic GPS Geofence Active
+                    Auto Stop Detection: ON
                   </span>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Target: <b className="text-slate-900 dark:text-white">{currentStop?.name}</b>{' '}
@@ -1319,7 +1323,7 @@ export const DriverConsole: React.FC = () => {
             <div className="flex items-center gap-2 mb-3.5">
               <Users className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                Driver Telemetry &amp; Safety Actions
+                Driver Actions &amp; Alerts
               </h3>
             </div>
 

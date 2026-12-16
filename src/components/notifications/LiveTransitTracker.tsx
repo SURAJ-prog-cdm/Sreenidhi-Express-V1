@@ -30,8 +30,8 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
   const steps = [
     {
       id: 1,
-      title: 'Bus Dispatched',
-      subtitle: `Departed ${activeBus?.stops?.[0]?.shortName || 'Terminal'}`,
+      title: 'Bus Started',
+      subtitle: `Left ${activeBus?.stops?.[0]?.shortName || 'Start Stop'}`,
       time: activeBus?.stops?.[0]?.scheduledMorningTime || '07:10 AM',
       status: isTripStarted ? 'completed' : 'pending',
       icon: Bus
@@ -39,7 +39,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
     {
       id: 2,
       title: 'Approaching Stop',
-      subtitle: `${pickupStop} (5m Heads-up)`,
+      subtitle: `${pickupStop} (5 min away)`,
       time: delayMinutes > 0 ? `+${delayMinutes}m delay` : formattedCountdown,
       status: isTripStarted ? 'active' : 'pending',
       icon: Clock
@@ -163,8 +163,8 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
           <Radio className="w-3.5 h-3.5 text-[#06B6D4] animate-pulse" />
           <span>
             {activeBus?.telemetrySource === 'DRIVER_PRIMARY'
-              ? 'Live GPS + OSRM road-snapped tracking active'
-              : 'Crowd-sourced telemetry active'}
+              ? 'Live GPS bus tracking is on'
+              : 'Live updates from riders on the bus'}
           </span>
         </div>
         <div className="flex items-center space-x-3 text-[11px]">

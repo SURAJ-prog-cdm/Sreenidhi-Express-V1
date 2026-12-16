@@ -229,20 +229,20 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
       {/* 6 Milestone Toggles */}
       <div className="mt-4">
         <div className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">
-          Transit Alert Milestones ({userType === 'PARENT' ? 'Guardian Alerts' : 'Passenger Alerts'})
+          Bus Alert Settings
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {[
-            { key: 'trip_started', label: '🚀 Trip Dispatched', desc: 'Alert when morning bus departs terminus' },
-            { key: 'approaching_stop', label: '⏱️ 5-Minute Stop Warning', desc: 'Heads-up alert before bus arrives at your stop' },
+            { key: 'trip_started', label: '🚀 Bus Started', desc: 'Alert when the bus starts its trip' },
+            { key: 'approaching_stop', label: '⏱️ 5 min away', desc: 'Alert 5 minutes before the bus reaches your stop' },
             {
               key: 'boarded',
               label: userType === 'FACULTY' ? '🎒 Faculty Boarded' : '🎒 Student Boarded',
-              desc: userType === 'FACULTY' ? 'Confirmation when faculty safely steps onboard' : 'Confirmation when student safely steps onboard'
+              desc: userType === 'FACULTY' ? 'Confirmation when faculty gets on the bus' : 'Confirmation when student gets on the bus'
             },
-            { key: 'traffic_delay', label: '⚠️ Highway Traffic Delays', desc: 'Real-time +10m/+20m delay announcements' },
+            { key: 'traffic_delay', label: '⚠️ Traffic Delays', desc: 'Live updates if the bus is running late' },
             { key: 'campus_arrived', label: '🏫 Campus Arrival', desc: 'Safe arrival confirmation at University Gate' },
-            { key: 'emergency_broadcast', label: '📢 Control Room Broadcasts', desc: 'Urgent announcements and weather notices' },
+            { key: 'emergency_broadcast', label: '📢 Important College Notices', desc: 'Urgent announcements and weather updates' },
           ].map((item) => {
             const active = preferences[item.key as keyof typeof preferences];
             return (
@@ -279,7 +279,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
       {/* Quick Test Alert Action */}
       <div className="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-[#2E3646] flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-slate-500 dark:text-slate-400">
-          Preview how live arrival alerts trigger on your phone:
+          Preview how live arrival alerts look on your phone:
         </span>
         <button
           onClick={handleSendTestNotification}
@@ -289,12 +289,12 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
           {testSent ? (
             <>
               <Check className="w-3.5 h-3.5 text-cyan-200" />
-              <span>Test SMS Dispatched!</span>
+              <span>Test Alert Sent!</span>
             </>
           ) : (
             <>
               <Send className="w-3.5 h-3.5" />
-              <span>Send Sample 5m Arrival SMS</span>
+              <span>Send Test Alert</span>
             </>
           )}
         </button>

@@ -290,58 +290,60 @@ export function createExtras(db) {
       console.warn('[dbExtras] Student topology backfill non-fatal:', e);
     }
 
-    // Seed Route 51 manifest riders (18 students + 8 faculty/staff)
+    let openRegPurged = false;
+
+    // Seed Route 51 manifest riders and demo fixtures ONLY when ENABLE_DEMO_SEED === 'true'
     try {
-      const isProd = process.env.NODE_ENV === 'production';
       const studentHash = 'scrypt$16384$8$1$kIJS-k9SIMhCdQRXXY4quA$MOO7S-6r3W_s4MDdjgqeKXo_H5MEg7Oin-5JyTmFPfKE45cCCqa1G9pJ2KTXjBUxcggrIUAAq_d2LybzoYv92A';
       const facultyHash = 'scrypt$16384$8$1$xMK1uRnRMbrm-8jCV4yAhw$i8-SdYytyncjSAGzUuMtaZYh-hE91GM4jK3yk3wNp0i4-DEs2P5m7oiisGhaGtafJCA6nYE-KNL3MDevglflww';
-      const insertRider = db.prepare(`
-        INSERT OR IGNORE INTO students
-        (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, password_hash, stop_id, area_cluster_id, rider_type, gender)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      const updateRider = db.prepare(`
-        UPDATE students
-        SET password_hash = COALESCE(password_hash, ?),
-            stop_id = COALESCE(stop_id, ?),
-            area_cluster_id = COALESCE(area_cluster_id, ?),
-            rider_type = COALESCE(rider_type, ?),
-            gender = COALESCE(gender, ?)
-        WHERE roll_number = ?
-      `);
-      for (const r of ROUTE_51_SEED_RIDERS) {
-        const initialPasswordHash = isProd ? null : (r.rider_type === 'FACULTY' ? facultyHash : studentHash);
-        insertRider.run(
-          r.roll_number,
-          r.name,
-          r.program,
-          r.route_id,
-          r.pickup_stop,
-          r.parent_name,
-          r.parent_phone,
-          r.pass_status,
-          r.registered_at,
-          r.last_active,
-          initialPasswordHash,
-          r.stop_id,
-          r.area_cluster_id,
-          r.rider_type,
-          r.gender
-        );
-        updateRider.run(
-          initialPasswordHash,
-          r.stop_id,
-          r.area_cluster_id,
-          r.rider_type,
-          r.gender,
-          r.roll_number
-        );
-      }
-      db.prepare("INSERT OR IGNORE INTO migration_flags (name, applied_at) VALUES ('route_51_manifest_seed_v1', ?)").run(Date.now());
-      console.log('[dbExtras] Seeded 26 Route 51 manifest riders (18 students, 8 faculty)');
 
-      // Legacy demo accounts, fake applications, and demo parent codes are only seeded when ENABLE_DEMO_SEED === 'true'
       if (demoSeedEnabled) {
+        const isProd = process.env.NODE_ENV === 'production';
+        const insertRider = db.prepare(`
+          INSERT OR IGNORE INTO students
+          (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, password_hash, stop_id, area_cluster_id, rider_type, gender)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        const updateRider = db.prepare(`
+          UPDATE students
+          SET password_hash = COALESCE(password_hash, ?),
+              stop_id = COALESCE(stop_id, ?),
+              area_cluster_id = COALESCE(area_cluster_id, ?),
+              rider_type = COALESCE(rider_type, ?),
+              gender = COALESCE(gender, ?)
+          WHERE roll_number = ?
+        `);
+        for (const r of ROUTE_51_SEED_RIDERS) {
+          const initialPasswordHash = isProd ? null : (r.rider_type === 'FACULTY' ? facultyHash : studentHash);
+          insertRider.run(
+            r.roll_number,
+            r.name,
+            r.program,
+            r.route_id,
+            r.pickup_stop,
+            r.parent_name,
+            r.parent_phone,
+            r.pass_status,
+            r.registered_at,
+            r.last_active,
+            initialPasswordHash,
+            r.stop_id,
+            r.area_cluster_id,
+            r.rider_type,
+            r.gender
+          );
+          updateRider.run(
+            initialPasswordHash,
+            r.stop_id,
+            r.area_cluster_id,
+            r.rider_type,
+            r.gender,
+            r.roll_number
+          );
+        }
+        db.prepare("INSERT OR IGNORE INTO migration_flags (name, applied_at) VALUES ('route_51_manifest_seed_v1', ?)").run(Date.now());
+        console.log('[dbExtras] Seeded 26 Route 51 manifest riders (18 students, 8 faculty)');
+
         if (process.env.NODE_ENV !== 'production') {
           const legacyRolls = ['23SN1A0501', '23SN1A0542', '23SN1A0588', '23SN1A1208', '23SN1A0419'];
           const updateLegacy = db.prepare('UPDATE students SET password_hash = COALESCE(password_hash, ?) WHERE roll_number = ?');
@@ -400,10 +402,45 @@ export function createExtras(db) {
           db.prepare("DELETE FROM students WHERE roll_number IN ('23SN1A0501', '23SN1A0542', '23SN1A0588', '23SN1A1208', '23SN1A0419')").run();
           db.prepare("INSERT OR IGNORE INTO migration_flags (name, applied_at) VALUES ('demo_purge_v20_5', ?)").run(Date.now());
         }
+
+        // One-time open registration purge for restored Turso snapshots: clears pre-seeded Route 51 & legacy riders once
+        // without touching real self-registered students/faculty afterward.
+        const openRegPurgeDone = db.prepare("SELECT 1 FROM migration_flags WHERE name = 'route_51_open_registration_purge_v1'").get();
+        if (!openRegPurgeDone) {
+          const seedRolls = new Set(
+            ROUTE_51_SEED_RIDERS.map((r) => String(r.roll_number || '').trim().toUpperCase()).filter(Boolean)
+          );
+          const legacyRows = db.prepare("SELECT roll_number FROM students WHERE UPPER(roll_number) LIKE '23SN1A%'").all();
+          for (const lr of legacyRows) {
+            if (lr?.roll_number) seedRolls.add(String(lr.roll_number).trim().toUpperCase());
+          }
+          seedRolls.add('SUH24AIM014');
+
+          tx(() => {
+            if (seedRolls.size > 0) {
+              const rolls = [...seedRolls];
+              const ph = rolls.map(() => '?').join(', ');
+              db.prepare(`DELETE FROM students WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM boarding_attendance WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM absences WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM telegram_link_codes WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM push_subscriptions WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM notification_preferences WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM return_trip_changes WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM ride_feedback WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM applications WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+            }
+            db.prepare("INSERT OR IGNORE INTO migration_flags (name, applied_at) VALUES ('route_51_open_registration_purge_v1', ?)").run(Date.now());
+          });
+          openRegPurged = true;
+          console.log('[dbExtras] Purged pre-seeded Route 51 riders once (route_51_open_registration_purge_v1)');
+        }
       }
     } catch (e) {
-      console.warn('[dbExtras] Route 51 seeding non-fatal:', e);
+      console.warn('[dbExtras] Route 51 seeding/purge non-fatal:', e);
     }
+
+    return { openRegPurged };
   }
 
   /** Run fn atomically (DatabaseSync has no .transaction helper). */
@@ -1675,38 +1712,49 @@ export function createExtras(db) {
   }
 
   /* ---------------- Self-Signup & Transport Office 1-Click Verification ---------------- */
-  function createPendingStudent({ rollNumber, name, email, passwordHash, studentPhone, pickupStop }) {
+  function createPendingStudent({ rollNumber, name, email, passwordHash, studentPhone, pickupStop, routeId, riderType }) {
     const roll = String(rollNumber || '').trim().toUpperCase();
     if (!roll) return false;
     const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
     const cleanPhone = String(studentPhone || '').replace(/\D/g, '').slice(-10);
+    const cleanRoute = routeId ? normalizeRouteTopologyId(String(routeId).trim()) : 'route-51';
+    const cleanRiderType = String(riderType || '').trim().toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT';
+    const programLabel = cleanRiderType === 'FACULTY' ? 'Faculty' : 'B.Tech';
+    const cleanStop = String(pickupStop || '').trim();
+    const resolved = resolveStopForStudent(cleanRoute, cleanStop);
     const r = db.prepare(`
       INSERT OR IGNORE INTO students (
         roll_number, name, email, program, route_id, pickup_stop,
+        stop_id, area_cluster_id,
         parent_name, parent_phone, pass_status, fee_status,
         registered_at, last_active, password_hash,
         student_phone, student_phone_verified, must_change_password,
         rider_type, verification_status
-      ) VALUES (?, ?, ?, 'B.Tech', 'UNASSIGNED', ?, 'Parent', '', 'ACTIVE', 'PAID', ?, ?, ?, ?, 0, 0, 'STUDENT', 'PENDING_VERIFICATION')
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Parent', '', 'ACTIVE', 'PAID', ?, ?, ?, ?, 0, 0, ?, 'PENDING_VERIFICATION')
     `).run(
       roll,
       String(name || '').trim(),
       String(email || '').trim().toLowerCase(),
-      String(pickupStop || '').trim(),
+      programLabel,
+      cleanRoute,
+      cleanStop,
+      resolved?.stopId || null,
+      resolved?.areaClusterId || null,
       now,
       now,
       passwordHash || null,
-      cleanPhone
+      cleanPhone,
+      cleanRiderType
     );
     return r.changes === 1;
   }
 
   function listPendingVerifications() {
     return db.prepare(`
-      SELECT roll_number, name, email, student_phone, pickup_stop, registered_at, verification_status
+      SELECT roll_number, name, email, student_phone, route_id, pickup_stop, rider_type, registered_at, verification_status
       FROM students
       WHERE verification_status = 'PENDING_VERIFICATION'
-      ORDER BY roll_number ASC
+      ORDER BY registered_at DESC, roll_number ASC
     `).all();
   }
 

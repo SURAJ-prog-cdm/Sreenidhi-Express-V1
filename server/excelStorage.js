@@ -576,17 +576,15 @@ const UNIFIED_SEED_STUDENTS = [
   },
 ];
 
-// Seed initial student records if empty
+// Seed initial student records if empty (strictly gated to demo/test mode)
 const countStmt = prep('SELECT COUNT(*) as cnt FROM students');
 const { cnt } = countStmt.get();
-if (cnt === 0) {
+if (cnt === 0 && process.env.ENABLE_DEMO_SEED === 'true') {
   const insertStudent = prep(`
     INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, rider_type, gender)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  const enableDemoSeed = process.env.ENABLE_DEMO_SEED === 'true';
   UNIFIED_SEED_STUDENTS.forEach((s) => {
-    if (!enableDemoSeed && /^23SN1A/i.test(String(s.roll_number || ''))) return;
     insertStudent.run(
       s.roll_number,
       s.name,
@@ -989,6 +987,7 @@ export function getAllStudents(maskPhone = true) {
     'Parent Name': s.parent_name,
     'Parent Phone': maskPhone ? maskPhoneNumber(s.parent_phone) : s.parent_phone,
     'Pass Status': s.pass_status,
+    riderType: (s.rider_type || 'STUDENT').toUpperCase(),
     Email: s.email || '',
     email: s.email || '',
     verification_status: s.verification_status || 'VERIFIED',

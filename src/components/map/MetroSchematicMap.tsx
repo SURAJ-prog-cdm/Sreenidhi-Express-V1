@@ -207,7 +207,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
       name: truncateLabel(stop.shortName || stop.name, 18),
       subtitle:
         isCampus
-          ? 'Campus Terminus'
+          ? 'University Campus'
           : typeof stop.metroInterchange === 'object'
             ? truncateLabel(stop.metroInterchange.stationName, 20)
             : morningShift

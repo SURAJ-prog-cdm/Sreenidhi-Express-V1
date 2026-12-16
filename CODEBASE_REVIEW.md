@@ -3,14 +3,14 @@
 > **Project Name:** Sreenidhi Express (Smart Campus Bus & Student Safety Platform)
 > **Target Institution:** Sreenidhi Institute of Science and Technology (SNIST), Yamnampet, Ghatkesar, Hyderabad, Telangana 501301
 > **Target Reviewer:** Gemini Argon / Senior System Architect / Evaluation Committee
-> **Date of Compilation:** December 3, 2026
-> **Build Status:** Production Pilot Release / v20.5.4 Phase 2 Parent Portal & Driver Console UI Polish — v20.5.0 Unified Pilot Release + Turso Free Snapshot Sync + v20.5.1 Live-GPS Patch + v20.5.2 Stabilization & Security Hardening + v20.5.3 Edge-Case, UX, Persistent 30d/7d Sessions (`/api/auth/refresh`) & Cold-Start Polish + v20.5.4 Phase 2 Parent Portal (`VITE_ENABLE_PARENT_PORTAL=true`), SW `v20.5.4`, Live Device Battery Sync, Per-Stop Rider Dropdown & Corridor Gate (**63/63** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite 8 + TypeScript Clean Build, **0** Lint Errors)
+> **Date of Compilation:** December 16, 2026
+> **Build Status:** Production Pilot Release / v20.5.5 Route 51 Open Registration, Plain-English UI & Review Hardening — v20.5.0 Unified Pilot Release + Turso Free Snapshot Sync + v20.5.1 Live-GPS Patch + v20.5.2 Stabilization & Security Hardening + v20.5.3 Edge-Case, UX, Persistent 30d/7d Sessions (`/api/auth/refresh`) & Cold-Start Polish + v20.5.4 Phase 2 Parent Portal (`VITE_ENABLE_PARENT_PORTAL=true`), Live Device Battery Sync, Per-Stop Rider Dropdown & Corridor Gate + v20.5.5 Route 51 Open Registration (`route_51_open_registration_purge_v1`, `ENABLE_DEMO_SEED` gating, zero pre-integrated riders in production), SW `v20.5.5`, Dynamic Driver/Admin Counts, `DRIVER` Verified Roster Filter, Plain-English UI Copy & Self-Contained Test Isolation **65/65** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, **9/9** E2E Pilot Stages Passing, **50/50** SSE Load Benchmark Passing (`0.00%` errors), Vite 8 + TypeScript Clean Build, **0** Lint Errors)
 
 ---
 
-## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit (All 119 Findings Resolved)
+## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit (All 121 Findings Resolved)
 
-Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.4.4 upgrades (Multi-Admin RBAC, Curved GPS Schematic Map, Turso Free Cloud Snapshot Sync), **v20.5.0 Unified Pilot Release**, **v20.5.1 Live-GPS & Failover Stability Patch**, **v20.5.2 Stabilization & Security Hardening Patch**, **v20.5.3 Edge-Case, UX, Persistent Session & Cold-Start Stabilization**, and **v20.5.4 Phase 2 Parent Portal & Driver UI Polish** (enabling `VITE_ENABLE_PARENT_PORTAL=true`, bumping `public/sw.js` cache to `sreenidhi-express-v20.5.4`, updating Parent Portal text labels, wiring live `navigator.getBattery()` telemetry with fallback omission, adding per-stop Student & Faculty dropdown manifests, and gating NH-163 Corridor Mode behind `VITE_ENABLE_HIGHWAY_CORRIDOR_MODE`), all 119 issues and enhancements across P0, P1, and P2 have been resolved and verified (**63/63** unit/regression tests, `npm run build`, and **0** lint errors).
+Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.4.4 upgrades (Multi-Admin RBAC, Curved GPS Schematic Map, Turso Free Cloud Snapshot Sync), **v20.5.0 Unified Pilot Release**, **v20.5.1 Live-GPS & Failover Stability Patch**, **v20.5.2 Stabilization & Security Hardening Patch**, **v20.5.3 Edge-Case, UX, Persistent Session & Cold-Start Stabilization**, **v20.5.4 Phase 2 Parent Portal & Driver UI Polish**, and **v20.5.5 Route 51 Open Registration, Plain-English UI & Review Hardening** (gating `UNIFIED_SEED_STUDENTS` and `ROUTE_51_SEED_RIDERS` behind `ENABLE_DEMO_SEED === 'true'`, idempotent `route_51_open_registration_purge_v1` production cleanup, `DRIVER`-verified roster filtering & live `REGISTRATION_VERIFIED` broadcasts, dynamic Student/Faculty registration counts, self-contained `npm test` / `test:pilot` / `test:load` isolation, SW `sreenidhi-express-v20.5.5`, campus-stop registration filter, and jargon-free plain English UI across all portals), all 121 issues and enhancements across P0, P1, and P2 have been resolved and verified (**65/65** unit/regression tests, **9/9** E2E pilot stages, `test:load` 50/50 SSE & `0.00%` errors, `npm run build`, and **0** lint errors).
 
 ### Summary Audit Matrix:
 
@@ -135,6 +135,8 @@ Following the rigorous static architecture, HOD pre-pilot review, Prismatic Dayl
 | **117** | **P2** | v20.5.3 Cold-Start & Hydration Polish | **Cold-Start Phone Modal Guard, Refresh Turso Exclusion & Normalized `activeRouteId`**: Guarded `PhoneOnboardingModal` auto-open in `StudentPortal.tsx` (`mounted && data && !data.studentPhone`) and `ParentPortal.tsx` (`mounted && data && !data.parentPhone`) against null cold-start/offline responses; added `/api/auth/refresh` to `TURSO_HIGH_FREQ_PATHS` and attached `apiLimiter`; normalized stored `u.wardRouteId \|\| u.routeId` via `normalRouteId` in `CommuteSimulationContext.tsx` `activeRouteId` initializer. | [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx) |
 | **118** | **P2** | v20.5.4 Phase 2 Rollout | **Permanent Parent Portal Enablement & SW Cache Bump**: Enabled `VITE_ENABLE_PARENT_PORTAL=true` in `render.yaml`, `.env.example`, and local `.env` (preserving `VITE_ENABLE_AREA_SKIPPING=false`), and bumped `CACHE_NAME` in `public/sw.js` to `sreenidhi-express-v20.5.4` so installed PWAs pick up the Parent Portal tab cleanly. | [`render.yaml`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/render.yaml), [`.env.example`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/.env.example), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js) |
 | **119** | **P2** | v20.5.4 Driver & Parent UI Polish | **Parent Copy Cleanup, Real Device Battery Sync, Per-Stop Manifest Dropdown & Corridor Feature Gate**: Updated SNIST wording to `University Gate`, `University Campus Arrival`, and `Campus Transport Desk` across `MobileAlertCard.tsx`, `LiveTransitTracker.tsx`, and `ParentPortal.tsx`; wired `navigator.getBattery()` (`levelchange` / `chargingchange`) in `DriverConsole.tsx` omitting fake `92%`/`86%` fallback when blocked; added clickable `expandedStopIds` per-stop dropdowns across all stops showing Student/Faculty badges, `ON BOARD`/`NOT COMING`/`WAITING` pills, and empty-stop notes; gated `NH-163 Warangal Highway Corridor Mode` behind `VITE_ENABLE_HIGHWAY_CORRIDOR_MODE === 'true'`. | [`src/components/notifications/MobileAlertCard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/notifications/MobileAlertCard.tsx), [`src/components/notifications/LiveTransitTracker.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/notifications/LiveTransitTracker.tsx), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx) |
+| **120** | **P1/P2** | v20.5.4+ Route 51 Open Registration & Plain-English UI | **Open Self-Registration Purge, Student/Faculty Flow & Jargon-Free UI**: Gated `UNIFIED_SEED_STUDENTS` (`server/excelStorage.js`) and `ROUTE_51_SEED_RIDERS` (`server/dbExtras.js`) behind `ENABLE_DEMO_SEED === 'true'` with one-time idempotent `route_51_open_registration_purge_v1` cleanup on production boots (`0` pre-seeded riders while keeping all 14 Route 51 stops, `ROUTE_TOPOLOGY`, and Admin/Driver accounts intact). Added Student/Faculty self-registration with plain-English `ACCOUNT_PENDING_VERIFICATION` handling and Admin Approve/Reject controls, plus plain everyday English labels across all 12 auth/portal/map/notification components (`npm run lint` 0 errors, `npm run build` clean, `64/64` tests passing). |
+| **121** | **P1/P2** | v20.5.5 Code-Review Hardening & E2E/CI Isolation | **Verified Roster Filtering, Dynamic Counts, Self-Contained Tests & Pre-Deploy Polish**: Set `NODE_ENV='test'`, `ENABLE_DEMO_SEED='true'`, and isolated empty Turso env vars in `tests/security.test.js`, `test_e2e_pilot.mjs`, and `scripts/load-test.mjs` (`os.tmpdir()` SQLite/Excel cleanup in `finally` + shared `JWT_SECRET`); bumped `public/sw.js` to `sreenidhi-express-v20.5.5`; added `riderType` in `getAllStudents()`, removed duplicate `riderType` in `rowToStudent()`, filtered `GET /api/students` (`DRIVER`) to `VERIFIED` only, and broadcast `REGISTRATION_VERIFIED` to `normalizeRoute(result.routeId)` (with live SSE refresh in `CommuteSimulationContext.tsx`); replaced hardcoded `26 Registered` badges with dynamic counts in `DriverConsole.tsx` and `AdminDashboard.tsx`, initialized `verifyRouteChoice` from `row.route_id` with `fallbackRouteId` on Approve, reset `expectedTomorrow`/`absentTomorrowCount` to `0`, filtered out campus terminus from `Your Stop` registration in `StudentLoginPage.tsx`, and removed stale `Route 14` / `Aarav Reddy` / `23SN1A0501` fallbacks (**65/65** unit tests, **9/9** E2E pilot stages, `test:load` 50/50 SSE & 0% errors, `npm run build` clean, `0` lint errors). | [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js), [`test_e2e_pilot.mjs`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/test_e2e_pilot.mjs), [`scripts/load-test.mjs`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/scripts/load-test.mjs), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`server/excelStorage.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/excelStorage.js), [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx), [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx) |
 
 ---
 
@@ -151,54 +153,54 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 3. [`render.yaml`](#renderyaml) — *Render Free blueprint (Singapore region) specifying Node 22.13.1 build/start commands, Phase 2 Parent Portal enabled (VITE_ENABLE_PARENT_PORTAL=true, VITE_ENABLE_AREA_SKIPPING=false), and sync:false secrets for Turso Free, Resend Email OTP, VAPID keys, and admin/driver auth.*
 4. [`vite.config.ts`](#viteconfigts) — *Vite 8 build engine configuration with React and Tailwind CSS plugins.*
 5. [`capacitor.config.ts`](#capacitorconfigts) — *Capacitor 8 Android and native mobile configuration for Sreenidhi Express (in.edu.suh.express).*
-6. [`index.html`](#indexhtml) — *HTML5 light-first application shell (#F7F9FF theme, #4F46E5 theme-color, /manifest.webmanifest link, PNG PWA/touch icons, external /pwa-install-capture.js loader without inline script CSP violations, electric pre-hydration splash, and responsive mobile viewport).*
+6. [`index.html`](#indexhtml) — *HTML5 light-first application shell (#F7F9FF theme, /manifest.webmanifest link, /pwa-install-capture.js loader, plain-English 'Loading live bus timings...' fallback, and mobile viewport)*
 7. [`public/pwa-install-capture.js`](#publicpwainstallcapturejs) — *External static CSP-compliant script capturing beforeinstallprompt events into window.__sreenidhiInstallPrompt and dispatching sreenidhi-install-prompt-ready.*
 8. [`public/manifest.webmanifest`](#publicmanifestwebmanifest) — *W3C Web App Manifest defining standalone display, theme/background colors, and PNG (192x192, 512x512, maskable 512x512) + SVG app icons for PWA installability.*
-9. [`public/sw.js`](#publicswjs) — *Versioned offline PWA Service Worker (sreenidhi-express-v20.5.4) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.*
+9. [`public/sw.js`](#publicswjs) — *Versioned offline PWA Service Worker (sreenidhi-express-v20.5.5) precaching shell/PNG/logo/install-capture assets, network-first navigation & manifest handling, and VAPID Web Push handlers*
 10. [`src/index.css`](#srcindexcss) — *Tailwind CSS 4 setup, Prismatic Daylight Glass tokens (.bg-prismatic-canvas, .prismatic-card, .electric-hero, .electric-cta, .futuristic-tile), and pulse animations (Leaflet CSS stripped).*
 11. [`server/security.js`](#serversecurityjs) — *Hardened security engine: scrypt password hashing, RFC 7519 HS256 JWT sessions (30-day JWT_TTL_SECONDS default with explicit short stream TTL overrides), brute-force IP rate-limiting, LAN & local CORS origin matching, DELETE method support, strict CSP_HEADER allowing Google Maps SDK without unsafe-inline in script-src, event allowlist validation, and time-skew gate tokens.*
 12. [`server/routeTopology.js`](#serverroutetopologyjs) — *Canonical transit route topology, area clusters, stop coordinates, and length/substring-guarded resolveStopForStudent matching engine for Route 51 & Route 14.*
-13. [`server/dbExtras.js`](#serverdbextrasjs) — *SQLite migration layer (trip_states speed analytics, trip_boundaries return-trip reset, demo_purge_v20_5, route_id on mobile_notifications & lost_and_found, reporter_sub on lost_and_found, admin_users, stop_dwell_logs), prepared statement cache, computeNextSpeedStats, hasRecentStopDwell deduplication, closeTripBoarding, uppercase bulkImportRiders, route-normalized listPushSubscriptions/listNotifications/listLostItems, saveUnverifiedStudentPhone, Route 51 seeding, and audit logging.*
-14. [`server/index.js`](#serverindexjs) — *Express 5 REST & SSE API server with timing-safe HMAC JWT auth (7d Admin / 30d Driver & Parent TTLs + POST /api/auth/refresh), /api/auth/login alias, self-signup + 1-click admin verification, hardened 24/7 self-service (IS_PROD-gated & exact stop equality) & optional Resend Email OTP reset, 150 m GPS check-in, stop-dwell deduplication, liveBus trip-end cleanup, crowd-telemetry 200 km/h jump gate & BUS_STALE SSE replay, normalized STUDENT_SAFETY_ALERT, high-freq Turso debounce exclusion, route-scoped alerts & reporter_sub-enforced Lost/Found privacy masking, and CARTO tile proxy.*
-15. [`server/excelStorage.js`](#serverexcelstoragejs) — *Real-time Excel engine with Turso pre-open snapshot restore, SQLite WAL persistence, prepared statement cache, configurable DATA_DIR / DB_FILE_PATH / EXCEL_FILE_PATH, Email/verification_status roster projection in getAllStudents, and atomic XLSX export.*
+13. [`server/dbExtras.js`](#serverdbextrasjs) — *SQLite extension tables, Route 51 open-registration `ENABLE_DEMO_SEED` gating + `route_51_open_registration_purge_v1`, atomic check-in & normalized push queries*
+14. [`server/index.js`](#serverindexjs) — *Express 5 REST API, SSE stream, JWT 30d/7d refresh (`/api/auth/refresh`), `DRIVER`-verified `/api/students` filter, route-scoped `REGISTRATION_VERIFIED` broadcast, `ACCOUNT_PENDING_VERIFICATION` copy & `reporter_sub` privacy masking*
+15. [`server/excelStorage.js`](#serverexcelstoragejs) — *Core `node:sqlite` + Excel persistence layer with production `ENABLE_DEMO_SEED` gating (`0` pre-seeded riders), `riderType` roster projection & Turso snapshot integration*
 16. [`server/tursoSnapshot.js`](#servertursosnapshotjs) — *Zero-refactor @libsql/client/http snapshot engine using non-blocking async file reads + gzip and bounded maxWaitMs = 20_000 debounced upload scheduling to store/restore SHA-256-verified 256 KB SQLite chunks in _sreenidhi_snapshots (no-op when Turso env vars are unset).*
 17. [`server/telegramNotifier.js`](#servertelegramnotifierjs) — *Automated Telegram Bot safety alert integration for student transit events and driver dispatches.*
-18. [`tests/security.test.js`](#testssecuritytestjs) — *Isolated ephemeral-tmpdir 63/63 unit & regression test suite verifying auth tokens, scrypt hashing, rate limits, gate tokens, Route 51 manifest & zero prod demo seed, optimization, billing reset, WAL tuning, push subscriptions, 14-day median ETAs, uppercase bulkImportRiders, stream tickets, OSRM cache, admin health RBAC, CSP header, OTP onboarding, multi-admin auth, Turso no-op sync, /api/auth/login, v20.5.0/v20.5.1 features, v20.5.2 hardening checks, and v20.5.3 regression checks (Issues 1–3 & persistent session refresh).*
+18. [`tests/security.test.js`](#testssecuritytestjs) — ***65/65** self-contained unit & regression tests running on isolated `os.tmpdir()` SQLite covering auth, open registration, verified Driver roster filtering, self check-in, GPS failover & CSRF/CSP*
 19. [`src/types/transit.ts`](#srctypestransitts) — *Complete TypeScript type contracts for buses, students, telemetry, geofences, and safety alerts.*
 20. [`src/config/apiConfig.ts`](#srcconfigapiconfigts) — *Environment variables, backend endpoints, and API client configuration.*
 21. [`src/data/sreenidhiData.ts`](#srcdatasreenidhidatats) — *Hyderabad NH-163 Warangal Highway transit network stops, student master roster, Route 51 manifest (18 students + 8 faculty), and fleet definitions.*
 22. [`src/main.tsx`](#srcmaintsx) — *React 19 application bootstrapping and DOM hydration with RootErrorBoundary.*
-23. [`src/App.tsx`](#srcapptsx) — *Root view router, role management, responsive edge-to-edge max-w-5xl/6xl layout, and theme synchronization.*
+23. [`src/App.tsx`](#srcapptsx) — *Root view router, role management, responsive edge-to-edge layout, theme sync & plain-English loading skeleton*
 24. [`src/context/useCommuteSimulation.ts`](#srccontextusecommutesimulationts) — *Hook exposing commute simulation context, bus state, and action dispatchers.*
-25. [`src/context/CommuteSimulationContext.tsx`](#srccontextcommutesimulationcontexttsx) — *Master React context managing live SSE stream sync, mount-only background refreshAuthSession() & stale UI logout guard, busesRef live Phone GPS watch with monotonic mid-route currentStopIndex catch-up + WakeLock, continuous BUS_STALE student crowd failover (!t.isBackupGps), getDirectedStops-unified activeBus/stepBusForward/activeStudentEtaSec/autoDriveEnabled, safe currentStopIndex-anchored triggerStopArrivalTimer, trip speed telemetry, email profile/roster hydration, geofencing, and beforeinstallprompt PWA state.*
-26. [`src/components/auth/StudentLoginPage.tsx`](#srccomponentsauthstudentloginpagetsx) — *Multi-role authentication screen featuring scrypt student/faculty login, 6-digit driver PIN input, self-registration (with optional email & fleet stop dropdown), production-aware 24/7 self-service (403 auto-switch & CODE default in PROD) & 6-digit OTP forgot-password reset, and optional parent access sign-in.*
+25. [`src/context/CommuteSimulationContext.tsx`](#srccontextcommutesimulationcontexttsx) — *Master React context managing live SSE stream sync (including `REGISTRATION_VERIFIED` roster reload), background `refreshAuthSession()`, busesRef live Phone GPS watch + WakeLock, continuous `BUS_STALE` crowd failover, `getDirectedStops`, speed telemetry & PWA install state*
+26. [`src/components/auth/StudentLoginPage.tsx`](#srccomponentsauthstudentloginpagetsx) — *Multi-role login, Student/Faculty Route 51 registration (filtering out campus terminus stops) & plain-English `CODE`/`SELF_SERVICE` password reset UI*
 27. [`src/services/firebaseSyncService.ts`](#srcservicesfirebasesyncservicets) — *Firebase Realtime Database synchronization listener for telemetry updates and active bus positioning.*
 28. [`src/components/common/MobileBottomNav.tsx`](#srccomponentscommonmobilebottomnavtsx) — *Bottom navigation bar optimized for mobile viewports and Capacitor native shells.*
 29. [`src/components/common/SreenidhiLogo.tsx`](#srccomponentscommonsreenidhilogotsx) — *Official branded Sreenidhi Express shield and bus insignia component.*
-30. [`src/components/portals/StudentPortal.tsx`](#srccomponentsportalsstudentportaltsx) — *Prismatic Daylight 4-tab Student Commuter Portal (Home, Map, Help, More) with 2-row header, electric indigo-cyan ETA window hero, native 150 m GPS check-in trigger, live stop-by-stop IST clock sequence, offline cached pass fallback, persisted emailDraft hydration, mustChangePassword contact-modal guard, and honest SAVED_UNVERIFIED phone onboarding sync.*
-31. [`src/components/portals/DriverConsole.tsx`](#srccomponentsportalsdriverconsoletsx) — *Prismatic Daylight 3-tab Driver Cockpit (Trip, Stops, Alerts) with always-on Phone GPS watch + 15s watchdog status pill, PHONE_GPS reconnect source tagging, real navigator.getBattery() telemetry (omitted when blocked), clickable per-stop Student & Faculty dropdown manifest, VITE_ENABLE_HIGHWAY_CORRIDOR_MODE-gated bypass card, server-deduplicated dwell flushing, auto WakeLock recovery, local resetTripBoarding on trip completion, live headcount hero card, IST timer, and external-advance + downstream forward-window geofence controls.*
-32. [`src/components/portals/AdminDashboard.tsx`](#srccomponentsportalsadmindashboardtsx) — *Prismatic Daylight 3-tab Transport Admin Desk (Verify, Fleet, Logs) with split verificationPage/resetQueuePage pagination, dynamic bus-list route filter, live SSE auto-refresh, trip speed analytics (min/max/avg km/h), pending verification & reset queues, multi-admin controls, fleet matrix, and health/CSV tools.*
-33. [`src/components/portals/ParentPortal.tsx`](#srccomponentsportalsparentportaltsx) — *Prismatic Daylight Parent oversight portal (feature-gated via VITE_ENABLE_PARENT_PORTAL) for tracking child bus arrival, lost item reporting, honest SAVED_UNVERIFIED phone sync, and WhatsApp/in-app safety alerts.*
+30. [`src/components/portals/StudentPortal.tsx`](#srccomponentsportalsstudentportaltsx) — *Student/Faculty portal with plain-English boarding & alert cards, zero legacy demo fallbacks, cold-start modal guard, 150m GPS check-in & live Route 51 ETA*
+31. [`src/components/portals/DriverConsole.tsx`](#srccomponentsportalsdriverconsoletsx) — *Driver console with live `navigator.getBattery()`, dynamic Student/Faculty counts (`0` initial expected/absent counters), clickable per-stop rider dropdown & plain-English pills*
+32. [`src/components/portals/AdminDashboard.tsx`](#srccomponentsportalsadmindashboardtsx) — *Admin command center with `row.route_id`-initialized Approve/Reject pending rider controls (`fallbackRouteId`), live dynamic route counts, split queue pagination, speed cards & dynamic route selectors*
+33. [`src/components/portals/ParentPortal.tsx`](#srccomponentsportalsparentportaltsx) — *Parent guardian portal with plain-English University Gate & Test Alert copy, `Route 51` placeholders & safe cold-start checks*
 34. [`src/services/corridorProjection.ts`](#srcservicescorridorprojectionts) — *Equirectangular GPS-to-route segment projection, advanceMonotonicStopIndex mid-route catch-up helper, Haversine meter distance, 3-sample inverse-accuracy GPS smoothing (filterAndSmoothGpsSample <= 60 m / <= 120 km/h), and sliding-window <= 9-waypoint buildGoogleMapsRouteUrl Directions helper.*
-35. [`src/components/map/MetroSchematicMap.tsx`](#srccomponentsmapmetroschematicmaptsx) — *Unified responsive ₹0 GPS-Driven Curved Metro-Style SVG Schematic Map rendered with all stops inside a horizontally scrollable track on Home compact preview and Map/Driver/Admin/Parent views, next-stop live Google Maps Directions progression (avoiding passed-stop U-turns), smart user-scroll-respecting auto-centering, +8px lower-label bus pin clearance, and external HUD bars.*
-36. [`scripts/load-test.mjs`](#scriptsloadtestmjs) — *Zero-dependency concurrency and load benchmark validating SSE connections, sub-100ms latency, and 0% error rate.*
+35. [`src/components/map/MetroSchematicMap.tsx`](#srccomponentsmapmetroschematicmaptsx) — *Curved live corridor map with plain-English headings, OSRM geometry & forward-only 9-waypoint Google Maps directions*
+36. [`scripts/load-test.mjs`](#scriptsloadtestmjs) — *Isolated zero-dependency concurrency & load benchmark (`os.tmpdir()` SQLite/Excel cleanup in `finally`, `ENABLE_DEMO_SEED='true'`, empty Turso vars, shared `JWT_SECRET`, 50 SSE streams, 100 HTTP requests)*
 37. [`src/services/eventQueue.ts`](#srcserviceseventqueuets) — *IndexedDB resilient offline event queue with priority eviction, backoff retry, and idempotency keys.*
-38. [`src/services/excelService.ts`](#srcservicesexcelservicets) — *Central API client handling authenticated JWT sessions, /api/auth/login, refreshAuthSession() & synced clearAuthSession(), 24/7 self-service (with HTTP status propagation) & OTP resets, 150 m selfCheckInBoarding, crowd-telemetry fallback, PhoneOnboardingModal SAVED_UNVERIFIED support, public getServerBaseUrl() / authHeaders(), and offline sync.*
+38. [`src/services/excelService.ts`](#srcservicesexcelservicets) — *Typed REST & SSE client service with `refreshAuthSession()`, typed `route_id`/`rider_type` pending verifications, plain-English error helpers & GPS check-in payload*
 39. [`src/services/osrmRoutingService.ts`](#srcservicesosrmroutingservicets) — *OSRM routing engine for real-world road network path-following along NH-163 Warangal Highway.*
 40. [`src/services/firebaseService.ts`](#srcservicesfirebaseservicets) — *Firebase Realtime Database synchronization for cross-device live bus telematics.*
 41. [`src/services/nativeDeviceService.ts`](#srcservicesnativedeviceservicets) — *Capacitor + web mobile hardware bridge: Screen WakeLock management, dev-only SW cache cleanup, haptics, local notifications, watchLiveGps with 3-sample smoothing & 15s stall watchdog, and getCurrentFix() for 150 m proximity self check-in (BLE code removed).*
 42. [`src/services/audioSpeechService.ts`](#srcservicesaudiospeechservicets) — *Web Speech API and audio chimes for driver voice HUD alerts and wake-up notifications.*
 43. [`src/services/mapsService.ts`](#srcservicesmapsservicets) — *Google Maps calculated live ETA engine providing exact HH:MM:SS arrival countdowns.*
-44. [`src/components/notifications/MobileAlertCard.tsx`](#srccomponentsnotificationsmobilealertcardtsx) — *In-app alert drawer and notification preferences component.*
+44. [`src/components/notifications/MobileAlertCard.tsx`](#srccomponentsnotificationsmobilealertcardtsx) — *Plain-English bus milestone notification card (`Bus Started`, `5 min away`, `University Campus`, `Preview how live arrival alerts look on your phone`)*
 45. [`src/components/notifications/PhoneOnboardingModal.tsx`](#srccomponentsnotificationsphoneonboardingmodaltsx) — *Phone onboarding modal passing explicit verified status via onSuccess(phone, verified) across verified OTP flows and SAVED_UNVERIFIED ₹0 fallbacks.*
-46. [`src/components/notifications/SmsMessageDrawer.tsx`](#srccomponentsnotificationssmsmessagedrawertsx) — *Simulated SMS message drawer for zero-cost testing and device demonstration.*
-47. [`src/components/notifications/LiveTransitTracker.tsx`](#srccomponentsnotificationslivetransittrackertsx) — *Live transit HUD widget showing real-time ETA, bus stop milestones, and driver contact.*
+46. [`src/components/notifications/SmsMessageDrawer.tsx`](#srccomponentsnotificationssmsmessagedrawertsx) — *Plain-English alert preview & transport message drawer*
+47. [`src/components/notifications/LiveTransitTracker.tsx`](#srccomponentsnotificationslivetransittrackertsx) — *Plain-English 4-milestone student trip progress tracker (`Bus Started` -> `University Campus Arrival`)*
 48. [`src/components/modals/ApiKeyModal.tsx`](#srccomponentsmodalsapikeymodaltsx) — *Configuration dialog for optional external API keys (Google Maps, Firebase).*
 49. [`src/components/modals/InstallAppModal.tsx`](#srccomponentsmodalsinstallappmodaltsx) — *PWA installability dialog integrating 1-tap beforeinstallprompt installation alongside Android, iOS Safari, and Desktop setup instructions.*
 50. [`src/services/commuteSafetyEngine.ts`](#srcservicescommutesafetyenginets) — *Commute safety anomaly detection engine monitoring student walking pace and unexpected route deviation.*
 51. [`src/services/notificationService.ts`](#srcservicesnotificationservicets) — *Notification client service dispatching safety alerts via backend proxy.*
 52. [`scripts/generate-env.js`](#scriptsgenerateenvjs) — *Secure environment configuration generator with cryptographic PIN and JWT secret generation.*
-53. [`test_e2e_pilot.mjs`](#teste2epilotmjs) — *Automated 9-stage end-to-end API integration and workflow verification suite.*
+53. [`test_e2e_pilot.mjs`](#teste2epilotmjs) — *Self-contained 9-stage E2E pilot API & workflow suite (`NODE_ENV='test'`, scrypt test admin hash, isolated SQLite/Turso)*
 54. [`.github/workflows/ci.yml`](#githubworkflowsciyml) — *Automated GitHub Actions CI/CD pipeline verifying lint, security unit tests (npm test), production Vite build, 9-stage E2E pilot (npm run test:pilot), and SSE concurrency load test on Node 22.*
 
 ---
@@ -266,9 +268,7 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
     "node": ">=22.12.0"
   }
 }
-
 ```
-
 ---
 
 ## 2. `.node-version` <a id="nodeversion"></a>
@@ -276,11 +276,9 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 **Description:** Node.js runtime version pin (22.13.1) for unflagged node:sqlite support in cloud builds.  
 **File Path:** `sreenidhi-express/.node-version`  
 
-```text
-22.13.1
-
 ```
-
+22.13.1
+```
 ---
 
 ## 3. `render.yaml` <a id="renderyaml"></a>
@@ -339,9 +337,7 @@ services:
         sync: false
       - key: RESEND_FROM_EMAIL
         sync: false
-
 ```
-
 ---
 
 ## 4. `vite.config.ts` <a id="viteconfigts"></a>
@@ -388,9 +384,7 @@ export default defineConfig({
     },
   },
 });
-
 ```
-
 ---
 
 ## 5. `capacitor.config.ts` <a id="capacitorconfigts"></a>
@@ -418,9 +412,7 @@ const config: CapacitorConfig = {
 };
 
 export default config;
-
 ```
-
 ---
 
 ## 6. `index.html` <a id="indexhtml"></a>
@@ -492,7 +484,7 @@ export default config;
           Sreenidhi Express
         </h2>
         <p style="font-size: 13px; color: #64748B; margin: 0 0 20px; max-width: 300px; line-height: 1.5;">
-          Connecting to live campus telemetry...
+          Loading live bus timings...
         </p>
         <div style="width: 150px; height: 4px; background: rgba(79,70,229,0.12); border-radius: 9999px; overflow: hidden; position: relative;">
           <div style="width: 55%; height: 100%; background: linear-gradient(90deg, #4F46E5, #06B6D4); border-radius: 9999px; animation: pulse-subtle 1.1s ease-in-out infinite;"></div>
@@ -502,9 +494,7 @@ export default config;
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-
 ```
-
 ---
 
 ## 7. `public/pwa-install-capture.js` <a id="publicpwainstallcapturejs"></a>
@@ -519,9 +509,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
   window.__sreenidhiInstallPrompt = e;
   window.dispatchEvent(new Event('sreenidhi-install-prompt-ready'));
 });
-
 ```
-
 ---
 
 ## 8. `public/manifest.webmanifest` <a id="publicmanifestwebmanifest"></a>
@@ -567,9 +555,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
     }
   ]
 }
-
 ```
-
 ---
 
 ## 9. `public/sw.js` <a id="publicswjs"></a>
@@ -579,7 +565,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 
 ```javascript
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.5.4';
+const CACHE_NAME = 'sreenidhi-express-v20.5.5';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -753,9 +739,7 @@ self.addEventListener('notificationclick', (event) => {
     })
   );
 });
-
 ```
-
 ---
 
 ## 10. `src/index.css` <a id="srcindexcss"></a>
@@ -1074,9 +1058,7 @@ self.addEventListener('notificationclick', (event) => {
   background-size: 200% 200%;
   animation: holo-sheen 12s ease infinite;
 }
-
 ```
-
 ---
 
 ## 11. `server/security.js` <a id="serversecurityjs"></a>
@@ -1348,9 +1330,7 @@ export function utcStamp(input) {
   const ms = Number.isFinite(t) && t <= now + 60_000 && t > now - 7 * 864e5 ? t : now;
   return new Date(ms).toISOString().replace('T', ' ').slice(0, 19);
 }
-
 ```
-
 ---
 
 ## 12. `server/routeTopology.js` <a id="serverroutetopologyjs"></a>
@@ -2640,9 +2620,7 @@ export const ROUTE_51_SEED_RIDERS = [
     area_cluster_id: 'cluster-ameerpet-begumpet',
   },
 ];
-
 ```
-
 ---
 
 ## 13. `server/dbExtras.js` <a id="serverdbextrasjs"></a>
@@ -2943,58 +2921,60 @@ export function createExtras(db) {
       console.warn('[dbExtras] Student topology backfill non-fatal:', e);
     }
 
-    // Seed Route 51 manifest riders (18 students + 8 faculty/staff)
+    let openRegPurged = false;
+
+    // Seed Route 51 manifest riders and demo fixtures ONLY when ENABLE_DEMO_SEED === 'true'
     try {
-      const isProd = process.env.NODE_ENV === 'production';
       const studentHash = 'scrypt$16384$8$1$kIJS-k9SIMhCdQRXXY4quA$MOO7S-6r3W_s4MDdjgqeKXo_H5MEg7Oin-5JyTmFPfKE45cCCqa1G9pJ2KTXjBUxcggrIUAAq_d2LybzoYv92A';
       const facultyHash = 'scrypt$16384$8$1$xMK1uRnRMbrm-8jCV4yAhw$i8-SdYytyncjSAGzUuMtaZYh-hE91GM4jK3yk3wNp0i4-DEs2P5m7oiisGhaGtafJCA6nYE-KNL3MDevglflww';
-      const insertRider = db.prepare(`
-        INSERT OR IGNORE INTO students
-        (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, password_hash, stop_id, area_cluster_id, rider_type, gender)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      const updateRider = db.prepare(`
-        UPDATE students
-        SET password_hash = COALESCE(password_hash, ?),
-            stop_id = COALESCE(stop_id, ?),
-            area_cluster_id = COALESCE(area_cluster_id, ?),
-            rider_type = COALESCE(rider_type, ?),
-            gender = COALESCE(gender, ?)
-        WHERE roll_number = ?
-      `);
-      for (const r of ROUTE_51_SEED_RIDERS) {
-        const initialPasswordHash = isProd ? null : (r.rider_type === 'FACULTY' ? facultyHash : studentHash);
-        insertRider.run(
-          r.roll_number,
-          r.name,
-          r.program,
-          r.route_id,
-          r.pickup_stop,
-          r.parent_name,
-          r.parent_phone,
-          r.pass_status,
-          r.registered_at,
-          r.last_active,
-          initialPasswordHash,
-          r.stop_id,
-          r.area_cluster_id,
-          r.rider_type,
-          r.gender
-        );
-        updateRider.run(
-          initialPasswordHash,
-          r.stop_id,
-          r.area_cluster_id,
-          r.rider_type,
-          r.gender,
-          r.roll_number
-        );
-      }
-      db.prepare("INSERT OR IGNORE INTO migration_flags (name, applied_at) VALUES ('route_51_manifest_seed_v1', ?)").run(Date.now());
-      console.log('[dbExtras] Seeded 26 Route 51 manifest riders (18 students, 8 faculty)');
 
-      // Legacy demo accounts, fake applications, and demo parent codes are only seeded when ENABLE_DEMO_SEED === 'true'
       if (demoSeedEnabled) {
+        const isProd = process.env.NODE_ENV === 'production';
+        const insertRider = db.prepare(`
+          INSERT OR IGNORE INTO students
+          (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, password_hash, stop_id, area_cluster_id, rider_type, gender)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        const updateRider = db.prepare(`
+          UPDATE students
+          SET password_hash = COALESCE(password_hash, ?),
+              stop_id = COALESCE(stop_id, ?),
+              area_cluster_id = COALESCE(area_cluster_id, ?),
+              rider_type = COALESCE(rider_type, ?),
+              gender = COALESCE(gender, ?)
+          WHERE roll_number = ?
+        `);
+        for (const r of ROUTE_51_SEED_RIDERS) {
+          const initialPasswordHash = isProd ? null : (r.rider_type === 'FACULTY' ? facultyHash : studentHash);
+          insertRider.run(
+            r.roll_number,
+            r.name,
+            r.program,
+            r.route_id,
+            r.pickup_stop,
+            r.parent_name,
+            r.parent_phone,
+            r.pass_status,
+            r.registered_at,
+            r.last_active,
+            initialPasswordHash,
+            r.stop_id,
+            r.area_cluster_id,
+            r.rider_type,
+            r.gender
+          );
+          updateRider.run(
+            initialPasswordHash,
+            r.stop_id,
+            r.area_cluster_id,
+            r.rider_type,
+            r.gender,
+            r.roll_number
+          );
+        }
+        db.prepare("INSERT OR IGNORE INTO migration_flags (name, applied_at) VALUES ('route_51_manifest_seed_v1', ?)").run(Date.now());
+        console.log('[dbExtras] Seeded 26 Route 51 manifest riders (18 students, 8 faculty)');
+
         if (process.env.NODE_ENV !== 'production') {
           const legacyRolls = ['23SN1A0501', '23SN1A0542', '23SN1A0588', '23SN1A1208', '23SN1A0419'];
           const updateLegacy = db.prepare('UPDATE students SET password_hash = COALESCE(password_hash, ?) WHERE roll_number = ?');
@@ -3053,10 +3033,45 @@ export function createExtras(db) {
           db.prepare("DELETE FROM students WHERE roll_number IN ('23SN1A0501', '23SN1A0542', '23SN1A0588', '23SN1A1208', '23SN1A0419')").run();
           db.prepare("INSERT OR IGNORE INTO migration_flags (name, applied_at) VALUES ('demo_purge_v20_5', ?)").run(Date.now());
         }
+
+        // One-time open registration purge for restored Turso snapshots: clears pre-seeded Route 51 & legacy riders once
+        // without touching real self-registered students/faculty afterward.
+        const openRegPurgeDone = db.prepare("SELECT 1 FROM migration_flags WHERE name = 'route_51_open_registration_purge_v1'").get();
+        if (!openRegPurgeDone) {
+          const seedRolls = new Set(
+            ROUTE_51_SEED_RIDERS.map((r) => String(r.roll_number || '').trim().toUpperCase()).filter(Boolean)
+          );
+          const legacyRows = db.prepare("SELECT roll_number FROM students WHERE UPPER(roll_number) LIKE '23SN1A%'").all();
+          for (const lr of legacyRows) {
+            if (lr?.roll_number) seedRolls.add(String(lr.roll_number).trim().toUpperCase());
+          }
+          seedRolls.add('SUH24AIM014');
+
+          tx(() => {
+            if (seedRolls.size > 0) {
+              const rolls = [...seedRolls];
+              const ph = rolls.map(() => '?').join(', ');
+              db.prepare(`DELETE FROM students WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM boarding_attendance WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM absences WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM telegram_link_codes WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM push_subscriptions WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM notification_preferences WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM return_trip_changes WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM ride_feedback WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+              db.prepare(`DELETE FROM applications WHERE UPPER(roll_number) IN (${ph})`).run(...rolls);
+            }
+            db.prepare("INSERT OR IGNORE INTO migration_flags (name, applied_at) VALUES ('route_51_open_registration_purge_v1', ?)").run(Date.now());
+          });
+          openRegPurged = true;
+          console.log('[dbExtras] Purged pre-seeded Route 51 riders once (route_51_open_registration_purge_v1)');
+        }
       }
     } catch (e) {
-      console.warn('[dbExtras] Route 51 seeding non-fatal:', e);
+      console.warn('[dbExtras] Route 51 seeding/purge non-fatal:', e);
     }
+
+    return { openRegPurged };
   }
 
   /** Run fn atomically (DatabaseSync has no .transaction helper). */
@@ -4328,38 +4343,49 @@ export function createExtras(db) {
   }
 
   /* ---------------- Self-Signup & Transport Office 1-Click Verification ---------------- */
-  function createPendingStudent({ rollNumber, name, email, passwordHash, studentPhone, pickupStop }) {
+  function createPendingStudent({ rollNumber, name, email, passwordHash, studentPhone, pickupStop, routeId, riderType }) {
     const roll = String(rollNumber || '').trim().toUpperCase();
     if (!roll) return false;
     const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
     const cleanPhone = String(studentPhone || '').replace(/\D/g, '').slice(-10);
+    const cleanRoute = routeId ? normalizeRouteTopologyId(String(routeId).trim()) : 'route-51';
+    const cleanRiderType = String(riderType || '').trim().toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT';
+    const programLabel = cleanRiderType === 'FACULTY' ? 'Faculty' : 'B.Tech';
+    const cleanStop = String(pickupStop || '').trim();
+    const resolved = resolveStopForStudent(cleanRoute, cleanStop);
     const r = db.prepare(`
       INSERT OR IGNORE INTO students (
         roll_number, name, email, program, route_id, pickup_stop,
+        stop_id, area_cluster_id,
         parent_name, parent_phone, pass_status, fee_status,
         registered_at, last_active, password_hash,
         student_phone, student_phone_verified, must_change_password,
         rider_type, verification_status
-      ) VALUES (?, ?, ?, 'B.Tech', 'UNASSIGNED', ?, 'Parent', '', 'ACTIVE', 'PAID', ?, ?, ?, ?, 0, 0, 'STUDENT', 'PENDING_VERIFICATION')
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Parent', '', 'ACTIVE', 'PAID', ?, ?, ?, ?, 0, 0, ?, 'PENDING_VERIFICATION')
     `).run(
       roll,
       String(name || '').trim(),
       String(email || '').trim().toLowerCase(),
-      String(pickupStop || '').trim(),
+      programLabel,
+      cleanRoute,
+      cleanStop,
+      resolved?.stopId || null,
+      resolved?.areaClusterId || null,
       now,
       now,
       passwordHash || null,
-      cleanPhone
+      cleanPhone,
+      cleanRiderType
     );
     return r.changes === 1;
   }
 
   function listPendingVerifications() {
     return db.prepare(`
-      SELECT roll_number, name, email, student_phone, pickup_stop, registered_at, verification_status
+      SELECT roll_number, name, email, student_phone, route_id, pickup_stop, rider_type, registered_at, verification_status
       FROM students
       WHERE verification_status = 'PENDING_VERIFICATION'
-      ORDER BY roll_number ASC
+      ORDER BY registered_at DESC, roll_number ASC
     `).all();
   }
 
@@ -4492,9 +4518,7 @@ export function createExtras(db) {
     createPendingStudent, listPendingVerifications, verifyStudentRegistration,
     getAdminUser, hasAnyActiveAdmin, listAdminUsers, createAdminUser, setAdminUserActive, setAdminPasswordHash };
 }
-
 ```
-
 ---
 
 ## 14. `server/index.js` <a id="serverindexjs"></a>
@@ -4550,7 +4574,10 @@ const distPath = path.resolve(__dirname, '../dist');
 const PORT = Number(process.env.PORT) || 3001;
 
 const extras = createExtras(db);
-extras.migrate();
+const migrateResult = extras.migrate();
+if (migrateResult?.openRegPurged) {
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 1000);
+}
 
 async function sendWebPush({ roll, routeId, userType, title, body, url = '/' } = {}) {
   if (!vapidConfigured) return;
@@ -4810,6 +4837,8 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const studentPhone = String(req.body?.studentPhone || '').replace(/\D/g, '').slice(-10);
   const pickupStop = str(req.body?.pickupStop, 80, 'pickupStop').trim();
+  const routeId = req.body?.routeId ? normalizeRoute(str(req.body.routeId, 40, 'routeId')) : 'route-51';
+  const riderType = String(req.body?.riderType || '').trim().toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT';
 
   if (password.length < 8) throw new HttpError(400, 'Password must be at least 8 characters');
   if (studentPhone.length !== 10) throw new HttpError(400, 'Please enter a valid 10-digit mobile number');
@@ -4818,7 +4847,7 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
   if (existing) {
     return res.status(409).json({
       success: false,
-      error: 'Roll number is already registered. Sign in or contact the Transport Office.',
+      error: 'This Roll / Faculty ID is already registered. Sign in or contact the Transport Office.',
     });
   }
 
@@ -4830,11 +4859,13 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
     passwordHash,
     studentPhone,
     pickupStop,
+    routeId,
+    riderType,
   });
   if (!created) {
     return res.status(409).json({
       success: false,
-      error: 'Roll number is already registered.',
+      error: 'This Roll / Faculty ID is already registered.',
     });
   }
 
@@ -4843,15 +4874,17 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
     'Alert ID': `REG-${Date.now()}`,
     'Recipient Name': 'Transport Office',
     Category: 'REGISTRATION',
-    Title: 'New Student Self-Signup',
-    Message: `${name} (${rollNumber}) requested stop "${pickupStop}" — awaiting 1-click verification.`,
+    Title: `New ${riderType === 'FACULTY' ? 'Faculty' : 'Student'} Signup`,
+    Message: `${name} (${rollNumber}, ${routeId}) requested stop "${pickupStop}" — waiting for approval.`,
     'Delivery Status': 'PENDING',
   });
 
   broadcast('REGISTRATION_CREATED', {
     rollNumber,
     name,
+    routeId,
     pickupStop,
+    riderType,
     studentPhone,
     email,
     timestamp: Date.now(),
@@ -4861,7 +4894,7 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
     success: true,
     status: 'PENDING_VERIFICATION',
     rollNumber,
-    message: 'Submitted — awaiting Transport Office tick-mark approval & bus assignment.',
+    message: 'Account created! A Transport Admin will approve your account before you can log in.',
   });
 });
 
@@ -4870,13 +4903,13 @@ async function handleStudentLogin(req, res) {
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const row = extras.getStudentRow(roll);
   const ok = row?.password_hash ? await verifyPassword(password, row.password_hash) : await verifyDummy(password);
-  if (!ok) return res.status(401).json({ success: false, error: 'Invalid roll number or password' }); // same message for both cases
+  if (!ok) return res.status(401).json({ success: false, error: 'Invalid Roll / Faculty ID or password' }); // same message for both cases
 
   if (row.verification_status === 'PENDING_VERIFICATION') {
     return res.status(403).json({
       success: false,
       code: 'ACCOUNT_PENDING_VERIFICATION',
-      error: 'Your registration is awaiting Transport Office verification.',
+      error: 'Your account is waiting for Transport Admin approval. Please check back soon.',
     });
   }
   if (row.verification_status === 'REJECTED') {
@@ -5414,7 +5447,11 @@ app.get('/api/students', requireAuth, apiLimiter, (req, res) => {
   const { role, sub, routeId } = req.user;
   if (role === 'ADMIN') { const s = getAllStudents(false); return res.json({ success: true, count: s.length, students: s, piiMasked: false }); }
   if (role === 'STUDENT' || role === 'PARENT') { const r = extras.getStudentRow(role === 'PARENT' ? req.user.wardRoll : sub); return res.json({ success: true, count: 1, students: r ? [rowToStudent(r)] : [], piiMasked: true }); }
-  const mine = getAllStudents(true).filter((s) => normalizeRoute(s['Assigned Route']) === normalizeRoute(routeId));
+  const mine = getAllStudents(true).filter(
+    (s) =>
+      normalizeRoute(s['Assigned Route']) === normalizeRoute(routeId) &&
+      (s.verification_status || 'VERIFIED') === 'VERIFIED'
+  );
   res.json({ success: true, count: mine.length, students: mine, piiMasked: true });
 });
 
@@ -7511,13 +7548,18 @@ app.post('/api/admin/students/:rollNumber/verify', requireRole('ADMIN'), (req, r
   } catch {}
 
   scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 500);
-  broadcast('REGISTRATION_VERIFIED', {
+  const verifyPayload = {
     rollNumber: result.rollNumber || rollNumber,
     verificationStatus: result.verificationStatus,
     routeId: result.routeId || routeId,
     pickupStop: result.pickupStop || pickupStop,
     timestamp: Date.now(),
-  }, 'ADMIN');
+  };
+  broadcast(
+    'REGISTRATION_VERIFIED',
+    verifyPayload,
+    approved && result.routeId ? normalizeRoute(result.routeId) : 'ADMIN'
+  );
 
   res.json(result);
 });
@@ -7769,9 +7811,7 @@ if (isMainModule) {
 }
 
 export { app, server, sseClients, usedStreamTickets, liveBus, staleFlag, tileCache, isPlanLocked, getFirstDepartureUtcMs };
-
 ```
-
 ---
 
 ## 15. `server/excelStorage.js` <a id="serverexcelstoragejs"></a>
@@ -8358,17 +8398,15 @@ const UNIFIED_SEED_STUDENTS = [
   },
 ];
 
-// Seed initial student records if empty
+// Seed initial student records if empty (strictly gated to demo/test mode)
 const countStmt = prep('SELECT COUNT(*) as cnt FROM students');
 const { cnt } = countStmt.get();
-if (cnt === 0) {
+if (cnt === 0 && process.env.ENABLE_DEMO_SEED === 'true') {
   const insertStudent = prep(`
     INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, rider_type, gender)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  const enableDemoSeed = process.env.ENABLE_DEMO_SEED === 'true';
   UNIFIED_SEED_STUDENTS.forEach((s) => {
-    if (!enableDemoSeed && /^23SN1A/i.test(String(s.roll_number || ''))) return;
     insertStudent.run(
       s.roll_number,
       s.name,
@@ -8771,6 +8809,7 @@ export function getAllStudents(maskPhone = true) {
     'Parent Name': s.parent_name,
     'Parent Phone': maskPhone ? maskPhoneNumber(s.parent_phone) : s.parent_phone,
     'Pass Status': s.pass_status,
+    riderType: (s.rider_type || 'STUDENT').toUpperCase(),
     Email: s.email || '',
     email: s.email || '',
     verification_status: s.verification_status || 'VERIFIED',
@@ -8855,9 +8894,7 @@ export function createSqliteBackup() {
     backupPath,
   };
 }
-
 ```
-
 ---
 
 ## 16. `server/tursoSnapshot.js` <a id="servertursosnapshotjs"></a>
@@ -9164,9 +9201,7 @@ export async function flushTursoSnapshotNow(db, dbFilePath) {
   }
   return uploadSqliteSnapshotToTurso(db, dbFilePath);
 }
-
 ```
-
 ---
 
 ## 17. `server/telegramNotifier.js` <a id="servertelegramnotifierjs"></a>
@@ -9227,9 +9262,7 @@ export async function sendTelegramAlert(chatId, messageHtml) {
     return { success: false, mode: 'NETWORK_ERROR', error: String(err) };
   }
 }
-
 ```
-
 ---
 
 ## 18. `tests/security.test.js` <a id="testssecuritytestjs"></a>
@@ -9249,23 +9282,27 @@ const ephemeralTestDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sreenidhi-test-'
 process.env.DATA_DIR = ephemeralTestDir;
 process.env.DB_FILE_PATH = path.join(ephemeralTestDir, 'transitpulse.db');
 process.env.EXCEL_FILE_PATH = path.join(ephemeralTestDir, 'sreenidhi_transit_master.xlsx');
+process.env.NODE_ENV = 'test';
+process.env.ENABLE_DEMO_SEED = 'true';
+process.env.TURSO_DATABASE_URL = '';
+process.env.TURSO_AUTH_TOKEN = '';
 
-import {
+const {
   signToken, verifyToken, hashPassword, verifyPassword, rateLimit, gateToken, verifyGateToken,
   normalizeRoute, validateEvent, utcStamp, escapeHtml, HttpError, haversineKm, CSP_HEADER,
-} from '../server/security.js';
-import { createExtras, computeNextSpeedStats } from '../server/dbExtras.js';
+} = await import('../server/security.js');
+const { createExtras, computeNextSpeedStats } = await import('../server/dbExtras.js');
 const { db, DB_FILE_PATH } = await import('../server/excelStorage.js');
 const { app, isPlanLocked, getFirstDepartureUtcMs } = await import('../server/index.js');
-import {
+const {
   isTursoConfigured,
   getTursoSyncStatus,
   restoreSqliteFromTursoIfConfigured,
   uploadSqliteSnapshotToTurso,
   scheduleTursoSnapshotUpload,
   flushTursoSnapshotNow,
-} from '../server/tursoSnapshot.js';
-import { advanceMonotonicStopIndex, buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } from '../src/services/corridorProjection.ts';
+} = await import('../server/tursoSnapshot.js');
+const { advanceMonotonicStopIndex, buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } = await import('../src/services/corridorProjection.ts');
 
 after(() => {
   try {
@@ -9686,18 +9723,25 @@ test('production hardening: PRAGMA busy_timeout active and PARENT51 omitted in p
   assert.equal(timeoutRow.timeout, 5000, 'SQLite busy_timeout must be 5000ms');
 
   const origEnv = process.env.NODE_ENV;
+  const origDemoSeed = process.env.ENABLE_DEMO_SEED;
   try {
     process.env.NODE_ENV = 'production';
+    delete process.env.ENABLE_DEMO_SEED;
     const testDb = new DatabaseSync(':memory:');
     testDb.exec(`CREATE TABLE students (roll_number TEXT PRIMARY KEY, name TEXT NOT NULL, program TEXT NOT NULL, route_id TEXT NOT NULL, pickup_stop TEXT NOT NULL,
       parent_name TEXT NOT NULL, parent_phone TEXT NOT NULL, pass_status TEXT NOT NULL DEFAULT 'ACTIVE', registered_at TEXT NOT NULL, last_active TEXT NOT NULL);
-      CREATE TABLE boarding_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT, roll_number TEXT, name TEXT, route_id TEXT, stop_name TEXT, event_type TEXT, check_in_method TEXT, notes TEXT);`);
+      CREATE TABLE boarding_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT, roll_number TEXT, name TEXT, route_id TEXT, stop_name TEXT, event_type TEXT, check_in_method TEXT, notes TEXT);
+      CREATE TABLE return_trip_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT, roll_number TEXT, name TEXT, route_id TEXT, original_drop TEXT, selected_drop TEXT, notification_status TEXT);`);
     const prodExtras = createExtras(testDb);
     prodExtras.migrate();
     const parentCodeRow = testDb.prepare("SELECT * FROM telegram_link_codes WHERE code = 'PARENT51'").get();
     assert.equal(parentCodeRow, undefined, 'PARENT51 must not exist in production');
+    const stuCount = testDb.prepare('SELECT COUNT(*) as c FROM students').get().c;
+    assert.equal(stuCount, 0, 'Production boot must seed 0 students when ENABLE_DEMO_SEED is unset');
   } finally {
     process.env.NODE_ENV = origEnv;
+    if (origDemoSeed !== undefined) process.env.ENABLE_DEMO_SEED = origDemoSeed;
+    else delete process.env.ENABLE_DEMO_SEED;
   }
 });
 
@@ -11613,11 +11657,155 @@ test('v20.5.3 Persistent Sessions: 30d/7d TTLs, POST /api/auth/refresh extends s
   }
 });
 
+test('open registration purge v1: wipes pre-seeded Route 51 riders once when ENABLE_DEMO_SEED is unset and preserves later real users', () => {
+  const origDemoSeed = process.env.ENABLE_DEMO_SEED;
+  const memDb = new DatabaseSync(':memory:');
+  memDb.exec(`
+    CREATE TABLE students (roll_number TEXT PRIMARY KEY, name TEXT NOT NULL, program TEXT NOT NULL, route_id TEXT NOT NULL, pickup_stop TEXT NOT NULL,
+      parent_name TEXT NOT NULL, parent_phone TEXT NOT NULL, pass_status TEXT NOT NULL DEFAULT 'ACTIVE', registered_at TEXT NOT NULL, last_active TEXT NOT NULL);
+    CREATE TABLE boarding_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, roll_number TEXT NOT NULL, name TEXT, route_id TEXT, stop_name TEXT, event_type TEXT, check_in_method TEXT, notes TEXT);
+    CREATE TABLE return_trip_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, roll_number TEXT NOT NULL, name TEXT, route_id TEXT, original_drop TEXT, selected_drop TEXT, notification_status TEXT);
+  `);
+  try {
+    // Step 1: Simulate existing snapshot previously seeded with 26 Route 51 riders
+    process.env.ENABLE_DEMO_SEED = 'true';
+    const seededExtras = createExtras(memDb);
+    seededExtras.migrate();
+    assert.equal(memDb.prepare('SELECT COUNT(*) as c FROM students').get().c, 26);
+
+    // Step 2: Boot in open-registration mode (ENABLE_DEMO_SEED unset)
+    delete process.env.ENABLE_DEMO_SEED;
+    const prodExtras = createExtras(memDb);
+    const res1 = prodExtras.migrate();
+    assert.equal(res1.openRegPurged, true);
+    assert.equal(memDb.prepare('SELECT COUNT(*) as c FROM students').get().c, 0);
+
+    // Step 3: Real student and real faculty member self-register after purge
+    assert.equal(
+      prodExtras.createPendingStudent({
+        rollNumber: 'REAL26STU01',
+        name: 'Real Student',
+        email: '',
+        passwordHash: 'hash1',
+        studentPhone: '9876543210',
+        pickupStop: 'Erragadda',
+        routeId: 'route-51',
+        riderType: 'STUDENT',
+      }),
+      true
+    );
+    assert.equal(
+      prodExtras.createPendingStudent({
+        rollNumber: 'FAC400099',
+        name: 'Real Faculty',
+        email: '',
+        passwordHash: 'hash2',
+        studentPhone: '9876543211',
+        pickupStop: 'Lalapet',
+        routeId: 'route-51',
+        riderType: 'FACULTY',
+      }),
+      true
+    );
+    // Even if a future student happens to have a seeded roll number after the one-time purge flag is set, it stays untouched
+    assert.equal(
+      prodExtras.createPendingStudent({
+        rollNumber: '26011CSEAI0109',
+        name: 'Real Re-Registered Student',
+        email: '',
+        passwordHash: 'hash3',
+        studentPhone: '9876543212',
+        pickupStop: 'Erragadda',
+        routeId: 'route-51',
+        riderType: 'STUDENT',
+      }),
+      true
+    );
+
+    // Step 4: Subsequent restart must NOT purge again
+    const res2 = prodExtras.migrate();
+    assert.equal(res2.openRegPurged, false);
+    assert.equal(memDb.prepare('SELECT COUNT(*) as c FROM students').get().c, 3);
+    assert.equal(prodExtras.getStudentRow('FAC400099')?.rider_type, 'FACULTY');
+  } finally {
+    if (origDemoSeed !== undefined) process.env.ENABLE_DEMO_SEED = origDemoSeed;
+    else delete process.env.ENABLE_DEMO_SEED;
+    memDb.close();
+  }
+});
+
+test('driver roster: GET /api/students for DRIVER returns only VERIFIED riders with normalized riderType and updates after verify', async () => {
+  const x = createExtras(db);
+  const pendingFacRoll = 'FAC900099';
+  const rejectedStuRoll = '26999REJ01';
+  const server = app.listen(0);
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    db.prepare(`DELETE FROM students WHERE roll_number IN (?, ?)`).run(pendingFacRoll, rejectedStuRoll);
+    assert.equal(
+      x.createPendingStudent({
+        rollNumber: pendingFacRoll,
+        name: 'Dr. Pending Faculty',
+        email: '',
+        passwordHash: await hashPassword('pass12345'),
+        studentPhone: '9888811122',
+        pickupStop: 'Erragadda',
+        routeId: 'route-51',
+        riderType: 'FACULTY',
+      }),
+      true
+    );
+    assert.equal(
+      x.createPendingStudent({
+        rollNumber: rejectedStuRoll,
+        name: 'Rejected Student',
+        email: '',
+        passwordHash: await hashPassword('pass12345'),
+        studentPhone: '9888811133',
+        pickupStop: 'Erragadda',
+        routeId: 'route-51',
+        riderType: 'STUDENT',
+      }),
+      true
+    );
+    x.verifyStudentRegistration(rejectedStuRoll, { approved: false });
+
+    const driverToken = signToken({ sub: 'DRIVER-51', name: 'Driver 51', role: 'DRIVER', routeId: 'route-51' });
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+
+    const res1 = await fetch(`${base}/api/students`, {
+      headers: { Authorization: `Bearer ${driverToken}` },
+    });
+    assert.equal(res1.status, 200);
+    const body1 = await res1.json();
+    assert.equal(body1.students.some((s) => s['Roll Number'] === pendingFacRoll), false, 'Pending rider must not appear on Driver roster');
+    assert.equal(body1.students.some((s) => s['Roll Number'] === rejectedStuRoll), false, 'Rejected rider must not appear on Driver roster');
+
+    const verifyRes = await fetch(`${base}/api/admin/students/${pendingFacRoll}/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ approved: true, routeId: 'route-51' }),
+    });
+    assert.equal(verifyRes.status, 200);
+
+    const res2 = await fetch(`${base}/api/students`, {
+      headers: { Authorization: `Bearer ${driverToken}` },
+    });
+    assert.equal(res2.status, 200);
+    const body2 = await res2.json();
+    const facRow = body2.students.find((s) => s['Roll Number'] === pendingFacRoll);
+    assert.ok(facRow, 'Approved faculty must appear on Driver roster');
+    assert.equal(facRow.riderType, 'FACULTY');
+  } finally {
+    db.prepare(`DELETE FROM students WHERE roll_number IN (?, ?)`).run(pendingFacRoll, rejectedStuRoll);
+    server.close();
+  }
+});
 
 
 
 ```
-
 ---
 
 ## 19. `src/types/transit.ts` <a id="srctypestransitts"></a>
@@ -11900,9 +12088,7 @@ export interface ServiceApplication {
   reviewedAt?: string;
   reviewedBy?: string;
 }
-
 ```
-
 ---
 
 ## 20. `src/config/apiConfig.ts` <a id="srcconfigapiconfigts"></a>
@@ -11976,9 +12162,7 @@ export function getConfigSources(): Record<keyof ApiKeysConfig, 'ENV' | 'LOCAL_S
   }
   return result;
 }
-
 ```
-
 ---
 
 ## 21. `src/data/sreenidhiData.ts` <a id="srcdatasreenidhidatats"></a>
@@ -13763,9 +13947,7 @@ export const INITIAL_COMMUTE_HISTORY: CommuteTripHistoryEntry[] = [
   },
 ];
 
-
 ```
-
 ---
 
 ## 22. `src/main.tsx` <a id="srcmaintsx"></a>
@@ -13920,9 +14102,7 @@ if (rootEl) {
     </StrictMode>,
   );
 }
-
 ```
-
 ---
 
 ## 23. `src/App.tsx` <a id="srcapptsx"></a>
@@ -13961,7 +14141,7 @@ const PortalLoadingSkeleton: React.FC = () => (
       <div className="h-10 w-10 animate-spin rounded-full border-3 border-[#4F46E5] border-t-cyan-400 dark:border-indigo-400 dark:border-t-cyan-400" />
     </div>
     <span className="text-xs font-extrabold uppercase tracking-widest text-[#4F46E5] dark:text-indigo-300">
-      Syncing Telemetry...
+      Loading live bus info...
     </span>
   </div>
 );
@@ -14188,9 +14368,7 @@ export function App() {
 }
 
 export default App;
-
 ```
-
 ---
 
 ## 24. `src/context/useCommuteSimulation.ts` <a id="srccontextusecommutesimulationts"></a>
@@ -14376,9 +14554,7 @@ export function useCommuteSimulation(): CommuteSimulationContextValue {
   }
   return ctx;
 }
-
 ```
-
 ---
 
 ## 25. `src/context/CommuteSimulationContext.tsx` <a id="srccontextcommutesimulationcontexttsx"></a>
@@ -16678,6 +16854,13 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           statusEvt.type === 'PASSWORD_RESET_COMPLETED'
         ) {
           setLastAdminEvent({ type: statusEvt.type, data: statusEvt.data, ts: Date.now() });
+          if (statusEvt.type === 'REGISTRATION_VERIFIED' && (currentUser.role === 'DRIVER' || currentUser.role === 'ADMIN')) {
+            void excelService.getAllStudents().then((rows) => {
+              if (!Array.isArray(rows)) return;
+              const currentBuses = busesRef.current;
+              setStudents(rows.map((r) => studentFromProfile(r, currentBuses, null)));
+            }).catch(() => {});
+          }
         } else if (statusEvt.type === 'STOP_TIMER_STARTED') {
           const duration = Number(statusEvt.data?.durationSeconds) || 120;
           setTwoMinCountdownSec(duration);
@@ -17092,9 +17275,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     </LiveTelemetryContext.Provider>
   );
 };
-
 ```
-
 ---
 
 ## 26. `src/components/auth/StudentLoginPage.tsx` <a id="srccomponentsauthstudentloginpagetsx"></a>
@@ -17151,6 +17332,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
   const [studentPassword, setStudentPassword] = useState('');
   const [showStudentPassword, setShowStudentPassword] = useState(false);
   const [studentAuthMode, setStudentAuthMode] = useState<'LOGIN' | 'REGISTER' | 'FORGOT'>('LOGIN');
+  const [regRiderType, setRegRiderType] = useState<'STUDENT' | 'FACULTY'>('STUDENT');
+  const [regRouteId, setRegRouteId] = useState('route-51');
   const [regRoll, setRegRoll] = useState('');
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -17259,7 +17442,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
     const cleanPhone = regPhone.replace(/\D/g, '').slice(-10);
     const cleanEmail = regEmail.trim().toLowerCase();
     if (!cleanRoll || !regName.trim() || !regPickupStop.trim()) {
-      setAuthError('Fill in Roll Number, Full Name, and Pickup Stop.');
+      setAuthError(
+        `Please enter your ${regRiderType === 'FACULTY' ? 'Faculty ID' : 'Roll Number'}, full name, and pickup stop.`,
+      );
       return;
     }
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -17283,14 +17468,16 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         password: regPassword,
         studentPhone: cleanPhone,
         pickupStop: regPickupStop.trim(),
+        routeId: regRouteId || 'route-51',
+        riderType: regRiderType,
       });
       if (!res.success) {
-        setAuthError(res.message || 'Registration failed.');
+        setAuthError(res.message || 'Could not create account. Please try again.');
         return;
       }
       setRegSuccessMsg(
         res.message ||
-          'Registration submitted! Visit the Transport Office or wait for 1-click Admin verification before signing in.',
+          'Account created! A Transport Admin will approve your account before you can log in.',
       );
       setRegPassword('');
     } finally {
@@ -17457,7 +17644,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
       <div className="mb-3 flex items-center justify-between px-1 text-xs text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-2 truncate pr-2 font-semibold">
           <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.85)] animate-pulse" />
-          Live Campus Telemetry
+          Live Bus Tracking
         </span>
         <button
           type="button"
@@ -17494,26 +17681,26 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 Sreenidhi Express
               </h2>
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                SNIST Smart Bus Grid • Helpline: +91 77999 56801
+                Campus Bus Tracking • Helpline: +91 77999 56801
               </p>
             </div>
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-cyan-200/80 bg-cyan-50/80 px-3 py-1 text-[11px] font-extrabold text-cyan-800 dark:border-cyan-800/60 dark:bg-cyan-950/40 dark:text-cyan-300">
             <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-ping" />
-            NH-163 Real-Time
+            Live Updates
           </span>
         </div>
 
         {/* Big Heading */}
         <div className="relative mt-6 sm:mt-7">
           <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-            Select your{' '}
+            Choose your{' '}
             <span className="bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] bg-clip-text text-transparent">
-              access deck
+              role
             </span>
           </h1>
           <p className="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-            Choose your campus role to sync live bus arrivals and route updates.
+            Pick your role to see live bus timings and route updates.
           </p>
         </div>
 
@@ -17707,8 +17894,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 {studentAuthMode === 'LOGIN'
                   ? 'Student / Faculty Login'
                   : studentAuthMode === 'REGISTER'
-                    ? 'New Commuter Self-Registration'
-                    : 'Reset Password (₹0 Self-Service)'}
+                    ? 'Create New Account'
+                    : 'Reset Your Password'}
               </span>
               <button
                 type="button"
@@ -17726,10 +17913,10 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 className="text-[11px] font-extrabold text-[#4F46E5] underline hover:opacity-80 dark:text-cyan-300 cursor-pointer"
               >
                 {studentAuthMode === 'LOGIN'
-                  ? 'New Commuter? Self-Register'
+                  ? 'New here? Register'
                   : studentAuthMode === 'FORGOT'
                     ? 'Back to Sign In'
-                    : 'Already Verified? Sign In'}
+                    : 'Already approved? Sign In'}
               </button>
             </div>
 
@@ -17742,14 +17929,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 )}
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                    Roll Number / Employee ID
+                    Roll Number / Faculty ID
                   </label>
                   <input
                     type="text"
                     value={studentRoll}
                     onChange={(e) => setStudentRoll(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                    placeholder="26011CSEAI0109 or 40000116"
+                    placeholder="Enter your Roll Number or Faculty ID"
                     required
                   />
                 </div>
@@ -17790,7 +17977,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     </button>
                   </div>
                 </div>
-                {import.meta.env.DEV && (
+                {IS_DEMO_MODE && (
                   <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
                     <div className="flex items-center justify-between">
                       <span>🎓 <b>Student (Route 51):</b></span>
@@ -17877,7 +18064,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                           value={resetRoll}
                           onChange={(e) => setResetRoll(e.target.value)}
                           className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                          placeholder="26011CSEAI0109"
+                          placeholder="Enter your Roll / Faculty ID"
                           required
                         />
                       </div>
@@ -17982,7 +18169,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                             value={resetRoll}
                             onChange={(e) => setResetRoll(e.target.value)}
                             className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                            placeholder="26011CSEAI0109"
+                            placeholder="Enter your Roll / Faculty ID"
                             required
                           />
                         </div>
@@ -18077,17 +18264,41 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     {regSuccessMsg}
                   </div>
                 )}
+                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1 dark:bg-[#141821]">
+                  <button
+                    type="button"
+                    onClick={() => setRegRiderType('STUDENT')}
+                    className={`rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
+                      regRiderType === 'STUDENT'
+                        ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    Student
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRegRiderType('FACULTY')}
+                    className={`rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
+                      regRiderType === 'FACULTY'
+                        ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    Faculty
+                  </button>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      Roll / Employee ID
+                      {regRiderType === 'FACULTY' ? 'Faculty ID' : 'Student Roll Number'}
                     </label>
                     <input
                       type="text"
                       value={regRoll}
                       onChange={(e) => setRegRoll(e.target.value)}
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="26011CSEAI0199"
+                      placeholder={regRiderType === 'FACULTY' ? 'Enter your Faculty ID' : 'Enter your Roll Number'}
                       required
                     />
                   </div>
@@ -18108,19 +18319,19 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      Email (Optional — for reset OTP)
+                      Email (Optional — for password reset)
                     </label>
                     <input
                       type="email"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="optional@sreenidhi.edu.in"
+                      placeholder="name@sreenidhi.edu.in (optional)"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      10-Digit Mobile
+                      Mobile Number (10 digits)
                     </label>
                     <input
                       type="tel"
@@ -18132,78 +18343,89 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     />
                   </div>
                 </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Password (at least 8 characters)
+                  </label>
+                  <input
+                    type="password"
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                    placeholder="Create a password"
+                    minLength={8}
+                    required
+                  />
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      Password (min 8 chars)
+                      Bus Route
                     </label>
-                    <input
-                      type="password"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
+                    <select
+                      aria-label="Bus Route"
+                      value={regRouteId}
+                      onChange={(e) => {
+                        setRegRouteId(e.target.value);
+                        setRegPickupStop('');
+                      }}
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="Create a strong password"
-                      minLength={8}
                       required
-                    />
+                    >
+                      {INITIAL_BUS_FLEET.map((bus) => (
+                        <option key={bus.routeId} value={bus.routeId}>
+                          {bus.routeNumber} ({bus.stops[0]?.shortName || bus.stops[0]?.name} to University Campus)
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      Requested Pickup Stop
+                      Your Stop
                     </label>
                     <select
-                      aria-label="Requested Pickup Stop"
+                      aria-label="Your Stop"
                       value={regPickupStop}
                       onChange={(e) => setRegPickupStop(e.target.value)}
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
                       required
                     >
-                      <option value="">Select your pickup stop…</option>
-                      {INITIAL_BUS_FLEET.map((bus) => {
-                        const pickupStops = bus.stops.filter(
+                      <option value="">Select your stop…</option>
+                      {(INITIAL_BUS_FLEET.find((b) => b.routeId === regRouteId) || INITIAL_BUS_FLEET[0]).stops
+                        .filter(
                           (s) =>
                             s.areaClusterId !== 'cluster-campus' &&
                             !/suh\s*campus/i.test(s.shortName || s.name)
-                        );
-                        if (pickupStops.length === 0) return null;
-                        const originLabel = pickupStops[0]?.shortName || pickupStops[0]?.name || 'Corridor';
+                        )
+                        .map((stop) => {
+                        const canonicalVal =
+                          stop.shortName && stop.shortName !== stop.name && stop.name.startsWith('Begumpet')
+                            ? stop.shortName
+                            : stop.name;
+                        const label =
+                          stop.shortName &&
+                          stop.shortName !== stop.name &&
+                          !stop.name.toLowerCase().includes(stop.shortName.toLowerCase())
+                            ? `${stop.shortName} (${stop.name})`
+                            : stop.name;
                         return (
-                          <optgroup
-                            key={bus.routeId}
-                            label={`${bus.routeNumber} — ${originLabel} to SUH Campus`}
-                          >
-                            {pickupStops.map((stop) => {
-                              const canonicalVal =
-                                stop.shortName && stop.shortName !== stop.name && stop.name.startsWith('Begumpet')
-                                  ? stop.shortName
-                                  : stop.name;
-                              const label =
-                                stop.shortName &&
-                                stop.shortName !== stop.name &&
-                                !stop.name.toLowerCase().includes(stop.shortName.toLowerCase())
-                                  ? `${stop.shortName} (${stop.name})`
-                                  : stop.name;
-                              return (
-                                <option key={stop.id} value={canonicalVal}>
-                                  {label}
-                                </option>
-                              );
-                            })}
-                          </optgroup>
+                          <option key={stop.id} value={canonicalVal}>
+                            {stop.sequence}. {label}
+                          </option>
                         );
                       })}
                     </select>
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Transport Office verification is required before first login (no paid SMS OTP required).
+                  A Transport Admin will approve your account before your first sign-in.
                 </p>
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
                 >
-                  <span>{isSubmitting ? 'Submitting...' : 'Submit for Transport Office Verification'}</span>
+                  <span>{isSubmitting ? 'Creating Account...' : 'Create Account'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </form>
@@ -18215,7 +18437,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
           <form onSubmit={handleDriverSubmit} className="prismatic-subcard animate-panel-in mt-5 space-y-3 rounded-3xl p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold text-slate-900 dark:text-white">
-                Driver Cabin Access
+                Driver Sign-In
               </span>
               <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Bus PIN
@@ -18247,11 +18469,11 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 value={driverPin}
                 onChange={(e) => setDriverPin(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-sm font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                placeholder="515151"
+                placeholder="Enter 6-digit Driver PIN"
                 required
               />
             </div>
-            {import.meta.env.DEV && (
+            {IS_DEMO_MODE && (
               <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
                 <div className="flex items-center justify-between">
                   <span>🚍 <b>Route 51 PIN:</b></span>
@@ -18270,7 +18492,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               disabled={isSubmitting}
               className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
             >
-              <span>{isSubmitting ? 'Opening Cabin...' : 'Enter Driver Console'}</span>
+              <span>{isSubmitting ? 'Signing In...' : 'Sign In as Driver'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </form>
@@ -18321,7 +18543,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 </button>
               </div>
             </div>
-            {import.meta.env.DEV && (
+            {IS_DEMO_MODE && (
               <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
                 <div className="flex items-center justify-between">
                   <span>🏢 <b>Transport Office:</b></span>
@@ -18340,7 +18562,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               disabled={isSubmitting}
               className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
             >
-              <span>{isSubmitting ? 'Authenticating...' : 'Enter Transport Office'}</span>
+              <span>{isSubmitting ? 'Signing In...' : 'Sign In as Admin'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </form>
@@ -18357,9 +18579,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
 };
 
 export const StudentLoginPage = React.memo(StudentLoginPageComponent);
-
 ```
-
 ---
 
 ## 27. `src/services/firebaseSyncService.ts` <a id="srcservicesfirebasesyncservicets"></a>
@@ -18433,9 +18653,7 @@ class FirebaseSyncService {
 }
 
 export const firebaseSyncService = new FirebaseSyncService();
-
 ```
-
 ---
 
 ## 28. `src/components/common/MobileBottomNav.tsx` <a id="srccomponentscommonmobilebottomnavtsx"></a>
@@ -18526,9 +18744,7 @@ const MobileBottomNavComponent: React.FC = () => {
 };
 
 export const MobileBottomNav = React.memo(MobileBottomNavComponent);
-
 ```
-
 ---
 
 ## 29. `src/components/common/SreenidhiLogo.tsx` <a id="srccomponentscommonsreenidhilogotsx"></a>
@@ -18588,9 +18804,7 @@ export const SreenidhiLogo: React.FC<SreenidhiLogoProps> = ({ compact = false, c
     </div>
   );
 };
-
 ```
-
 ---
 
 ## 30. `src/components/portals/StudentPortal.tsx` <a id="srccomponentsportalsstudentportaltsx"></a>
@@ -18811,21 +19025,23 @@ export const StudentPortal: React.FC = () => {
     }
     let mounted = true;
 
-    const roll = currentUser?.role === 'STUDENT' ? (currentUser.rollNumber || activeStudent?.rollNumber || '23SN1A0501') : (activeStudent?.rollNumber || '23SN1A0501');
-    excelService.getContactInfo(roll)
-      .then((data) => {
-        if (mounted && data && data.studentPhone) {
-          setStudentPhone(data.studentPhone);
-          setIsPhoneVerified(Boolean(data.studentPhoneVerified));
-        } else if (mounted && data && !data.studentPhone) {
-          const prompted = sessionStorage.getItem('student_phone_prompted');
-          if (!prompted) {
-            setIsPhoneModalOpen(true);
-            sessionStorage.setItem('student_phone_prompted', '1');
+    const roll = currentUser?.role === 'STUDENT' ? (currentUser.rollNumber || activeStudent?.rollNumber || '') : (activeStudent?.rollNumber || '');
+    if (roll) {
+      excelService.getContactInfo(roll)
+        .then((data) => {
+          if (mounted && data && data.studentPhone) {
+            setStudentPhone(data.studentPhone);
+            setIsPhoneVerified(Boolean(data.studentPhoneVerified));
+          } else if (mounted && data && !data.studentPhone) {
+            const prompted = sessionStorage.getItem('student_phone_prompted');
+            if (!prompted) {
+              setIsPhoneModalOpen(true);
+              sessionStorage.setItem('student_phone_prompted', '1');
+            }
           }
-        }
-      })
-      .catch((err) => console.error('Failed to load contact info', err));
+        })
+        .catch((err) => console.error('Failed to load contact info', err));
+    }
 
     excelService.getBusState(activeBus?.routeId || 'route-51')
       .then((data) => {
@@ -18972,10 +19188,10 @@ export const StudentPortal: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  const studentName = currentUser?.role === 'STUDENT' ? currentUser.name : (activeStudent?.name || 'Aarav Reddy');
-  const studentRoll = currentUser?.role === 'STUDENT' ? (currentUser.rollNumber || activeStudent?.rollNumber || '23SN1A0501') : (activeStudent?.rollNumber || '23SN1A0501');
+  const studentName = currentUser?.role === 'STUDENT' ? currentUser.name : (activeStudent?.name || 'Rider');
+  const studentRoll = currentUser?.role === 'STUDENT' ? (currentUser.rollNumber || activeStudent?.rollNumber || '') : (activeStudent?.rollNumber || '');
   const isFaculty = activeStudent?.riderType === 'FACULTY' || /^(FAC-|4000|6000)/i.test(studentRoll);
-  const routeNumber = activeBus?.routeNumber || 'Route 14';
+  const routeNumber = activeBus?.routeNumber || 'Route 51';
   const assignedStopName =
     activeBus.stops.find((s) => s.id === (activeStudent?.pickupStopId || activeBus.stops[0]?.id))?.name ||
     activeBus.stops[0]?.name ||
@@ -18997,7 +19213,7 @@ export const StudentPortal: React.FC = () => {
         description: applyReason,
       });
       if (res && res.success) {
-        pushToast('success', 'Application Submitted', 'Your request has reached the Transport Office for scrutiny.');
+        pushToast('success', 'Request Sent', 'Request sent! The Transport Office will review it soon.');
       } else {
         pushToast('danger', 'Submission Failed', 'Could not submit application.');
       }
@@ -19024,12 +19240,12 @@ export const StudentPortal: React.FC = () => {
 
   const getAbsenceLockMessage = (reason: string | null) => {
     if (reason === 'ADMIN_LOCKED') {
-      return 'Locked by Transport Office — Admin can unlock under Fleet';
+      return 'Locked by Transport Admin — an Admin can unlock this under Fleet';
     }
     if (reason === 'TRIP_RUNNING') {
-      return 'Trip already in progress — switch to Tomorrow to opt out';
+      return 'Bus has already started — choose Tomorrow to mark Not Coming';
     }
-    return 'Closed within 1h of departure — switch to Tomorrow or contact Transport Office';
+    return 'Closed 1 hour before departure — choose Tomorrow or contact Transport Office';
   };
 
   const isOnBoardCleared =
@@ -19151,7 +19367,7 @@ export const StudentPortal: React.FC = () => {
       return `${routeOptimizationPlan.skippedClusterIds.length} empty area cluster(s) bypassed for highway express timing.`;
     }
     if (!isTripActive) {
-      return `Scheduled dispatch from terminus — next pickup at ${assignedStopName}.`;
+      return `Scheduled trip start — next pickup at ${assignedStopName}.`;
     }
     return `Bus #${routeNum} live via ${etaDetails.source} (${etaDetails.distanceText} away).`;
   })();
@@ -19268,7 +19484,7 @@ export const StudentPortal: React.FC = () => {
       {countdownSec > 120 && countdownSec <= 600 && (
         <div className="flex items-center gap-2.5 rounded-3xl border border-amber-400/40 bg-amber-50/95 p-3 text-xs font-bold text-amber-900 shadow-sm dark:bg-amber-950/50 dark:text-amber-200">
           <Clock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span>10-Minute Heads-Up: Bus is ~{Math.round(countdownSec / 60)} mins away. Leave for your stop!</span>
+          <span>About {Math.round(countdownSec / 60)} min away: Please reach your bus stop!</span>
         </div>
       )}
 
@@ -19292,7 +19508,7 @@ export const StudentPortal: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 {activeBus.isBackupGps && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-cyan-400/25 px-2.5 py-1 text-[10px] font-extrabold text-cyan-50 ring-1 ring-cyan-200/50 backdrop-blur-xs">
-                    Backup Rider GPS
+                    Live updates from riders on the bus
                   </span>
                 )}
                 {busDelayMinutes > 0 ? (
@@ -19343,7 +19559,7 @@ export const StudentPortal: React.FC = () => {
                   disabled={isSelfCheckingIn || !isTripActive}
                   className="animate-electric-sheen tactile-btn relative flex-1 overflow-hidden rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#4F46E5] shadow-md transition hover:bg-indigo-50 disabled:opacity-60 cursor-pointer"
                 >
-                  {isSelfCheckingIn ? 'Checking In...' : isTripActive ? "I'm On Board" : 'Wait for Trip Start'}
+                  {isSelfCheckingIn ? 'Checking In...' : isTripActive ? "I'm On Board" : 'Wait for Bus to Start'}
                 </button>
               )}
 
@@ -19354,7 +19570,7 @@ export const StudentPortal: React.FC = () => {
                   if (absenceLocked) {
                     pushToast(
                       'warning',
-                      'Opt-Out Locked',
+                      'Cutoff Passed',
                       getAbsenceLockMessage(absenceLockReason)
                     );
                   } else {
@@ -19368,9 +19584,13 @@ export const StudentPortal: React.FC = () => {
                     : 'bg-white/18 text-white ring-1 ring-white/20 hover:bg-white/28'
                 }`}
               >
-                {isAbsentTomorrow ? 'Absent ✓' : 'Not Traveling'}
+                {isAbsentTomorrow ? 'Not Coming ✓' : 'Not Coming'}
               </button>
             </div>
+            <p className="relative mt-2 text-[10px] text-indigo-100/90 leading-snug">
+              • <b>I&apos;m On Board:</b> Tap once you get on the bus (works near your stop or bus).<br />
+              • <b>Not Coming:</b> Let the driver know you won&apos;t take the bus so they don&apos;t wait.
+            </p>
           </div>
 
           {/* Inline Absence Day Selector & 1h Cutoff Caption */}
@@ -19390,7 +19610,7 @@ export const StudentPortal: React.FC = () => {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs font-extrabold text-slate-900 dark:text-white">
-                        Opt-Out ({absenceDay === 'TODAY' ? 'Today' : 'Tomorrow'})
+                        Not Coming ({absenceDay === 'TODAY' ? 'Today' : 'Tomorrow'})
                       </span>
                       <div className="prismatic-subcard inline-flex rounded-xl p-0.5 text-[10px] font-bold">
                         <button
@@ -19491,7 +19711,7 @@ export const StudentPortal: React.FC = () => {
               onClick={() => setPortalTab('MAP')}
               className="electric-cta flex w-full items-center justify-center gap-1.5 py-2.5 text-xs font-extrabold text-white cursor-pointer"
             >
-              <span>View Full Route Schematic →</span>
+              <span>View Full Route Map →</span>
             </button>
           </div>
 
@@ -19526,11 +19746,11 @@ export const StudentPortal: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.8)] animate-pulse" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                  Corridor Tracking • {routeNumber}
+                  Live Route Map • {routeNumber}
                 </span>
               </div>
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-                GPS Live Schematic
+                Live Route Map
               </span>
             </div>
 
@@ -19708,7 +19928,7 @@ export const StudentPortal: React.FC = () => {
                     Sreenidhi Transport Helpline
                   </p>
                   <p className="text-xs font-extrabold text-slate-900 dark:text-white">
-                    Campus Transport Desk (SNIST)
+                    Campus Transport Desk
                   </p>
                   <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
                     +91 77999 56801 / +91 77999 56802
@@ -19796,10 +20016,10 @@ export const StudentPortal: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-xs font-bold text-slate-900 dark:text-white">
-                      Parent Portal Access Code
+                      Parent Access Code
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Generate a 30-day secure code to link your parent&apos;s phone
+                      Share this 8-digit code with your parent so they can track your bus.
                     </p>
                   </div>
                 </div>
@@ -19878,10 +20098,10 @@ export const StudentPortal: React.FC = () => {
             <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
-                  Backup Rider GPS Failover
+                  Help Share Bus Location (Backup)
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  While On Board, share anonymous location only if driver GPS drops for 90s+.
+                  While On Board, share anonymous location only if the driver&apos;s GPS drops.
                 </p>
               </div>
               <button
@@ -19920,7 +20140,7 @@ export const StudentPortal: React.FC = () => {
                 value={lostDescription}
                 onChange={(e) => setLostDescription(e.target.value)}
                 rows={2}
-                placeholder="Describe the item (e.g. Blue water bottle, left on seat 12 on Route 14)"
+                placeholder="Describe the item (e.g. Blue water bottle, left on seat 12 on Route 51)"
                 className="w-full rounded-2xl border border-slate-200/80 bg-[#F7F9FF] p-3 text-xs text-slate-900 outline-none focus:border-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
                 maxLength={280}
                 required
@@ -20007,7 +20227,7 @@ export const StudentPortal: React.FC = () => {
               className="prismatic-card tactile-btn flex w-full items-center justify-center gap-2 rounded-3xl p-3.5 text-xs font-extrabold text-[#4F46E5] dark:text-cyan-300 cursor-pointer"
             >
               <CreditCard className="h-4 w-4 text-[#06B6D4]" />
-              <span>Transit Services Desk</span>
+              <span>Bus Pass &amp; Route Requests</span>
             </button>
           </div>
         </div>
@@ -20052,10 +20272,10 @@ export const StudentPortal: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-md">
           <div className="prismatic-card animate-panel-in w-full max-w-sm rounded-3xl p-6">
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-              Transit Services Desk
+              Bus Pass &amp; Route Requests
             </h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Direct submission to the Transport Office Scrutiny Desk.
+              Send a request directly to the Transport Office.
             </p>
             <form onSubmit={handleApplySubmit} className="mt-4 space-y-3">
               <div>
@@ -20207,9 +20427,7 @@ export const StudentPortal: React.FC = () => {
     </div>
   );
 };
-
 ```
-
 ---
 
 ## 31. `src/components/portals/DriverConsole.tsx` <a id="srccomponentsportalsdriverconsoletsx"></a>
@@ -20486,8 +20704,8 @@ export const DriverConsole: React.FC = () => {
     });
   }, [tripRunning, livePhoneGpsActive, activeBus.currentLat, activeBus.currentLng]);
 
-  const [expectedTomorrow, setExpectedTomorrow] = useState<number>(48);
-  const [absentTomorrowCount, setAbsentTomorrowCount] = useState<number>(2);
+  const [expectedTomorrow, setExpectedTomorrow] = useState<number>(0);
+  const [absentTomorrowCount, setAbsentTomorrowCount] = useState<number>(0);
 
   const prevBusBoardedRef = useRef<number>(activeBus.boardedCount || 0);
   useEffect(() => {
@@ -20583,8 +20801,8 @@ export const DriverConsole: React.FC = () => {
       'info',
       next ? 'Trip Started' : 'Trip Ended',
       next
-        ? `${activeBus.routeNumber} is now marked IN PROGRESS. Commuters can track your live movement. Screen Wake Lock active.`
-        : 'Trip marked as completed. Bus resting at terminus. Screen Wake Lock released.'
+        ? `${activeBus.routeNumber} started! Students can now see your live bus location.`
+        : 'Trip ended. Bus ready for the next run.'
     );
   };
 
@@ -20606,6 +20824,12 @@ export const DriverConsole: React.FC = () => {
   );
 
   const totalBooked = busStudents.length;
+  const isFacultyRider = (st: typeof busStudents[number]) => {
+    const code = st.rollNumber || st.id;
+    return st.riderType === 'FACULTY' || /^FAC-/i.test(code) || /^(40|60)\d{6}$/.test(code);
+  };
+  const registeredFacultyCount = busStudents.filter(isFacultyRider).length;
+  const registeredStudentCount = Math.max(0, totalBooked - registeredFacultyCount);
   const boardedCount = Math.max(manualPassengerCount, busStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length);
   const notComingCount = busStudents.filter((s) => s.boardingStatus === 'NOT_COMING').length;
   const waitingCount = Math.max(0, totalBooked - boardedCount - notComingCount);
@@ -20788,7 +21012,7 @@ export const DriverConsole: React.FC = () => {
     (s) => s.boardingStatus === 'OVERSLEPT',
   );
 
-  const loadPercentage = Math.round((boardedCount / activeBus.capacity) * 100);
+  const loadPercentage = Math.round((boardedCount / Math.max(activeBus.capacity || 1, 1)) * 100);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 pb-16 antialiased">
@@ -20830,7 +21054,7 @@ export const DriverConsole: React.FC = () => {
                     : 'bg-slate-100 text-slate-500 dark:bg-[#141821] dark:text-slate-400'
                 }`}
               >
-                {wakeLockActive ? 'Wake Lock: ON' : 'Wake Lock: OFF'}
+                {wakeLockActive ? 'Keep Screen On: ON' : 'Keep Screen On: OFF'}
               </span>
             </div>
 
@@ -21031,14 +21255,14 @@ export const DriverConsole: React.FC = () => {
                   {currentStop?.name}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  {waitingCount} waiting • {notComingCount} opt-out
+                  {waitingCount} coming • {notComingCount} not coming
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-indigo-200/80 bg-indigo-50 px-3 py-1 font-mono text-xs font-bold text-[#4F46E5] dark:border-indigo-700/50 dark:bg-indigo-950/60 dark:text-cyan-300">
                   {arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0
-                    ? `Dwell: ${formatTimer(twoMinCountdownSec)}`
+                    ? `Stop Wait Time: ${formatTimer(twoMinCountdownSec)}`
                     : autoGeofenceDistanceM !== null
                     ? `${autoGeofenceDistanceM}m`
                     : 'Scheduled'}
@@ -21093,7 +21317,7 @@ export const DriverConsole: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.85)] animate-pulse" />
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                  Live Corridor Radar • {activeBus.routeNumber}
+                  Live Route Map • {activeBus.routeNumber}
                 </h4>
               </div>
               <span className="prismatic-subcard rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold text-[#4F46E5] dark:text-cyan-300">
@@ -21119,12 +21343,10 @@ export const DriverConsole: React.FC = () => {
                     <Bus className="h-4 w-4" />
                   </span>
                   <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                    Corridor Stop Schedule &amp; Manifest
+                    Bus Stops &amp; Passenger List
                   </h2>
                   <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
-                    {activeBus.routeId === 'route-51'
-                      ? '26 Registered (18 Students • 8 Faculty/Staff)'
-                      : `${busStudents.length} Registered`}
+                    {`${totalBooked} Registered (${registeredStudentCount} Students • ${registeredFacultyCount} Faculty/Staff)`}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -21231,7 +21453,7 @@ export const DriverConsole: React.FC = () => {
                       {isStopExpanded && (
                         <div className="mt-3 border-t border-indigo-100 pt-2.5 dark:border-[#2E3646]">
                           <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1.5">
-                            Stop Passenger Manifest:
+                            Students &amp; Faculty at this stop:
                           </p>
                           {stopStudents.length === 0 ? (
                             <p className="text-[11px] italic text-slate-500 dark:text-slate-400">
@@ -21491,7 +21713,7 @@ export const DriverConsole: React.FC = () => {
                 </span>
                 <div>
                   <span className="text-xs font-extrabold text-[#4F46E5] dark:text-cyan-300">
-                    Automatic GPS Geofence Active
+                    Auto Stop Detection: ON
                   </span>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Target: <b className="text-slate-900 dark:text-white">{currentStop?.name}</b>{' '}
@@ -21539,7 +21761,7 @@ export const DriverConsole: React.FC = () => {
             <div className="flex items-center gap-2 mb-3.5">
               <Users className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                Driver Telemetry &amp; Safety Actions
+                Driver Actions &amp; Alerts
               </h3>
             </div>
 
@@ -21639,9 +21861,7 @@ export const DriverConsole: React.FC = () => {
     </div>
   );
 };
-
 ```
-
 ---
 
 ## 32. `src/components/portals/AdminDashboard.tsx` <a id="srccomponentsportalsadmindashboardtsx"></a>
@@ -21650,7 +21870,7 @@ export const DriverConsole: React.FC = () => {
 **File Path:** `sreenidhi-express/src/components/portals/AdminDashboard.tsx`  
 
 ```tsx
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   FileSpreadsheet,
   ShieldCheck,
@@ -21788,7 +22008,9 @@ export const AdminDashboard: React.FC = () => {
     name: string;
     email: string;
     student_phone: string;
+    route_id?: string;
     pickup_stop: string;
+    rider_type?: string;
     registered_at: string;
     verification_status: string;
   }>>([]);
@@ -21841,6 +22063,43 @@ export const AdminDashboard: React.FC = () => {
   const [rosterPage, setRosterPage] = useState(1);
   const [rosterSearch, setRosterSearch] = useState('');
   const [rosterRows, setRosterRows] = useState<any[]>([]);
+  const activeRouteRosterSummary = useMemo(() => {
+    const norm = (val: unknown) => {
+      const m = String(val || '').match(/\d+/);
+      return m ? `route-${Number(m[0])}` : String(val || '').trim().toLowerCase();
+    };
+    const targetRoute = norm(activeRouteId);
+    const matching = rosterRows.filter(
+      (r) =>
+        (r.verification_status || 'VERIFIED') === 'VERIFIED' &&
+        norm(r['Assigned Route'] || r.route_id) === targetRoute
+    );
+    const hasPlan =
+      routeOptimizationPlan &&
+      typeof routeOptimizationPlan.totalRouteStudents === 'number';
+    if (rosterRows.length === 0 && hasPlan) {
+      const total = routeOptimizationPlan.totalRouteStudents;
+      const studentsCount =
+        typeof (routeOptimizationPlan as any).studentCount === 'number'
+          ? (routeOptimizationPlan as any).studentCount
+          : total;
+      const facultyCount =
+        typeof (routeOptimizationPlan as any).facultyCount === 'number'
+          ? (routeOptimizationPlan as any).facultyCount
+          : Math.max(0, total - studentsCount);
+      return `${total} Registered (${studentsCount} Students • ${facultyCount} Faculty/Staff)`;
+    }
+    const facultyCount = matching.filter((r) => {
+      const code = String(r['Roll Number'] || r.roll_number || '');
+      return (
+        String(r.riderType || r.rider_type || '').toUpperCase() === 'FACULTY' ||
+        /^FAC-/i.test(code) ||
+        /^(40|60)\d{6}$/.test(code)
+      );
+    }).length;
+    const studentCount = Math.max(0, matching.length - facultyCount);
+    return `${matching.length} Registered (${studentCount} Students • ${facultyCount} Faculty/Staff)`;
+  }, [rosterRows, activeRouteId, routeOptimizationPlan]);
   const [driverUtilityReport, setDriverUtilityReport] = useState<Awaited<ReturnType<typeof excelService.getDriverUtilityLogs>>>({
     logs: [],
     tripStarts: [],
@@ -21920,7 +22179,7 @@ export const AdminDashboard: React.FC = () => {
     setVerifyRouteChoice((prev) => {
       const next = { ...prev };
       for (const row of pv) {
-        if (!next[row.roll_number]) next[row.roll_number] = 'route-51';
+        if (!next[row.roll_number]) next[row.roll_number] = row.route_id || 'route-51';
       }
       return next;
     });
@@ -21987,9 +22246,9 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleVerifyRegistration = async (rollNumber: string, approved: boolean) => {
+  const handleVerifyRegistration = async (rollNumber: string, approved: boolean, fallbackRouteId?: string) => {
     setVerifyingRoll(rollNumber);
-    const chosenRoute = verifyRouteChoice[rollNumber] || 'route-51';
+    const chosenRoute = verifyRouteChoice[rollNumber] || fallbackRouteId || 'route-51';
     try {
       const res = await excelService.verifyStudentRegistration(rollNumber, {
         approved,
@@ -22374,7 +22633,7 @@ export const AdminDashboard: React.FC = () => {
                   Pending Verifications (Self-Signup Desk)
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Verify new riders with 1 click and assign them to an active route.
+                  Approve new student and faculty accounts and assign them to a route.
                 </p>
               </div>
               <button
@@ -22389,20 +22648,32 @@ export const AdminDashboard: React.FC = () => {
             <div className="mt-3.5 space-y-2.5">
               {pendingVerifications.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-indigo-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
-                  No pending self-registrations awaiting Transport Office verification.
+                  No new accounts waiting for approval yet.
                 </p>
               ) : (
                 pendingVerifications
                   .slice((verificationPage - 1) * PAGE_SIZE, verificationPage * PAGE_SIZE)
-                  .map((stu) => (
+                  .map((stu: any) => (
                   <div
                     key={stu.roll_number}
                     className="prismatic-subcard flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono text-xs font-black text-[#4F46E5] dark:text-cyan-300 truncate">
-                        {stu.roll_number} • <span className="font-sans font-bold text-slate-900 dark:text-white">{stu.pickup_stop || 'Unassigned'}</span>
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-xs font-black text-[#4F46E5] dark:text-cyan-300 truncate">
+                          {stu.roll_number}
+                        </span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                          String(stu.rider_type || '').toUpperCase() === 'FACULTY'
+                            ? 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300'
+                            : 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                        }`}>
+                          {String(stu.rider_type || '').toUpperCase() === 'FACULTY' ? 'Faculty' : 'Student'}
+                        </span>
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">
+                          • {stu.pickup_stop || 'Unassigned'}
+                        </span>
+                      </div>
                       <p className="mt-0.5 text-xs font-bold text-slate-900 dark:text-white">
                         {stu.name}
                       </p>
@@ -22414,7 +22685,7 @@ export const AdminDashboard: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <select
                         aria-label={`Assign route for ${stu.roll_number}`}
-                        value={verifyRouteChoice[stu.roll_number] || 'route-51'}
+                        value={verifyRouteChoice[stu.roll_number] || stu.route_id || 'route-51'}
                         onChange={(e) =>
                           setVerifyRouteChoice((prev) => ({ ...prev, [stu.roll_number]: e.target.value }))
                         }
@@ -22429,20 +22700,20 @@ export const AdminDashboard: React.FC = () => {
                       <button
                         type="button"
                         disabled={verifyingRoll === stu.roll_number}
-                        onClick={() => void handleVerifyRegistration(stu.roll_number, true)}
+                        onClick={() => void handleVerifyRegistration(stu.roll_number, true, stu.route_id)}
                         className="tactile-btn inline-flex items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
-                        title="Approve & assign route"
+                        title="Approve account"
                       >
-                        ✓
+                        ✓ Approve
                       </button>
                       <button
                         type="button"
                         disabled={verifyingRoll === stu.roll_number}
                         onClick={() => void handleVerifyRegistration(stu.roll_number, false)}
                         className="tactile-btn inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300 cursor-pointer"
-                        title="Reject registration"
+                        title="Reject account"
                       >
-                        ✕
+                        ✕ Reject
                       </button>
                     </div>
                   </div>
@@ -22600,7 +22871,7 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="prismatic-subcard rounded-2xl p-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Avg Stop Duration
+                  Avg Stop Wait Time
                 </p>
                 <p className="font-mono-timer mt-1 text-lg font-black text-[#4F46E5] dark:text-cyan-300">
                   {driverUtilityReport.summary.avgDwellFormatted}
@@ -22709,7 +22980,7 @@ export const AdminDashboard: React.FC = () => {
                       <th className="px-3 py-2.5">Scheduled (IST)</th>
                       <th className="px-3 py-2.5">Arrived (IST)</th>
                       <th className="px-3 py-2.5">Departed (IST)</th>
-                      <th className="px-3 py-2.5">Stop Duration</th>
+                      <th className="px-3 py-2.5">Stop Wait Time</th>
                       <th className="px-3 py-2.5">Variance</th>
                       <th className="px-3 py-2.5">Flag</th>
                     </tr>
@@ -22890,7 +23161,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                  Transport Requests &amp; Scrutiny Queue
+                  Bus Pass &amp; Route Requests
                 </h3>
               </div>
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
@@ -22901,7 +23172,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="mt-4 space-y-3">
               {applications.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400 italic p-4 text-center rounded-2xl border border-dashed border-slate-200 dark:border-[#2E3646]">
-                  No pending scrutiny applications found. All special transport requests are cleared.
+                  No pending requests. All student and faculty requests have been reviewed.
                 </p>
               ) : (
                 applications.map((app) => (
@@ -23090,11 +23361,11 @@ export const AdminDashboard: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.85)] animate-pulse" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                  Fleet Radar Overview • {activeBus.routeNumber}
+                  Live Route Overview • {activeBus.routeNumber}
                 </span>
               </div>
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-                GPS Live Schematic
+                Live Route Map
               </span>
             </div>
 
@@ -23117,9 +23388,7 @@ export const AdminDashboard: React.FC = () => {
                         Fleet Route Status
                       </h2>
                       <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-                        {activeRouteId === 'route-51'
-                          ? '26 Registered (18 Students • 8 Faculty/Staff)'
-                          : `${routeOptimizationPlan?.totalRouteStudents || 0} Registered`}
+                        {activeRouteRosterSummary}
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -23159,9 +23428,7 @@ export const AdminDashboard: React.FC = () => {
                       Route Optimization &amp; Area Attendance Matrix
                     </h2>
                     <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-                      {activeRouteId === 'route-51'
-                        ? '26 Registered (18 Students • 8 Faculty/Staff)'
-                        : `${routeOptimizationPlan?.totalRouteStudents || 0} Registered`}
+                      {activeRouteRosterSummary}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -23408,7 +23675,7 @@ export const AdminDashboard: React.FC = () => {
             {announcements.length > 0 && (
               <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 dark:border-[#2E3646]">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Active Notices on Passenger Feeds:
+                  Active Notices Shown to Students &amp; Parents:
                 </p>
                 {announcements.slice(0, 4).map((ann) => (
                   <div
@@ -23775,9 +24042,7 @@ export const AdminDashboard: React.FC = () => {
     </div>
   );
 };
-
 ```
-
 ---
 
 ## 33. `src/components/portals/ParentPortal.tsx` <a id="srccomponentsportalsparentportaltsx"></a>
@@ -24025,14 +24290,14 @@ export const ParentPortal: React.FC = () => {
 
   const handleTestAppNotification = async () => {
     setIsSendingTestNotif(true);
-    pushToast('info', 'Dispatching In-App Alert', 'Generating test notification for your ward...');
+    pushToast('info', 'Sending Test Alert', 'Generating test notification for your ward...');
     try {
       const res = await excelService.testParentNotification(studentRoll);
       if (res.success) {
         pushToast('success', 'In-App Alert Received', `Safety notification logged for ${studentName}.`);
         setIsSmsDrawerOpen(true);
       } else {
-        pushToast('danger', 'Dispatch Failed', 'Could not dispatch test notification.');
+        pushToast('danger', 'Could Not Send Alert', 'Could not send test notification.');
       }
     } catch {
       pushToast('danger', 'Network Error', 'Failed to reach notifications server.');
@@ -24252,11 +24517,11 @@ export const ParentPortal: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#06B6D4] animate-pulse" />
             <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-              Live Route Corridor • {routeNumber}
+              Live Route Map • {routeNumber}
             </span>
           </div>
           <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-            GPS Live Schematic
+            Live Route Map
           </span>
         </div>
 
@@ -24356,7 +24621,7 @@ export const ParentPortal: React.FC = () => {
             value={lostDescription}
             onChange={(e) => setLostDescription(e.target.value)}
             rows={2}
-            placeholder="Describe the lost item (e.g. child left school bag or calculator on Route 14)"
+            placeholder="Describe the lost item (e.g. child left school bag or calculator on Route 51)"
             className="w-full rounded-2xl border border-indigo-100/90 bg-[#F7F9FF] p-3 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-[#4F46E5] focus:outline-hidden dark:border-[#374151] dark:bg-[#2B313F] dark:text-white"
             maxLength={280}
             required
@@ -24425,9 +24690,7 @@ export const ParentPortal: React.FC = () => {
     </div>
   );
 };
-
 ```
-
 ---
 
 ## 34. `src/services/corridorProjection.ts` <a id="srcservicescorridorprojectionts"></a>
@@ -24762,9 +25025,7 @@ export function buildGoogleMapsRouteUrl(
 
   return 'https://www.google.com/maps/dir/?api=1&travelmode=driving';
 }
-
 ```
-
 ---
 
 ## 35. `src/components/map/MetroSchematicMap.tsx` <a id="srccomponentsmapmetroschematicmaptsx"></a>
@@ -24982,7 +25243,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
       name: truncateLabel(stop.shortName || stop.name, 18),
       subtitle:
         isCampus
-          ? 'Campus Terminus'
+          ? 'University Campus'
           : typeof stop.metroInterchange === 'object'
             ? truncateLabel(stop.metroInterchange.stationName, 20)
             : morningShift
@@ -25510,9 +25771,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
 };
 
 export const MetroSchematicMap = React.memo(MetroSchematicMapComponent);
-
 ```
-
 ---
 
 ## 36. `scripts/load-test.mjs` <a id="scriptsloadtestmjs"></a>
@@ -25528,12 +25787,11 @@ export const MetroSchematicMap = React.memo(MetroSchematicMapComponent);
  */
 
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { signToken } from '../server/security.js';
-
-if (!process.env.JWT_SECRET) {
-  process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
-}
+import { signToken, JWT_SECRET } from '../server/security.js';
 
 const TARGET_URL = (process.env.LOAD_TEST_URL || 'http://127.0.0.1:3001').replace(/\/$/, '');
 const NUM_SSE_CLIENTS = Number(process.env.SSE_CLIENTS) || 50;
@@ -25547,6 +25805,7 @@ console.log(`   Target HTTP:    ${NUM_HTTP_REQUESTS} concurrent requests`);
 console.log('==================================================================\n');
 
 let spawnedServer = null;
+let loadTempDir = null;
 
 async function checkHealth() {
   try {
@@ -25564,9 +25823,21 @@ async function ensureServerRunning() {
     return;
   }
 
+  loadTempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sreenidhi-load-'));
   console.log('ℹ No active server detected. Spawning ephemeral server on port 3001...');
   spawnedServer = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: '3001', NODE_ENV: 'development', JWT_SECRET: process.env.JWT_SECRET },
+    env: {
+      ...process.env,
+      PORT: '3001',
+      NODE_ENV: 'development',
+      JWT_SECRET,
+      DATA_DIR: loadTempDir,
+      DB_FILE_PATH: path.join(loadTempDir, 'transitpulse.db'),
+      EXCEL_FILE_PATH: path.join(loadTempDir, 'sreenidhi_transit_master.xlsx'),
+      ENABLE_DEMO_SEED: 'true',
+      TURSO_DATABASE_URL: '',
+      TURSO_AUTH_TOKEN: '',
+    },
     stdio: 'ignore',
   });
 
@@ -25581,122 +25852,145 @@ async function ensureServerRunning() {
   throw new Error('Failed to start ephemeral server for load benchmark.');
 }
 
+async function cleanupBenchmarkResources() {
+  if (spawnedServer && !spawnedServer.killed) {
+    const exitPromise = new Promise((resolve) => {
+      spawnedServer.once('exit', resolve);
+      setTimeout(resolve, 1000);
+    });
+    spawnedServer.kill();
+    await exitPromise;
+  }
+  if (loadTempDir) {
+    try {
+      fs.rmSync(loadTempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {}
+    loadTempDir = null;
+  }
+}
+
 async function runBenchmark() {
-  await ensureServerRunning();
+  let sseControllers = [];
+  let passed = false;
+  try {
+    await ensureServerRunning();
 
-  // Phase 1: Open Concurrent SSE Connections
-  console.log(`[1/3] Establishing ${NUM_SSE_CLIENTS} concurrent SSE live-stream connections...`);
-  const sseControllers = [];
-  let sseEstablished = 0;
+    // Phase 1: Open Concurrent SSE Connections
+    console.log(`[1/3] Establishing ${NUM_SSE_CLIENTS} concurrent SSE live-stream connections...`);
+    sseControllers = [];
+    let sseEstablished = 0;
 
-  const ssePromises = Array.from({ length: NUM_SSE_CLIENTS }, async (_, i) => {
-    const sub = `load-test-rider-${i + 1}`;
-    const ticket = signToken(
-      { sub, role: 'STUDENT', routeId: 'route-51', jti: crypto.randomUUID() },
-      { ttlSec: 180, scope: 'stream' }
-    );
-    const controller = new AbortController();
-    sseControllers.push(controller);
+    const ssePromises = Array.from({ length: NUM_SSE_CLIENTS }, async (_, i) => {
+      const sub = `load-test-rider-${i + 1}`;
+      const ticket = signToken(
+        { sub, role: 'STUDENT', routeId: 'route-51', jti: crypto.randomUUID() },
+        { ttlSec: 180, scope: 'stream' }
+      );
+      const controller = new AbortController();
+      sseControllers.push(controller);
 
-    try {
-      const res = await fetch(`${TARGET_URL}/api/bus/live-stream?ticket=${ticket}`, {
-        signal: controller.signal,
-        headers: { Accept: 'text/event-stream' },
-      });
+      try {
+        const res = await fetch(`${TARGET_URL}/api/bus/live-stream?ticket=${ticket}`, {
+          signal: controller.signal,
+          headers: { Accept: 'text/event-stream' },
+        });
 
-      if (res.ok && res.headers.get('content-type')?.includes('text/event-stream')) {
-        sseEstablished++;
+        if (res.ok && res.headers.get('content-type')?.includes('text/event-stream')) {
+          sseEstablished++;
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          // failed connection
+        }
       }
-    } catch (err) {
-      if (err.name !== 'AbortError') {
-        // failed connection
-      }
-    }
-  });
+    });
 
-  // Give SSE connections a moment to establish
-  await Promise.race([
-    Promise.all(ssePromises),
-    new Promise((r) => setTimeout(r, 2000)),
-  ]);
+    // Give SSE connections a moment to establish
+    await Promise.race([
+      Promise.all(ssePromises),
+      new Promise((r) => setTimeout(r, 2000)),
+    ]);
 
-  console.log(`   ✔ Established ${sseEstablished}/${NUM_SSE_CLIENTS} active SSE streams.\n`);
+    console.log(`   ✔ Established ${sseEstablished}/${NUM_SSE_CLIENTS} active SSE streams.\n`);
 
-  // Phase 2: Send Concurrent HTTP Requests (Read, Health, Telemetry)
-  console.log(`[2/3] Dispatching ${NUM_HTTP_REQUESTS} concurrent HTTP requests under SSE load...`);
-  const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', role: 'ADMIN', name: 'Transport Admin' });
-  const studentToken = signToken({ sub: '26011CSEAI0109', role: 'STUDENT', routeId: 'route-51' });
-  const endpoints = [
-    { path: '/api/health', token: null },
-    { path: '/api/bus/state/route-51', token: studentToken },
-    { path: '/api/routes/route-51/optimization', token: studentToken },
-    { path: '/api/trips/timer/route-51', token: studentToken },
-    { path: '/api/excel/summary', token: adminToken },
-  ];
+    // Phase 2: Send Concurrent HTTP Requests (Read, Health, Telemetry)
+    console.log(`[2/3] Dispatching ${NUM_HTTP_REQUESTS} concurrent HTTP requests under SSE load...`);
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', role: 'ADMIN', name: 'Transport Admin' });
+    const studentToken = signToken({ sub: '26011CSEAI0109', role: 'STUDENT', routeId: 'route-51' });
+    const endpoints = [
+      { path: '/api/health', token: null },
+      { path: '/api/bus/state/route-51', token: studentToken },
+      { path: '/api/routes/route-51/optimization', token: studentToken },
+      { path: '/api/trips/timer/route-51', token: studentToken },
+      { path: '/api/excel/summary', token: adminToken },
+    ];
 
-  const latencies = [];
-  let errorCount = 0;
+    const latencies = [];
+    let errorCount = 0;
 
-  const startAll = performance.now();
-  const requestPromises = Array.from({ length: NUM_HTTP_REQUESTS }, async (_, i) => {
-    const item = endpoints[i % endpoints.length];
-    const headers = { Accept: 'application/json' };
-    if (item.token) headers.Authorization = `Bearer ${item.token}`;
+    const startAll = performance.now();
+    const requestPromises = Array.from({ length: NUM_HTTP_REQUESTS }, async (_, i) => {
+      const item = endpoints[i % endpoints.length];
+      const headers = { Accept: 'application/json' };
+      if (item.token) headers.Authorization = `Bearer ${item.token}`;
 
-    const t0 = performance.now();
-    try {
-      const res = await fetch(`${TARGET_URL}${item.path}`, {
-        headers,
-        signal: AbortSignal.timeout(5000),
-      });
-      const t1 = performance.now();
-      latencies.push(t1 - t0);
-      if (!res.ok) {
+      const t0 = performance.now();
+      try {
+        const res = await fetch(`${TARGET_URL}${item.path}`, {
+          headers,
+          signal: AbortSignal.timeout(5000),
+        });
+        const t1 = performance.now();
+        latencies.push(t1 - t0);
+        if (!res.ok) {
+          errorCount++;
+        }
+      } catch {
+        const t1 = performance.now();
+        latencies.push(t1 - t0);
         errorCount++;
       }
-    } catch {
-      const t1 = performance.now();
-      latencies.push(t1 - t0);
-      errorCount++;
+    });
+
+    await Promise.all(requestPromises);
+    const totalElapsedMs = performance.now() - startAll;
+
+    // Phase 3: Cleanup SSE Connections
+    console.log('\n[3/3] Closing active SSE streams and computing metrics...');
+    for (const c of sseControllers) {
+      try { c.abort(); } catch {}
     }
-  });
 
-  await Promise.all(requestPromises);
-  const totalElapsedMs = performance.now() - startAll;
+    // Calculate percentiles
+    latencies.sort((a, b) => a - b);
+    const p50 = latencies[Math.floor(latencies.length * 0.50)] || 0;
+    const p95 = latencies[Math.floor(latencies.length * 0.95)] || 0;
+    const p99 = latencies[Math.floor(latencies.length * 0.99)] || 0;
+    const errorRatePct = ((errorCount / NUM_HTTP_REQUESTS) * 100).toFixed(2);
+    const reqPerSec = ((NUM_HTTP_REQUESTS / totalElapsedMs) * 1000).toFixed(1);
 
-  // Phase 3: Cleanup SSE Connections
-  console.log('\n[3/3] Closing active SSE streams and computing metrics...');
-  for (const c of sseControllers) {
-    try { c.abort(); } catch {}
+    console.log('\n==================================================================');
+    console.log('📊 CONCURRENCY BENCHMARK RESULTS');
+    console.log('==================================================================');
+    console.table([
+      { Metric: 'Active SSE Streams Established', Value: `${sseEstablished} / ${NUM_SSE_CLIENTS}` },
+      { Metric: 'Total HTTP Requests', Value: String(NUM_HTTP_REQUESTS) },
+      { Metric: 'Concurrent Throughput', Value: `${reqPerSec} req/sec` },
+      { Metric: 'Total Duration', Value: `${totalElapsedMs.toFixed(1)} ms` },
+      { Metric: 'Error Rate', Value: `${errorRatePct}% (${errorCount} failed)` },
+      { Metric: 'Latency p50 (Median)', Value: `${p50.toFixed(2)} ms` },
+      { Metric: 'Latency p95', Value: `${p95.toFixed(2)} ms` },
+      { Metric: 'Latency p99', Value: `${p99.toFixed(2)} ms` },
+    ]);
+
+    passed = Number(errorRatePct) <= 1.0 && sseEstablished >= Math.floor(NUM_SSE_CLIENTS * 0.9);
+  } finally {
+    for (const c of sseControllers) {
+      try { c.abort(); } catch {}
+    }
+    await cleanupBenchmarkResources();
   }
 
-  // Calculate percentiles
-  latencies.sort((a, b) => a - b);
-  const p50 = latencies[Math.floor(latencies.length * 0.50)] || 0;
-  const p95 = latencies[Math.floor(latencies.length * 0.95)] || 0;
-  const p99 = latencies[Math.floor(latencies.length * 0.99)] || 0;
-  const errorRatePct = ((errorCount / NUM_HTTP_REQUESTS) * 100).toFixed(2);
-  const reqPerSec = ((NUM_HTTP_REQUESTS / totalElapsedMs) * 1000).toFixed(1);
-
-  console.log('\n==================================================================');
-  console.log('📊 CONCURRENCY BENCHMARK RESULTS');
-  console.log('==================================================================');
-  console.table([
-    { Metric: 'Active SSE Streams Established', Value: `${sseEstablished} / ${NUM_SSE_CLIENTS}` },
-    { Metric: 'Total HTTP Requests', Value: String(NUM_HTTP_REQUESTS) },
-    { Metric: 'Concurrent Throughput', Value: `${reqPerSec} req/sec` },
-    { Metric: 'Total Duration', Value: `${totalElapsedMs.toFixed(1)} ms` },
-    { Metric: 'Error Rate', Value: `${errorRatePct}% (${errorCount} failed)` },
-    { Metric: 'Latency p50 (Median)', Value: `${p50.toFixed(2)} ms` },
-    { Metric: 'Latency p95', Value: `${p95.toFixed(2)} ms` },
-    { Metric: 'Latency p99', Value: `${p99.toFixed(2)} ms` },
-  ]);
-
-  if (spawnedServer && !spawnedServer.killed) {
-    spawnedServer.kill();
-  }
-
-  const passed = Number(errorRatePct) <= 1.0 && sseEstablished >= Math.floor(NUM_SSE_CLIENTS * 0.9);
   if (passed) {
     console.log('🎉 LOAD & CONCURRENCY BENCHMARK PASSED (Zero-Drop Under Load)\n');
     process.exit(0);
@@ -25706,14 +26000,12 @@ async function runBenchmark() {
   }
 }
 
-runBenchmark().catch((err) => {
+runBenchmark().catch(async (err) => {
   console.error('Fatal load test error:', err);
-  if (spawnedServer && !spawnedServer.killed) spawnedServer.kill();
+  await cleanupBenchmarkResources();
   process.exit(1);
 });
-
 ```
-
 ---
 
 ## 37. `src/services/eventQueue.ts` <a id="srcserviceseventqueuets"></a>
@@ -25835,9 +26127,7 @@ export function startAutoFlush(opts: FlushOptions) {
   window.setInterval(go, 30_000);
   go();
 }
-
 ```
-
 ---
 
 ## 38. `src/services/excelService.ts` <a id="srcservicesexcelservicets"></a>
@@ -26024,7 +26314,15 @@ class ExcelService {
     }
     const data = await res.json().catch(() => ({}));
     // A rejected login is a rejected login: no "offline mirror" session is ever created from a 401/429/5xx.
-    if (!res.ok) return { success: false, message: data.error ?? 'Sign-in failed' };
+    if (!res.ok) {
+      if (data.code === 'ACCOUNT_PENDING_VERIFICATION') {
+        return {
+          success: false,
+          message: data.error || 'Your account is waiting for Transport Admin approval. Please check back soon.',
+        };
+      }
+      return { success: false, message: data.error ?? 'Sign-in failed' };
+    }
     this.saveAuthSession(data.student);
     if (data.token) this.setAuthToken(data.token);
     return { success: true, student: data.student, message: 'Signed in' };
@@ -26036,7 +26334,15 @@ class ExcelService {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code.trim() }), signal: AbortSignal.timeout(10000),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) return { success: false, message: data.error ?? 'Sign-in failed' };
+      if (!res.ok) {
+      if (data.code === 'ACCOUNT_PENDING_VERIFICATION') {
+        return {
+          success: false,
+          message: data.error || 'Your account is waiting for Transport Admin approval. Please check back soon.',
+        };
+      }
+      return { success: false, message: data.error ?? 'Sign-in failed' };
+    }
       if (data.token) this.setAuthToken(data.token);
       return { success: true, parent: data.parent, message: 'Signed in' };
     } catch {
@@ -26464,6 +26770,8 @@ class ExcelService {
     password: string;
     studentPhone: string;
     pickupStop: string;
+    routeId?: string;
+    riderType?: 'STUDENT' | 'FACULTY';
   }): Promise<{ success: boolean; message?: string; status?: string }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/students/register`, {
@@ -26669,7 +26977,9 @@ class ExcelService {
     name: string;
     email: string;
     student_phone: string;
+    route_id?: string;
     pickup_stop: string;
+    rider_type?: string;
     registered_at: string;
     verification_status: string;
   }>> {
@@ -27564,9 +27874,7 @@ class ExcelService {
 }
 
 export const excelService = new ExcelService();
-
 ```
-
 ---
 
 ## 39. `src/services/osrmRoutingService.ts` <a id="srcservicesosrmroutingservicets"></a>
@@ -27850,9 +28158,7 @@ class OsrmRoutingService {
 }
 
 export const osrmRoutingService = new OsrmRoutingService();
-
 ```
-
 ---
 
 ## 40. `src/services/firebaseService.ts` <a id="srcservicesfirebaseservicets"></a>
@@ -28295,9 +28601,7 @@ class FirebaseService {
 }
 
 export const firebaseService = new FirebaseService();
-
 ```
-
 ---
 
 ## 41. `src/services/nativeDeviceService.ts` <a id="srcservicesnativedeviceservicets"></a>
@@ -28635,9 +28939,7 @@ class NativeDeviceService {
 }
 
 export const nativeDeviceService = new NativeDeviceService();
-
 ```
-
 ---
 
 ## 42. `src/services/audioSpeechService.ts` <a id="srcservicesaudiospeechservicets"></a>
@@ -28893,9 +29195,7 @@ class AudioSpeechService {
 }
 
 export const audioSpeechService = new AudioSpeechService();
-
 ```
-
 ---
 
 ## 43. `src/services/mapsService.ts` <a id="srcservicesmapsservicets"></a>
@@ -29240,9 +29540,7 @@ export async function getGoogleMapsLiveEta(
     source: 'GOOGLE_MAPS_TRAFFIC_ENGINE',
   };
 }
-
 ```
-
 ---
 
 ## 44. `src/components/notifications/MobileAlertCard.tsx` <a id="srccomponentsnotificationsmobilealertcardtsx"></a>
@@ -29482,20 +29780,20 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
       {/* 6 Milestone Toggles */}
       <div className="mt-4">
         <div className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">
-          Transit Alert Milestones ({userType === 'PARENT' ? 'Guardian Alerts' : 'Passenger Alerts'})
+          Bus Alert Settings
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {[
-            { key: 'trip_started', label: '🚀 Trip Dispatched', desc: 'Alert when morning bus departs terminus' },
-            { key: 'approaching_stop', label: '⏱️ 5-Minute Stop Warning', desc: 'Heads-up alert before bus arrives at your stop' },
+            { key: 'trip_started', label: '🚀 Bus Started', desc: 'Alert when the bus starts its trip' },
+            { key: 'approaching_stop', label: '⏱️ 5 min away', desc: 'Alert 5 minutes before the bus reaches your stop' },
             {
               key: 'boarded',
               label: userType === 'FACULTY' ? '🎒 Faculty Boarded' : '🎒 Student Boarded',
-              desc: userType === 'FACULTY' ? 'Confirmation when faculty safely steps onboard' : 'Confirmation when student safely steps onboard'
+              desc: userType === 'FACULTY' ? 'Confirmation when faculty gets on the bus' : 'Confirmation when student gets on the bus'
             },
-            { key: 'traffic_delay', label: '⚠️ Highway Traffic Delays', desc: 'Real-time +10m/+20m delay announcements' },
+            { key: 'traffic_delay', label: '⚠️ Traffic Delays', desc: 'Live updates if the bus is running late' },
             { key: 'campus_arrived', label: '🏫 Campus Arrival', desc: 'Safe arrival confirmation at University Gate' },
-            { key: 'emergency_broadcast', label: '📢 Control Room Broadcasts', desc: 'Urgent announcements and weather notices' },
+            { key: 'emergency_broadcast', label: '📢 Important College Notices', desc: 'Urgent announcements and weather updates' },
           ].map((item) => {
             const active = preferences[item.key as keyof typeof preferences];
             return (
@@ -29532,7 +29830,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
       {/* Quick Test Alert Action */}
       <div className="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-[#2E3646] flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-slate-500 dark:text-slate-400">
-          Preview how live arrival alerts trigger on your phone:
+          Preview how live arrival alerts look on your phone:
         </span>
         <button
           onClick={handleSendTestNotification}
@@ -29542,12 +29840,12 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
           {testSent ? (
             <>
               <Check className="w-3.5 h-3.5 text-cyan-200" />
-              <span>Test SMS Dispatched!</span>
+              <span>Test Alert Sent!</span>
             </>
           ) : (
             <>
               <Send className="w-3.5 h-3.5" />
-              <span>Send Sample 5m Arrival SMS</span>
+              <span>Send Test Alert</span>
             </>
           )}
         </button>
@@ -29555,9 +29853,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
     </div>
   );
 };
-
 ```
-
 ---
 
 ## 45. `src/components/notifications/PhoneOnboardingModal.tsx` <a id="srccomponentsnotificationsphoneonboardingmodaltsx"></a>
@@ -29871,9 +30167,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
     </div>
   );
 };
-
 ```
-
 ---
 
 ## 46. `src/components/notifications/SmsMessageDrawer.tsx` <a id="srccomponentsnotificationssmsmessagedrawertsx"></a>
@@ -29942,9 +30236,9 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
   const getCategoryBadge = (cat: string) => {
     switch (cat) {
       case 'TRIP_STARTED':
-        return { label: 'Dispatched', bg: 'bg-indigo-50 text-[#4F46E5] border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700/40' };
+        return { label: 'Bus Started', bg: 'bg-indigo-50 text-[#4F46E5] border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700/40' };
       case 'APPROACHING_STOP':
-        return { label: '5m ETA Warning', bg: 'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-700/40' };
+        return { label: '5 min away', bg: 'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-700/40' };
       case 'BOARDED':
         return { label: 'Passenger Boarded', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700/40' };
       case 'DELAY':
@@ -30076,9 +30370,7 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
     </div>
   );
 };
-
 ```
-
 ---
 
 ## 47. `src/components/notifications/LiveTransitTracker.tsx` <a id="srccomponentsnotificationslivetransittrackertsx"></a>
@@ -30119,8 +30411,8 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
   const steps = [
     {
       id: 1,
-      title: 'Bus Dispatched',
-      subtitle: `Departed ${activeBus?.stops?.[0]?.shortName || 'Terminal'}`,
+      title: 'Bus Started',
+      subtitle: `Left ${activeBus?.stops?.[0]?.shortName || 'Start Stop'}`,
       time: activeBus?.stops?.[0]?.scheduledMorningTime || '07:10 AM',
       status: isTripStarted ? 'completed' : 'pending',
       icon: Bus
@@ -30128,7 +30420,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
     {
       id: 2,
       title: 'Approaching Stop',
-      subtitle: `${pickupStop} (5m Heads-up)`,
+      subtitle: `${pickupStop} (5 min away)`,
       time: delayMinutes > 0 ? `+${delayMinutes}m delay` : formattedCountdown,
       status: isTripStarted ? 'active' : 'pending',
       icon: Clock
@@ -30252,8 +30544,8 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
           <Radio className="w-3.5 h-3.5 text-[#06B6D4] animate-pulse" />
           <span>
             {activeBus?.telemetrySource === 'DRIVER_PRIMARY'
-              ? 'Live GPS + OSRM road-snapped tracking active'
-              : 'Crowd-sourced telemetry active'}
+              ? 'Live GPS bus tracking is on'
+              : 'Live updates from riders on the bus'}
           </span>
         </div>
         <div className="flex items-center space-x-3 text-[11px]">
@@ -30267,9 +30559,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
 };
 
 export const LiveTransitTracker = React.memo(LiveTransitTrackerComponent);
-
 ```
-
 ---
 
 ## 48. `src/components/modals/ApiKeyModal.tsx` <a id="srccomponentsmodalsapikeymodaltsx"></a>
@@ -30510,9 +30800,7 @@ export const ApiKeyModal: React.FC = () => {
   if (!isApiKeyModalOpen) return null;
   return <ApiKeyModalInner />;
 };
-
 ```
-
 ---
 
 ## 49. `src/components/modals/InstallAppModal.tsx` <a id="srccomponentsmodalsinstallappmodaltsx"></a>
@@ -30762,9 +31050,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
     </div>
   );
 };
-
 ```
-
 ---
 
 ## 50. `src/services/commuteSafetyEngine.ts` <a id="srcservicescommutesafetyenginets"></a>
@@ -30949,9 +31235,7 @@ class CommuteSafetyEngine {
 }
 
 export const commuteSafetyEngine = new CommuteSafetyEngine();
-
 ```
-
 ---
 
 ## 51. `src/services/notificationService.ts` <a id="srcservicesnotificationservicets"></a>
@@ -31083,9 +31367,7 @@ export async function dispatchSafetyNotification(
     deliveryStatus: 'SANDBOX_LOGGED',
   };
 }
-
 ```
-
 ---
 
 ## 52. `scripts/generate-env.js` <a id="scriptsgenerateenvjs"></a>
@@ -31197,9 +31479,7 @@ console.log('  * Route 51 PIN:  ', rawPin51);
 console.log('  * Route 14 PIN:  ', rawPin14);
 console.log('  * Route 15 PIN:  ', rawPin15);
 console.log('--------------------------------------------------');
-
 ```
-
 ---
 
 ## 53. `test_e2e_pilot.mjs` <a id="teste2epilotmjs"></a>
@@ -31213,6 +31493,7 @@ import { spawn } from 'node:child_process';
 import process from 'node:process';
 import path from 'node:path';
 import fs from 'node:fs';
+import { hashPassword } from './server/security.js';
 
 const projectDir = process.cwd();
 const testDataDir = path.join(projectDir, 'server', 'data_pilot_test');
@@ -31233,11 +31514,19 @@ async function runPilotTests() {
 
   // 1. Boot Express server with isolated test database on dedicated test port
   console.log(`[1/9] Booting Express server on isolated test port ${TEST_PORT}...`);
+  const testAdminHash = await hashPassword('admin123');
   const serverProc = spawn(process.execPath, ['server/index.js'], {
     cwd: projectDir,
     stdio: 'pipe',
     env: {
       ...process.env,
+      NODE_ENV: 'test',
+      DRIVER_PIN_HASHES: '',
+      ADMIN_ID: 'admin@sreenidhi.edu.in',
+      ADMIN_PASSWORD_HASH: testAdminHash,
+      ADMIN_ACCOUNTS: '',
+      TURSO_DATABASE_URL: '',
+      TURSO_AUTH_TOKEN: '',
       PORT: String(TEST_PORT),
       DATA_DIR: testDataDir,
       DB_FILE_PATH: path.join(testDataDir, 'transitpulse.db'),
@@ -31480,9 +31769,7 @@ runPilotTests().catch((err) => {
   console.error('\n❌ PILOT TEST FAILED:', err);
   process.exit(1);
 });
-
 ```
-
 ---
 
 ## 54. `.github/workflows/ci.yml` <a id="githubworkflowsciyml"></a>
@@ -31530,5 +31817,4 @@ jobs:
 
       - name: SSE & HTTP Concurrency Load Benchmark
         run: npm run test:load
-
 ```

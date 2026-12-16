@@ -9,23 +9,27 @@ const ephemeralTestDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sreenidhi-test-'
 process.env.DATA_DIR = ephemeralTestDir;
 process.env.DB_FILE_PATH = path.join(ephemeralTestDir, 'transitpulse.db');
 process.env.EXCEL_FILE_PATH = path.join(ephemeralTestDir, 'sreenidhi_transit_master.xlsx');
+process.env.NODE_ENV = 'test';
+process.env.ENABLE_DEMO_SEED = 'true';
+process.env.TURSO_DATABASE_URL = '';
+process.env.TURSO_AUTH_TOKEN = '';
 
-import {
+const {
   signToken, verifyToken, hashPassword, verifyPassword, rateLimit, gateToken, verifyGateToken,
   normalizeRoute, validateEvent, utcStamp, escapeHtml, HttpError, haversineKm, CSP_HEADER,
-} from '../server/security.js';
-import { createExtras, computeNextSpeedStats } from '../server/dbExtras.js';
+} = await import('../server/security.js');
+const { createExtras, computeNextSpeedStats } = await import('../server/dbExtras.js');
 const { db, DB_FILE_PATH } = await import('../server/excelStorage.js');
 const { app, isPlanLocked, getFirstDepartureUtcMs } = await import('../server/index.js');
-import {
+const {
   isTursoConfigured,
   getTursoSyncStatus,
   restoreSqliteFromTursoIfConfigured,
   uploadSqliteSnapshotToTurso,
   scheduleTursoSnapshotUpload,
   flushTursoSnapshotNow,
-} from '../server/tursoSnapshot.js';
-import { advanceMonotonicStopIndex, buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } from '../src/services/corridorProjection.ts';
+} = await import('../server/tursoSnapshot.js');
+const { advanceMonotonicStopIndex, buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } = await import('../src/services/corridorProjection.ts');
 
 after(() => {
   try {
@@ -446,18 +450,25 @@ test('production hardening: PRAGMA busy_timeout active and PARENT51 omitted in p
   assert.equal(timeoutRow.timeout, 5000, 'SQLite busy_timeout must be 5000ms');
 
   const origEnv = process.env.NODE_ENV;
+  const origDemoSeed = process.env.ENABLE_DEMO_SEED;
   try {
     process.env.NODE_ENV = 'production';
+    delete process.env.ENABLE_DEMO_SEED;
     const testDb = new DatabaseSync(':memory:');
     testDb.exec(`CREATE TABLE students (roll_number TEXT PRIMARY KEY, name TEXT NOT NULL, program TEXT NOT NULL, route_id TEXT NOT NULL, pickup_stop TEXT NOT NULL,
       parent_name TEXT NOT NULL, parent_phone TEXT NOT NULL, pass_status TEXT NOT NULL DEFAULT 'ACTIVE', registered_at TEXT NOT NULL, last_active TEXT NOT NULL);
-      CREATE TABLE boarding_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT, roll_number TEXT, name TEXT, route_id TEXT, stop_name TEXT, event_type TEXT, check_in_method TEXT, notes TEXT);`);
+      CREATE TABLE boarding_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT, roll_number TEXT, name TEXT, route_id TEXT, stop_name TEXT, event_type TEXT, check_in_method TEXT, notes TEXT);
+      CREATE TABLE return_trip_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT, roll_number TEXT, name TEXT, route_id TEXT, original_drop TEXT, selected_drop TEXT, notification_status TEXT);`);
     const prodExtras = createExtras(testDb);
     prodExtras.migrate();
     const parentCodeRow = testDb.prepare("SELECT * FROM telegram_link_codes WHERE code = 'PARENT51'").get();
     assert.equal(parentCodeRow, undefined, 'PARENT51 must not exist in production');
+    const stuCount = testDb.prepare('SELECT COUNT(*) as c FROM students').get().c;
+    assert.equal(stuCount, 0, 'Production boot must seed 0 students when ENABLE_DEMO_SEED is unset');
   } finally {
     process.env.NODE_ENV = origEnv;
+    if (origDemoSeed !== undefined) process.env.ENABLE_DEMO_SEED = origDemoSeed;
+    else delete process.env.ENABLE_DEMO_SEED;
   }
 });
 
@@ -2370,6 +2381,152 @@ test('v20.5.3 Persistent Sessions: 30d/7d TTLs, POST /api/auth/refresh extends s
     server.close();
     db.prepare(`DELETE FROM telegram_link_codes WHERE roll_number = ?`).run(roll);
     db.prepare(`DELETE FROM students WHERE roll_number = ?`).run(roll);
+  }
+});
+
+test('open registration purge v1: wipes pre-seeded Route 51 riders once when ENABLE_DEMO_SEED is unset and preserves later real users', () => {
+  const origDemoSeed = process.env.ENABLE_DEMO_SEED;
+  const memDb = new DatabaseSync(':memory:');
+  memDb.exec(`
+    CREATE TABLE students (roll_number TEXT PRIMARY KEY, name TEXT NOT NULL, program TEXT NOT NULL, route_id TEXT NOT NULL, pickup_stop TEXT NOT NULL,
+      parent_name TEXT NOT NULL, parent_phone TEXT NOT NULL, pass_status TEXT NOT NULL DEFAULT 'ACTIVE', registered_at TEXT NOT NULL, last_active TEXT NOT NULL);
+    CREATE TABLE boarding_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, roll_number TEXT NOT NULL, name TEXT, route_id TEXT, stop_name TEXT, event_type TEXT, check_in_method TEXT, notes TEXT);
+    CREATE TABLE return_trip_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, roll_number TEXT NOT NULL, name TEXT, route_id TEXT, original_drop TEXT, selected_drop TEXT, notification_status TEXT);
+  `);
+  try {
+    // Step 1: Simulate existing snapshot previously seeded with 26 Route 51 riders
+    process.env.ENABLE_DEMO_SEED = 'true';
+    const seededExtras = createExtras(memDb);
+    seededExtras.migrate();
+    assert.equal(memDb.prepare('SELECT COUNT(*) as c FROM students').get().c, 26);
+
+    // Step 2: Boot in open-registration mode (ENABLE_DEMO_SEED unset)
+    delete process.env.ENABLE_DEMO_SEED;
+    const prodExtras = createExtras(memDb);
+    const res1 = prodExtras.migrate();
+    assert.equal(res1.openRegPurged, true);
+    assert.equal(memDb.prepare('SELECT COUNT(*) as c FROM students').get().c, 0);
+
+    // Step 3: Real student and real faculty member self-register after purge
+    assert.equal(
+      prodExtras.createPendingStudent({
+        rollNumber: 'REAL26STU01',
+        name: 'Real Student',
+        email: '',
+        passwordHash: 'hash1',
+        studentPhone: '9876543210',
+        pickupStop: 'Erragadda',
+        routeId: 'route-51',
+        riderType: 'STUDENT',
+      }),
+      true
+    );
+    assert.equal(
+      prodExtras.createPendingStudent({
+        rollNumber: 'FAC400099',
+        name: 'Real Faculty',
+        email: '',
+        passwordHash: 'hash2',
+        studentPhone: '9876543211',
+        pickupStop: 'Lalapet',
+        routeId: 'route-51',
+        riderType: 'FACULTY',
+      }),
+      true
+    );
+    // Even if a future student happens to have a seeded roll number after the one-time purge flag is set, it stays untouched
+    assert.equal(
+      prodExtras.createPendingStudent({
+        rollNumber: '26011CSEAI0109',
+        name: 'Real Re-Registered Student',
+        email: '',
+        passwordHash: 'hash3',
+        studentPhone: '9876543212',
+        pickupStop: 'Erragadda',
+        routeId: 'route-51',
+        riderType: 'STUDENT',
+      }),
+      true
+    );
+
+    // Step 4: Subsequent restart must NOT purge again
+    const res2 = prodExtras.migrate();
+    assert.equal(res2.openRegPurged, false);
+    assert.equal(memDb.prepare('SELECT COUNT(*) as c FROM students').get().c, 3);
+    assert.equal(prodExtras.getStudentRow('FAC400099')?.rider_type, 'FACULTY');
+  } finally {
+    if (origDemoSeed !== undefined) process.env.ENABLE_DEMO_SEED = origDemoSeed;
+    else delete process.env.ENABLE_DEMO_SEED;
+    memDb.close();
+  }
+});
+
+test('driver roster: GET /api/students for DRIVER returns only VERIFIED riders with normalized riderType and updates after verify', async () => {
+  const x = createExtras(db);
+  const pendingFacRoll = 'FAC900099';
+  const rejectedStuRoll = '26999REJ01';
+  const server = app.listen(0);
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    db.prepare(`DELETE FROM students WHERE roll_number IN (?, ?)`).run(pendingFacRoll, rejectedStuRoll);
+    assert.equal(
+      x.createPendingStudent({
+        rollNumber: pendingFacRoll,
+        name: 'Dr. Pending Faculty',
+        email: '',
+        passwordHash: await hashPassword('pass12345'),
+        studentPhone: '9888811122',
+        pickupStop: 'Erragadda',
+        routeId: 'route-51',
+        riderType: 'FACULTY',
+      }),
+      true
+    );
+    assert.equal(
+      x.createPendingStudent({
+        rollNumber: rejectedStuRoll,
+        name: 'Rejected Student',
+        email: '',
+        passwordHash: await hashPassword('pass12345'),
+        studentPhone: '9888811133',
+        pickupStop: 'Erragadda',
+        routeId: 'route-51',
+        riderType: 'STUDENT',
+      }),
+      true
+    );
+    x.verifyStudentRegistration(rejectedStuRoll, { approved: false });
+
+    const driverToken = signToken({ sub: 'DRIVER-51', name: 'Driver 51', role: 'DRIVER', routeId: 'route-51' });
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+
+    const res1 = await fetch(`${base}/api/students`, {
+      headers: { Authorization: `Bearer ${driverToken}` },
+    });
+    assert.equal(res1.status, 200);
+    const body1 = await res1.json();
+    assert.equal(body1.students.some((s) => s['Roll Number'] === pendingFacRoll), false, 'Pending rider must not appear on Driver roster');
+    assert.equal(body1.students.some((s) => s['Roll Number'] === rejectedStuRoll), false, 'Rejected rider must not appear on Driver roster');
+
+    const verifyRes = await fetch(`${base}/api/admin/students/${pendingFacRoll}/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ approved: true, routeId: 'route-51' }),
+    });
+    assert.equal(verifyRes.status, 200);
+
+    const res2 = await fetch(`${base}/api/students`, {
+      headers: { Authorization: `Bearer ${driverToken}` },
+    });
+    assert.equal(res2.status, 200);
+    const body2 = await res2.json();
+    const facRow = body2.students.find((s) => s['Roll Number'] === pendingFacRoll);
+    assert.ok(facRow, 'Approved faculty must appear on Driver roster');
+    assert.equal(facRow.riderType, 'FACULTY');
+  } finally {
+    db.prepare(`DELETE FROM students WHERE roll_number IN (?, ?)`).run(pendingFacRoll, rejectedStuRoll);
+    server.close();
   }
 });
 

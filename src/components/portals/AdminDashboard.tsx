@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   FileSpreadsheet,
   ShieldCheck,
@@ -136,7 +136,9 @@ export const AdminDashboard: React.FC = () => {
     name: string;
     email: string;
     student_phone: string;
+    route_id?: string;
     pickup_stop: string;
+    rider_type?: string;
     registered_at: string;
     verification_status: string;
   }>>([]);
@@ -189,6 +191,43 @@ export const AdminDashboard: React.FC = () => {
   const [rosterPage, setRosterPage] = useState(1);
   const [rosterSearch, setRosterSearch] = useState('');
   const [rosterRows, setRosterRows] = useState<any[]>([]);
+  const activeRouteRosterSummary = useMemo(() => {
+    const norm = (val: unknown) => {
+      const m = String(val || '').match(/\d+/);
+      return m ? `route-${Number(m[0])}` : String(val || '').trim().toLowerCase();
+    };
+    const targetRoute = norm(activeRouteId);
+    const matching = rosterRows.filter(
+      (r) =>
+        (r.verification_status || 'VERIFIED') === 'VERIFIED' &&
+        norm(r['Assigned Route'] || r.route_id) === targetRoute
+    );
+    const hasPlan =
+      routeOptimizationPlan &&
+      typeof routeOptimizationPlan.totalRouteStudents === 'number';
+    if (rosterRows.length === 0 && hasPlan) {
+      const total = routeOptimizationPlan.totalRouteStudents;
+      const studentsCount =
+        typeof (routeOptimizationPlan as any).studentCount === 'number'
+          ? (routeOptimizationPlan as any).studentCount
+          : total;
+      const facultyCount =
+        typeof (routeOptimizationPlan as any).facultyCount === 'number'
+          ? (routeOptimizationPlan as any).facultyCount
+          : Math.max(0, total - studentsCount);
+      return `${total} Registered (${studentsCount} Students • ${facultyCount} Faculty/Staff)`;
+    }
+    const facultyCount = matching.filter((r) => {
+      const code = String(r['Roll Number'] || r.roll_number || '');
+      return (
+        String(r.riderType || r.rider_type || '').toUpperCase() === 'FACULTY' ||
+        /^FAC-/i.test(code) ||
+        /^(40|60)\d{6}$/.test(code)
+      );
+    }).length;
+    const studentCount = Math.max(0, matching.length - facultyCount);
+    return `${matching.length} Registered (${studentCount} Students • ${facultyCount} Faculty/Staff)`;
+  }, [rosterRows, activeRouteId, routeOptimizationPlan]);
   const [driverUtilityReport, setDriverUtilityReport] = useState<Awaited<ReturnType<typeof excelService.getDriverUtilityLogs>>>({
     logs: [],
     tripStarts: [],
@@ -268,7 +307,7 @@ export const AdminDashboard: React.FC = () => {
     setVerifyRouteChoice((prev) => {
       const next = { ...prev };
       for (const row of pv) {
-        if (!next[row.roll_number]) next[row.roll_number] = 'route-51';
+        if (!next[row.roll_number]) next[row.roll_number] = row.route_id || 'route-51';
       }
       return next;
     });
@@ -335,9 +374,9 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleVerifyRegistration = async (rollNumber: string, approved: boolean) => {
+  const handleVerifyRegistration = async (rollNumber: string, approved: boolean, fallbackRouteId?: string) => {
     setVerifyingRoll(rollNumber);
-    const chosenRoute = verifyRouteChoice[rollNumber] || 'route-51';
+    const chosenRoute = verifyRouteChoice[rollNumber] || fallbackRouteId || 'route-51';
     try {
       const res = await excelService.verifyStudentRegistration(rollNumber, {
         approved,
@@ -722,7 +761,7 @@ export const AdminDashboard: React.FC = () => {
                   Pending Verifications (Self-Signup Desk)
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Verify new riders with 1 click and assign them to an active route.
+                  Approve new student and faculty accounts and assign them to a route.
                 </p>
               </div>
               <button
@@ -737,20 +776,32 @@ export const AdminDashboard: React.FC = () => {
             <div className="mt-3.5 space-y-2.5">
               {pendingVerifications.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-indigo-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
-                  No pending self-registrations awaiting Transport Office verification.
+                  No new accounts waiting for approval yet.
                 </p>
               ) : (
                 pendingVerifications
                   .slice((verificationPage - 1) * PAGE_SIZE, verificationPage * PAGE_SIZE)
-                  .map((stu) => (
+                  .map((stu: any) => (
                   <div
                     key={stu.roll_number}
                     className="prismatic-subcard flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono text-xs font-black text-[#4F46E5] dark:text-cyan-300 truncate">
-                        {stu.roll_number} • <span className="font-sans font-bold text-slate-900 dark:text-white">{stu.pickup_stop || 'Unassigned'}</span>
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-xs font-black text-[#4F46E5] dark:text-cyan-300 truncate">
+                          {stu.roll_number}
+                        </span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                          String(stu.rider_type || '').toUpperCase() === 'FACULTY'
+                            ? 'bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-300'
+                            : 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                        }`}>
+                          {String(stu.rider_type || '').toUpperCase() === 'FACULTY' ? 'Faculty' : 'Student'}
+                        </span>
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">
+                          • {stu.pickup_stop || 'Unassigned'}
+                        </span>
+                      </div>
                       <p className="mt-0.5 text-xs font-bold text-slate-900 dark:text-white">
                         {stu.name}
                       </p>
@@ -762,7 +813,7 @@ export const AdminDashboard: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <select
                         aria-label={`Assign route for ${stu.roll_number}`}
-                        value={verifyRouteChoice[stu.roll_number] || 'route-51'}
+                        value={verifyRouteChoice[stu.roll_number] || stu.route_id || 'route-51'}
                         onChange={(e) =>
                           setVerifyRouteChoice((prev) => ({ ...prev, [stu.roll_number]: e.target.value }))
                         }
@@ -777,20 +828,20 @@ export const AdminDashboard: React.FC = () => {
                       <button
                         type="button"
                         disabled={verifyingRoll === stu.roll_number}
-                        onClick={() => void handleVerifyRegistration(stu.roll_number, true)}
+                        onClick={() => void handleVerifyRegistration(stu.roll_number, true, stu.route_id)}
                         className="tactile-btn inline-flex items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
-                        title="Approve & assign route"
+                        title="Approve account"
                       >
-                        ✓
+                        ✓ Approve
                       </button>
                       <button
                         type="button"
                         disabled={verifyingRoll === stu.roll_number}
                         onClick={() => void handleVerifyRegistration(stu.roll_number, false)}
                         className="tactile-btn inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300 cursor-pointer"
-                        title="Reject registration"
+                        title="Reject account"
                       >
-                        ✕
+                        ✕ Reject
                       </button>
                     </div>
                   </div>
@@ -948,7 +999,7 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="prismatic-subcard rounded-2xl p-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Avg Stop Duration
+                  Avg Stop Wait Time
                 </p>
                 <p className="font-mono-timer mt-1 text-lg font-black text-[#4F46E5] dark:text-cyan-300">
                   {driverUtilityReport.summary.avgDwellFormatted}
@@ -1057,7 +1108,7 @@ export const AdminDashboard: React.FC = () => {
                       <th className="px-3 py-2.5">Scheduled (IST)</th>
                       <th className="px-3 py-2.5">Arrived (IST)</th>
                       <th className="px-3 py-2.5">Departed (IST)</th>
-                      <th className="px-3 py-2.5">Stop Duration</th>
+                      <th className="px-3 py-2.5">Stop Wait Time</th>
                       <th className="px-3 py-2.5">Variance</th>
                       <th className="px-3 py-2.5">Flag</th>
                     </tr>
@@ -1238,7 +1289,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                  Transport Requests &amp; Scrutiny Queue
+                  Bus Pass &amp; Route Requests
                 </h3>
               </div>
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
@@ -1249,7 +1300,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="mt-4 space-y-3">
               {applications.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400 italic p-4 text-center rounded-2xl border border-dashed border-slate-200 dark:border-[#2E3646]">
-                  No pending scrutiny applications found. All special transport requests are cleared.
+                  No pending requests. All student and faculty requests have been reviewed.
                 </p>
               ) : (
                 applications.map((app) => (
@@ -1438,11 +1489,11 @@ export const AdminDashboard: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.85)] animate-pulse" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                  Fleet Radar Overview • {activeBus.routeNumber}
+                  Live Route Overview • {activeBus.routeNumber}
                 </span>
               </div>
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-                GPS Live Schematic
+                Live Route Map
               </span>
             </div>
 
@@ -1465,9 +1516,7 @@ export const AdminDashboard: React.FC = () => {
                         Fleet Route Status
                       </h2>
                       <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-                        {activeRouteId === 'route-51'
-                          ? '26 Registered (18 Students • 8 Faculty/Staff)'
-                          : `${routeOptimizationPlan?.totalRouteStudents || 0} Registered`}
+                        {activeRouteRosterSummary}
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -1507,9 +1556,7 @@ export const AdminDashboard: React.FC = () => {
                       Route Optimization &amp; Area Attendance Matrix
                     </h2>
                     <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-                      {activeRouteId === 'route-51'
-                        ? '26 Registered (18 Students • 8 Faculty/Staff)'
-                        : `${routeOptimizationPlan?.totalRouteStudents || 0} Registered`}
+                      {activeRouteRosterSummary}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1756,7 +1803,7 @@ export const AdminDashboard: React.FC = () => {
             {announcements.length > 0 && (
               <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 dark:border-[#2E3646]">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Active Notices on Passenger Feeds:
+                  Active Notices Shown to Students &amp; Parents:
                 </p>
                 {announcements.slice(0, 4).map((ann) => (
                   <div

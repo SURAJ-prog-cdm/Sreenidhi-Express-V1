@@ -176,7 +176,15 @@ class ExcelService {
     }
     const data = await res.json().catch(() => ({}));
     // A rejected login is a rejected login: no "offline mirror" session is ever created from a 401/429/5xx.
-    if (!res.ok) return { success: false, message: data.error ?? 'Sign-in failed' };
+    if (!res.ok) {
+      if (data.code === 'ACCOUNT_PENDING_VERIFICATION') {
+        return {
+          success: false,
+          message: data.error || 'Your account is waiting for Transport Admin approval. Please check back soon.',
+        };
+      }
+      return { success: false, message: data.error ?? 'Sign-in failed' };
+    }
     this.saveAuthSession(data.student);
     if (data.token) this.setAuthToken(data.token);
     return { success: true, student: data.student, message: 'Signed in' };
@@ -188,7 +196,15 @@ class ExcelService {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code.trim() }), signal: AbortSignal.timeout(10000),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) return { success: false, message: data.error ?? 'Sign-in failed' };
+      if (!res.ok) {
+      if (data.code === 'ACCOUNT_PENDING_VERIFICATION') {
+        return {
+          success: false,
+          message: data.error || 'Your account is waiting for Transport Admin approval. Please check back soon.',
+        };
+      }
+      return { success: false, message: data.error ?? 'Sign-in failed' };
+    }
       if (data.token) this.setAuthToken(data.token);
       return { success: true, parent: data.parent, message: 'Signed in' };
     } catch {
@@ -616,6 +632,8 @@ class ExcelService {
     password: string;
     studentPhone: string;
     pickupStop: string;
+    routeId?: string;
+    riderType?: 'STUDENT' | 'FACULTY';
   }): Promise<{ success: boolean; message?: string; status?: string }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/students/register`, {
@@ -821,7 +839,9 @@ class ExcelService {
     name: string;
     email: string;
     student_phone: string;
+    route_id?: string;
     pickup_stop: string;
+    rider_type?: string;
     registered_at: string;
     verification_status: string;
   }>> {

@@ -28,7 +28,7 @@ const PortalLoadingSkeleton: React.FC = () => (
       <div className="h-10 w-10 animate-spin rounded-full border-3 border-[#4F46E5] border-t-cyan-400 dark:border-indigo-400 dark:border-t-cyan-400" />
     </div>
     <span className="text-xs font-extrabold uppercase tracking-widest text-[#4F46E5] dark:text-indigo-300">
-      Syncing Telemetry...
+      Loading live bus info...
     </span>
   </div>
 );

@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import process from 'node:process';
 import path from 'node:path';
 import fs from 'node:fs';
+import { hashPassword } from './server/security.js';
 
 const projectDir = process.cwd();
 const testDataDir = path.join(projectDir, 'server', 'data_pilot_test');
@@ -23,11 +24,19 @@ async function runPilotTests() {
 
   // 1. Boot Express server with isolated test database on dedicated test port
   console.log(`[1/9] Booting Express server on isolated test port ${TEST_PORT}...`);
+  const testAdminHash = await hashPassword('admin123');
   const serverProc = spawn(process.execPath, ['server/index.js'], {
     cwd: projectDir,
     stdio: 'pipe',
     env: {
       ...process.env,
+      NODE_ENV: 'test',
+      DRIVER_PIN_HASHES: '',
+      ADMIN_ID: 'admin@sreenidhi.edu.in',
+      ADMIN_PASSWORD_HASH: testAdminHash,
+      ADMIN_ACCOUNTS: '',
+      TURSO_DATABASE_URL: '',
+      TURSO_AUTH_TOKEN: '',
       PORT: String(TEST_PORT),
       DATA_DIR: testDataDir,
       DB_FILE_PATH: path.join(testDataDir, 'transitpulse.db'),

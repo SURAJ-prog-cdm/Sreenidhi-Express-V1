@@ -58,9 +58,9 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
   const getCategoryBadge = (cat: string) => {
     switch (cat) {
       case 'TRIP_STARTED':
-        return { label: 'Dispatched', bg: 'bg-indigo-50 text-[#4F46E5] border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700/40' };
+        return { label: 'Bus Started', bg: 'bg-indigo-50 text-[#4F46E5] border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700/40' };
       case 'APPROACHING_STOP':
-        return { label: '5m ETA Warning', bg: 'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-700/40' };
+        return { label: '5 min away', bg: 'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-700/40' };
       case 'BOARDED':
         return { label: 'Passenger Boarded', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700/40' };
       case 'DELAY':

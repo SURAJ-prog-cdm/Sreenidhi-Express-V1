@@ -237,14 +237,14 @@ export const ParentPortal: React.FC = () => {
 
   const handleTestAppNotification = async () => {
     setIsSendingTestNotif(true);
-    pushToast('info', 'Dispatching In-App Alert', 'Generating test notification for your ward...');
+    pushToast('info', 'Sending Test Alert', 'Generating test notification for your ward...');
     try {
       const res = await excelService.testParentNotification(studentRoll);
       if (res.success) {
         pushToast('success', 'In-App Alert Received', `Safety notification logged for ${studentName}.`);
         setIsSmsDrawerOpen(true);
       } else {
-        pushToast('danger', 'Dispatch Failed', 'Could not dispatch test notification.');
+        pushToast('danger', 'Could Not Send Alert', 'Could not send test notification.');
       }
     } catch {
       pushToast('danger', 'Network Error', 'Failed to reach notifications server.');
@@ -464,11 +464,11 @@ export const ParentPortal: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#06B6D4] animate-pulse" />
             <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-              Live Route Corridor • {routeNumber}
+              Live Route Map • {routeNumber}
             </span>
           </div>
           <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-            GPS Live Schematic
+            Live Route Map
           </span>
         </div>
 
@@ -568,7 +568,7 @@ export const ParentPortal: React.FC = () => {
             value={lostDescription}
             onChange={(e) => setLostDescription(e.target.value)}
             rows={2}
-            placeholder="Describe the lost item (e.g. child left school bag or calculator on Route 14)"
+            placeholder="Describe the lost item (e.g. child left school bag or calculator on Route 51)"
             className="w-full rounded-2xl border border-indigo-100/90 bg-[#F7F9FF] p-3 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-[#4F46E5] focus:outline-hidden dark:border-[#374151] dark:bg-[#2B313F] dark:text-white"
             maxLength={280}
             required

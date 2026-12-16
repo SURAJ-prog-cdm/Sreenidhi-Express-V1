@@ -2289,6 +2289,13 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           statusEvt.type === 'PASSWORD_RESET_COMPLETED'
         ) {
           setLastAdminEvent({ type: statusEvt.type, data: statusEvt.data, ts: Date.now() });
+          if (statusEvt.type === 'REGISTRATION_VERIFIED' && (currentUser.role === 'DRIVER' || currentUser.role === 'ADMIN')) {
+            void excelService.getAllStudents().then((rows) => {
+              if (!Array.isArray(rows)) return;
+              const currentBuses = busesRef.current;
+              setStudents(rows.map((r) => studentFromProfile(r, currentBuses, null)));
+            }).catch(() => {});
+          }
         } else if (statusEvt.type === 'STOP_TIMER_STARTED') {
           const duration = Number(statusEvt.data?.durationSeconds) || 120;
           setTwoMinCountdownSec(duration);

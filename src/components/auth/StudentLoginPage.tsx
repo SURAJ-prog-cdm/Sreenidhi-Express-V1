@@ -46,6 +46,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
   const [studentPassword, setStudentPassword] = useState('');
   const [showStudentPassword, setShowStudentPassword] = useState(false);
   const [studentAuthMode, setStudentAuthMode] = useState<'LOGIN' | 'REGISTER' | 'FORGOT'>('LOGIN');
+  const [regRiderType, setRegRiderType] = useState<'STUDENT' | 'FACULTY'>('STUDENT');
+  const [regRouteId, setRegRouteId] = useState('route-51');
   const [regRoll, setRegRoll] = useState('');
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -154,7 +156,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
     const cleanPhone = regPhone.replace(/\D/g, '').slice(-10);
     const cleanEmail = regEmail.trim().toLowerCase();
     if (!cleanRoll || !regName.trim() || !regPickupStop.trim()) {
-      setAuthError('Fill in Roll Number, Full Name, and Pickup Stop.');
+      setAuthError(
+        `Please enter your ${regRiderType === 'FACULTY' ? 'Faculty ID' : 'Roll Number'}, full name, and pickup stop.`,
+      );
       return;
     }
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -178,14 +182,16 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         password: regPassword,
         studentPhone: cleanPhone,
         pickupStop: regPickupStop.trim(),
+        routeId: regRouteId || 'route-51',
+        riderType: regRiderType,
       });
       if (!res.success) {
-        setAuthError(res.message || 'Registration failed.');
+        setAuthError(res.message || 'Could not create account. Please try again.');
         return;
       }
       setRegSuccessMsg(
         res.message ||
-          'Registration submitted! Visit the Transport Office or wait for 1-click Admin verification before signing in.',
+          'Account created! A Transport Admin will approve your account before you can log in.',
       );
       setRegPassword('');
     } finally {
@@ -352,7 +358,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
       <div className="mb-3 flex items-center justify-between px-1 text-xs text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-2 truncate pr-2 font-semibold">
           <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.85)] animate-pulse" />
-          Live Campus Telemetry
+          Live Bus Tracking
         </span>
         <button
           type="button"
@@ -389,26 +395,26 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 Sreenidhi Express
               </h2>
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                SNIST Smart Bus Grid • Helpline: +91 77999 56801
+                Campus Bus Tracking • Helpline: +91 77999 56801
               </p>
             </div>
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-cyan-200/80 bg-cyan-50/80 px-3 py-1 text-[11px] font-extrabold text-cyan-800 dark:border-cyan-800/60 dark:bg-cyan-950/40 dark:text-cyan-300">
             <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-ping" />
-            NH-163 Real-Time
+            Live Updates
           </span>
         </div>
 
         {/* Big Heading */}
         <div className="relative mt-6 sm:mt-7">
           <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-            Select your{' '}
+            Choose your{' '}
             <span className="bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] bg-clip-text text-transparent">
-              access deck
+              role
             </span>
           </h1>
           <p className="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-            Choose your campus role to sync live bus arrivals and route updates.
+            Pick your role to see live bus timings and route updates.
           </p>
         </div>
 
@@ -602,8 +608,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 {studentAuthMode === 'LOGIN'
                   ? 'Student / Faculty Login'
                   : studentAuthMode === 'REGISTER'
-                    ? 'New Commuter Self-Registration'
-                    : 'Reset Password (₹0 Self-Service)'}
+                    ? 'Create New Account'
+                    : 'Reset Your Password'}
               </span>
               <button
                 type="button"
@@ -621,10 +627,10 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 className="text-[11px] font-extrabold text-[#4F46E5] underline hover:opacity-80 dark:text-cyan-300 cursor-pointer"
               >
                 {studentAuthMode === 'LOGIN'
-                  ? 'New Commuter? Self-Register'
+                  ? 'New here? Register'
                   : studentAuthMode === 'FORGOT'
                     ? 'Back to Sign In'
-                    : 'Already Verified? Sign In'}
+                    : 'Already approved? Sign In'}
               </button>
             </div>
 
@@ -637,14 +643,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 )}
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                    Roll Number / Employee ID
+                    Roll Number / Faculty ID
                   </label>
                   <input
                     type="text"
                     value={studentRoll}
                     onChange={(e) => setStudentRoll(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                    placeholder="26011CSEAI0109 or 40000116"
+                    placeholder="Enter your Roll Number or Faculty ID"
                     required
                   />
                 </div>
@@ -685,7 +691,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     </button>
                   </div>
                 </div>
-                {import.meta.env.DEV && (
+                {IS_DEMO_MODE && (
                   <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
                     <div className="flex items-center justify-between">
                       <span>🎓 <b>Student (Route 51):</b></span>
@@ -772,7 +778,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                           value={resetRoll}
                           onChange={(e) => setResetRoll(e.target.value)}
                           className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                          placeholder="26011CSEAI0109"
+                          placeholder="Enter your Roll / Faculty ID"
                           required
                         />
                       </div>
@@ -877,7 +883,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                             value={resetRoll}
                             onChange={(e) => setResetRoll(e.target.value)}
                             className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                            placeholder="26011CSEAI0109"
+                            placeholder="Enter your Roll / Faculty ID"
                             required
                           />
                         </div>
@@ -972,17 +978,41 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     {regSuccessMsg}
                   </div>
                 )}
+                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1 dark:bg-[#141821]">
+                  <button
+                    type="button"
+                    onClick={() => setRegRiderType('STUDENT')}
+                    className={`rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
+                      regRiderType === 'STUDENT'
+                        ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    Student
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRegRiderType('FACULTY')}
+                    className={`rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
+                      regRiderType === 'FACULTY'
+                        ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    Faculty
+                  </button>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      Roll / Employee ID
+                      {regRiderType === 'FACULTY' ? 'Faculty ID' : 'Student Roll Number'}
                     </label>
                     <input
                       type="text"
                       value={regRoll}
                       onChange={(e) => setRegRoll(e.target.value)}
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="26011CSEAI0199"
+                      placeholder={regRiderType === 'FACULTY' ? 'Enter your Faculty ID' : 'Enter your Roll Number'}
                       required
                     />
                   </div>
@@ -1003,19 +1033,19 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      Email (Optional — for reset OTP)
+                      Email (Optional — for password reset)
                     </label>
                     <input
                       type="email"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="optional@sreenidhi.edu.in"
+                      placeholder="name@sreenidhi.edu.in (optional)"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      10-Digit Mobile
+                      Mobile Number (10 digits)
                     </label>
                     <input
                       type="tel"
@@ -1027,78 +1057,89 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     />
                   </div>
                 </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Password (at least 8 characters)
+                  </label>
+                  <input
+                    type="password"
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                    placeholder="Create a password"
+                    minLength={8}
+                    required
+                  />
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      Password (min 8 chars)
+                      Bus Route
                     </label>
-                    <input
-                      type="password"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
+                    <select
+                      aria-label="Bus Route"
+                      value={regRouteId}
+                      onChange={(e) => {
+                        setRegRouteId(e.target.value);
+                        setRegPickupStop('');
+                      }}
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="Create a strong password"
-                      minLength={8}
                       required
-                    />
+                    >
+                      {INITIAL_BUS_FLEET.map((bus) => (
+                        <option key={bus.routeId} value={bus.routeId}>
+                          {bus.routeNumber} ({bus.stops[0]?.shortName || bus.stops[0]?.name} to University Campus)
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                      Requested Pickup Stop
+                      Your Stop
                     </label>
                     <select
-                      aria-label="Requested Pickup Stop"
+                      aria-label="Your Stop"
                       value={regPickupStop}
                       onChange={(e) => setRegPickupStop(e.target.value)}
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
                       required
                     >
-                      <option value="">Select your pickup stop…</option>
-                      {INITIAL_BUS_FLEET.map((bus) => {
-                        const pickupStops = bus.stops.filter(
+                      <option value="">Select your stop…</option>
+                      {(INITIAL_BUS_FLEET.find((b) => b.routeId === regRouteId) || INITIAL_BUS_FLEET[0]).stops
+                        .filter(
                           (s) =>
                             s.areaClusterId !== 'cluster-campus' &&
                             !/suh\s*campus/i.test(s.shortName || s.name)
-                        );
-                        if (pickupStops.length === 0) return null;
-                        const originLabel = pickupStops[0]?.shortName || pickupStops[0]?.name || 'Corridor';
+                        )
+                        .map((stop) => {
+                        const canonicalVal =
+                          stop.shortName && stop.shortName !== stop.name && stop.name.startsWith('Begumpet')
+                            ? stop.shortName
+                            : stop.name;
+                        const label =
+                          stop.shortName &&
+                          stop.shortName !== stop.name &&
+                          !stop.name.toLowerCase().includes(stop.shortName.toLowerCase())
+                            ? `${stop.shortName} (${stop.name})`
+                            : stop.name;
                         return (
-                          <optgroup
-                            key={bus.routeId}
-                            label={`${bus.routeNumber} — ${originLabel} to SUH Campus`}
-                          >
-                            {pickupStops.map((stop) => {
-                              const canonicalVal =
-                                stop.shortName && stop.shortName !== stop.name && stop.name.startsWith('Begumpet')
-                                  ? stop.shortName
-                                  : stop.name;
-                              const label =
-                                stop.shortName &&
-                                stop.shortName !== stop.name &&
-                                !stop.name.toLowerCase().includes(stop.shortName.toLowerCase())
-                                  ? `${stop.shortName} (${stop.name})`
-                                  : stop.name;
-                              return (
-                                <option key={stop.id} value={canonicalVal}>
-                                  {label}
-                                </option>
-                              );
-                            })}
-                          </optgroup>
+                          <option key={stop.id} value={canonicalVal}>
+                            {stop.sequence}. {label}
+                          </option>
                         );
                       })}
                     </select>
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Transport Office verification is required before first login (no paid SMS OTP required).
+                  A Transport Admin will approve your account before your first sign-in.
                 </p>
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
                 >
-                  <span>{isSubmitting ? 'Submitting...' : 'Submit for Transport Office Verification'}</span>
+                  <span>{isSubmitting ? 'Creating Account...' : 'Create Account'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </form>
@@ -1110,7 +1151,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
           <form onSubmit={handleDriverSubmit} className="prismatic-subcard animate-panel-in mt-5 space-y-3 rounded-3xl p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold text-slate-900 dark:text-white">
-                Driver Cabin Access
+                Driver Sign-In
               </span>
               <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Bus PIN
@@ -1142,11 +1183,11 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 value={driverPin}
                 onChange={(e) => setDriverPin(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-sm font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                placeholder="515151"
+                placeholder="Enter 6-digit Driver PIN"
                 required
               />
             </div>
-            {import.meta.env.DEV && (
+            {IS_DEMO_MODE && (
               <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
                 <div className="flex items-center justify-between">
                   <span>🚍 <b>Route 51 PIN:</b></span>
@@ -1165,7 +1206,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               disabled={isSubmitting}
               className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
             >
-              <span>{isSubmitting ? 'Opening Cabin...' : 'Enter Driver Console'}</span>
+              <span>{isSubmitting ? 'Signing In...' : 'Sign In as Driver'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </form>
@@ -1216,7 +1257,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 </button>
               </div>
             </div>
-            {import.meta.env.DEV && (
+            {IS_DEMO_MODE && (
               <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
                 <div className="flex items-center justify-between">
                   <span>🏢 <b>Transport Office:</b></span>
@@ -1235,7 +1276,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               disabled={isSubmitting}
               className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
             >
-              <span>{isSubmitting ? 'Authenticating...' : 'Enter Transport Office'}</span>
+              <span>{isSubmitting ? 'Signing In...' : 'Sign In as Admin'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </form>

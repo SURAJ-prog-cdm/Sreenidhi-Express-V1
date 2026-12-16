@@ -45,7 +45,10 @@ const distPath = path.resolve(__dirname, '../dist');
 const PORT = Number(process.env.PORT) || 3001;
 
 const extras = createExtras(db);
-extras.migrate();
+const migrateResult = extras.migrate();
+if (migrateResult?.openRegPurged) {
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 1000);
+}
 
 async function sendWebPush({ roll, routeId, userType, title, body, url = '/' } = {}) {
   if (!vapidConfigured) return;
@@ -305,6 +308,8 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const studentPhone = String(req.body?.studentPhone || '').replace(/\D/g, '').slice(-10);
   const pickupStop = str(req.body?.pickupStop, 80, 'pickupStop').trim();
+  const routeId = req.body?.routeId ? normalizeRoute(str(req.body.routeId, 40, 'routeId')) : 'route-51';
+  const riderType = String(req.body?.riderType || '').trim().toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT';
 
   if (password.length < 8) throw new HttpError(400, 'Password must be at least 8 characters');
   if (studentPhone.length !== 10) throw new HttpError(400, 'Please enter a valid 10-digit mobile number');
@@ -313,7 +318,7 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
   if (existing) {
     return res.status(409).json({
       success: false,
-      error: 'Roll number is already registered. Sign in or contact the Transport Office.',
+      error: 'This Roll / Faculty ID is already registered. Sign in or contact the Transport Office.',
     });
   }
 
@@ -325,11 +330,13 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
     passwordHash,
     studentPhone,
     pickupStop,
+    routeId,
+    riderType,
   });
   if (!created) {
     return res.status(409).json({
       success: false,
-      error: 'Roll number is already registered.',
+      error: 'This Roll / Faculty ID is already registered.',
     });
   }
 
@@ -338,15 +345,17 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
     'Alert ID': `REG-${Date.now()}`,
     'Recipient Name': 'Transport Office',
     Category: 'REGISTRATION',
-    Title: 'New Student Self-Signup',
-    Message: `${name} (${rollNumber}) requested stop "${pickupStop}" — awaiting 1-click verification.`,
+    Title: `New ${riderType === 'FACULTY' ? 'Faculty' : 'Student'} Signup`,
+    Message: `${name} (${rollNumber}, ${routeId}) requested stop "${pickupStop}" — waiting for approval.`,
     'Delivery Status': 'PENDING',
   });
 
   broadcast('REGISTRATION_CREATED', {
     rollNumber,
     name,
+    routeId,
     pickupStop,
+    riderType,
     studentPhone,
     email,
     timestamp: Date.now(),
@@ -356,7 +365,7 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
     success: true,
     status: 'PENDING_VERIFICATION',
     rollNumber,
-    message: 'Submitted — awaiting Transport Office tick-mark approval & bus assignment.',
+    message: 'Account created! A Transport Admin will approve your account before you can log in.',
   });
 });
 
@@ -365,13 +374,13 @@ async function handleStudentLogin(req, res) {
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const row = extras.getStudentRow(roll);
   const ok = row?.password_hash ? await verifyPassword(password, row.password_hash) : await verifyDummy(password);
-  if (!ok) return res.status(401).json({ success: false, error: 'Invalid roll number or password' }); // same message for both cases
+  if (!ok) return res.status(401).json({ success: false, error: 'Invalid Roll / Faculty ID or password' }); // same message for both cases
 
   if (row.verification_status === 'PENDING_VERIFICATION') {
     return res.status(403).json({
       success: false,
       code: 'ACCOUNT_PENDING_VERIFICATION',
-      error: 'Your registration is awaiting Transport Office verification.',
+      error: 'Your account is waiting for Transport Admin approval. Please check back soon.',
     });
   }
   if (row.verification_status === 'REJECTED') {
@@ -909,7 +918,11 @@ app.get('/api/students', requireAuth, apiLimiter, (req, res) => {
   const { role, sub, routeId } = req.user;
   if (role === 'ADMIN') { const s = getAllStudents(false); return res.json({ success: true, count: s.length, students: s, piiMasked: false }); }
   if (role === 'STUDENT' || role === 'PARENT') { const r = extras.getStudentRow(role === 'PARENT' ? req.user.wardRoll : sub); return res.json({ success: true, count: 1, students: r ? [rowToStudent(r)] : [], piiMasked: true }); }
-  const mine = getAllStudents(true).filter((s) => normalizeRoute(s['Assigned Route']) === normalizeRoute(routeId));
+  const mine = getAllStudents(true).filter(
+    (s) =>
+      normalizeRoute(s['Assigned Route']) === normalizeRoute(routeId) &&
+      (s.verification_status || 'VERIFIED') === 'VERIFIED'
+  );
   res.json({ success: true, count: mine.length, students: mine, piiMasked: true });
 });
 
@@ -3006,13 +3019,18 @@ app.post('/api/admin/students/:rollNumber/verify', requireRole('ADMIN'), (req, r
   } catch {}
 
   scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 500);
-  broadcast('REGISTRATION_VERIFIED', {
+  const verifyPayload = {
     rollNumber: result.rollNumber || rollNumber,
     verificationStatus: result.verificationStatus,
     routeId: result.routeId || routeId,
     pickupStop: result.pickupStop || pickupStop,
     timestamp: Date.now(),
-  }, 'ADMIN');
+  };
+  broadcast(
+    'REGISTRATION_VERIFIED',
+    verifyPayload,
+    approved && result.routeId ? normalizeRoute(result.routeId) : 'ADMIN'
+  );
 
   res.json(result);
 });
