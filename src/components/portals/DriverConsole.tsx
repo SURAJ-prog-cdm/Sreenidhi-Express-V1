@@ -27,7 +27,9 @@ import { buildGoogleMapsRouteUrl, MetroSchematicMap } from '../map/MetroSchemati
 import { audioSpeechService } from '../../services/audioSpeechService';
 import { excelService } from '../../services/excelService';
 import { nativeDeviceService } from '../../services/nativeDeviceService';
-import { haversineKm } from '../../services/mapsService';
+import { calculateStopEtaSeconds, haversineKm } from '../../services/mapsService';
+import { projectGpsOntoStops } from '../../services/corridorProjection';
+import { TechnicalFeedbackCard } from '../common/TechnicalFeedbackCard';
 
 const ENABLE_AREA_SKIPPING = import.meta.env.VITE_ENABLE_AREA_SKIPPING === 'true';
 const ENABLE_HIGHWAY_CORRIDOR_MODE = import.meta.env.VITE_ENABLE_HIGHWAY_CORRIDOR_MODE === 'true';
@@ -490,6 +492,7 @@ export const DriverConsole: React.FC = () => {
       flushStopDwellLog();
       autoArrivedStopIdRef.current = null;
       lastDepartedStopRef.current = null;
+      setAutoGeofenceDistanceM(null);
     }
   }, [tripRunning, activeBus.routeId]);
 
@@ -823,11 +826,13 @@ export const DriverConsole: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-indigo-200/80 bg-indigo-50 px-3 py-1 font-mono text-xs font-bold text-[#4F46E5] dark:border-indigo-700/50 dark:bg-indigo-950/60 dark:text-cyan-300">
-                  {arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0
+                  {!tripRunning
+                    ? 'Not Started'
+                    : arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0
                     ? `Stop Wait Time: ${formatTimer(twoMinCountdownSec)}`
                     : autoGeofenceDistanceM !== null
                     ? `${autoGeofenceDistanceM}m`
-                    : 'Scheduled'}
+                    : 'En Route'}
                 </span>
                 {tripRunning && (
                   <button
@@ -883,7 +888,7 @@ export const DriverConsole: React.FC = () => {
                 </h4>
               </div>
               <span className="prismatic-subcard rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold text-[#4F46E5] dark:text-cyan-300">
-                {Math.round(activeBus.speedKmh)} km/h
+                {tripRunning ? Math.round(activeBus.speedKmh) : 0} km/h
               </span>
             </div>
 
@@ -938,12 +943,42 @@ export const DriverConsole: React.FC = () => {
 
             {manifestExpanded && (
               <div className="mt-4 space-y-2.5">
-                {activeBus.stops.map((stop, idx) => {
-                  const isPassed = idx < activeBus.currentStopIndex;
-                  const isCurrent = idx === activeBus.currentStopIndex;
+                {(() => {
+                  const hasLiveCoord =
+                    tripRunning &&
+                    Number.isFinite(activeBus.currentLat) &&
+                    Number.isFinite(activeBus.currentLng) &&
+                    (activeBus.gpsSource === 'DRIVER_GPS' || activeBus.gpsSource === 'CROWD_BACKUP' || activeBus.isBackupGps || activeBus.speedKmh > 0);
+                  const liveProj = hasLiveCoord
+                    ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBus.stops)
+                    : null;
+                  const effectiveCurrentIdx = liveProj
+                    ? Math.min(Math.max(activeBus.currentStopIndex, liveProj.segmentIndex), Math.max(0, activeBus.stops.length - 1))
+                    : activeBus.currentStopIndex;
+
+                  return activeBus.stops.map((stop, idx) => {
+                  const isPassed = tripRunning && idx < effectiveCurrentIdx;
+                  const isCurrent = tripRunning ? idx === effectiveCurrentIdx : idx === 0;
                   const stopStudents = busStudents.filter((s) => s.pickupStopId === stop.id);
                   const stopBoarded = stopStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length;
                   const isStopExpanded = expandedStopIds[stop.id] ?? isCurrent;
+                  const stopEtaMin =
+                    tripRunning && !isPassed
+                      ? Math.max(
+                          1,
+                          Math.round(
+                            calculateStopEtaSeconds(
+                              activeBus.currentLat,
+                              activeBus.currentLng,
+                              activeBus.stops,
+                              effectiveCurrentIdx,
+                              idx,
+                              activeBus.speedKmh,
+                              activeBus.trafficDelayMinutes
+                            ) / 60
+                          )
+                        )
+                      : null;
 
                   return (
                     <div
@@ -987,6 +1022,11 @@ export const DriverConsole: React.FC = () => {
                             </div>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
                               {stop.areaClusterName} • Sched: {stop.scheduledMorningTime}
+                              {stopEtaMin !== null && (
+                                <span className="ml-1.5 font-mono font-bold text-[#4F46E5] dark:text-cyan-300">
+                                  • ETA ~{stopEtaMin} min
+                                </span>
+                              )}
                             </p>
                           </div>
                         </div>
@@ -1001,7 +1041,7 @@ export const DriverConsole: React.FC = () => {
                                 : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                             }`}
                           >
-                            {isCurrent ? 'CURRENT STOP' : isPassed ? '✓ DEPARTED' : 'UPCOMING'}
+                            {isCurrent ? (tripRunning ? 'CURRENT STOP' : 'START STOP') : isPassed ? '✓ DEPARTED' : 'UPCOMING'}
                           </span>
                           <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
                             {stopBoarded}/{stopStudents.length} Boarded
@@ -1084,7 +1124,8 @@ export const DriverConsole: React.FC = () => {
                       )}
                     </div>
                   );
-                })}
+                  });
+                })()}
               </div>
             )}
           </div>
@@ -1383,6 +1424,11 @@ export const DriverConsole: React.FC = () => {
               )}
             </div>
           </div>
+
+          <TechnicalFeedbackCard
+            defaultScreen="Driver Console & GPS"
+            routeId={activeBus.routeId}
+          />
 
           {/* NH-163 Warangal Highway Corridor Mode */}
           {ENABLE_HIGHWAY_CORRIDOR_MODE && (

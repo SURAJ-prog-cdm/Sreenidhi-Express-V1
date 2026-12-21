@@ -98,6 +98,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
   const didInitialCenterRef = useRef<boolean>(false);
   const lastRouteIdRef = useRef<string>(activeBus.routeId);
   const [hasOverflow, setHasOverflow] = useState<boolean>(stops.length > 5);
+  const [mapMode, setMapMode] = useState<'3D' | '2D'>('3D');
 
   const resolvedHighlightStop =
     stops.find(
@@ -120,21 +121,23 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
     activeBus.segmentProgress ?? 0
   );
 
-  const isTripIdle = activeBus.status === 'DEPARTED';
+  const isTripIdle = activeBus.status !== 'ON_ROUTE' && activeBus.status !== 'BREAKDOWN_RESCUE_ACTIVE';
   const hasLiveGps = projection.isGpsProjected && !isTripIdle;
   const isOffRoute = hasLiveGps && projection.offRouteMeters > 400;
 
-  const nextStop =
-    stops[Math.min(projection.segmentIndex + 1, Math.max(stops.length - 1, 0))] || stops[0];
+  const nextStop = isTripIdle
+    ? stops[0]
+    : (stops[Math.min(projection.segmentIndex + 1, Math.max(stops.length - 1, 0))] || stops[0]);
 
-  const speedRounded = Math.round(activeBus.speedKmh || 0);
+  const speedRounded = isTripIdle ? 0 : Math.round(activeBus.speedKmh || 0);
   const routeCodeMatch = activeBus.routeNumber.match(/\d+/);
   const routeShortCode = routeCodeMatch ? `R${routeCodeMatch[0]}` : activeBus.routeNumber.slice(0, 5);
   const morningShift = isMorningShiftIst();
 
-  // Compute remaining distance to highlighted stop via Haversine
+  // Compute remaining distance to highlighted stop ONLY while trip is active (never stuck after trip ends)
   let distanceToHighlightText = '';
   if (
+    !isTripIdle &&
     resolvedHighlightStop &&
     Number.isFinite(activeBus.currentLat) &&
     Number.isFinite(activeBus.currentLng) &&
@@ -150,6 +153,8 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
       meters < 1000
         ? `${Math.round(meters)} m to ${resolvedHighlightStop.shortName || resolvedHighlightStop.name}`
         : `${(meters / 1000).toFixed(1)} km to ${resolvedHighlightStop.shortName || resolvedHighlightStop.name}`;
+  } else if (isTripIdle && stops.length > 0) {
+    distanceToHighlightText = `Waiting at ${stops[0]?.shortName || stops[0]?.name}`;
   }
 
   // Free multi-stop Google Maps Directions URL (/maps/dir/?api=1)
@@ -239,12 +244,17 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
         ].join(' ')
       : '';
 
-  const localSegIdx = Math.min(
-    Math.max(projection.segmentIndex, 0),
-    Math.max(metroStations.length - 1, 0)
-  );
-  const segProg =
-    localSegIdx < bezierSegments.length ? projection.segmentProgress : 1;
+  const localSegIdx = isTripIdle
+    ? 0
+    : Math.min(
+        Math.max(projection.segmentIndex, 0),
+        Math.max(metroStations.length - 1, 0)
+      );
+  const segProg = isTripIdle
+    ? 0
+    : localSegIdx < bezierSegments.length
+      ? projection.segmentProgress
+      : 1;
 
   // Evaluate exact bus point on the curved Bézier segment at t = segProg
   const busPt: Pt = (() => {
@@ -384,37 +394,66 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
           )}
         </div>
 
-        <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
-            !hasLiveGps
-              ? 'bg-slate-200/90 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="inline-flex rounded-full border border-slate-200/90 bg-white/90 p-0.5 text-[10px] font-extrabold dark:border-[#2E3646] dark:bg-[#1E2430]">
+            <button
+              type="button"
+              onClick={() => setMapMode('3D')}
+              className={`rounded-full px-2 py-0.5 transition cursor-pointer ${
+                mapMode === '3D'
+                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              3D Map
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapMode('2D')}
+              className={`rounded-full px-2 py-0.5 transition cursor-pointer ${
+                mapMode === '2D'
+                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              2D
+            </button>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold shrink-0 ${
+              !hasLiveGps
+                ? 'bg-slate-200/90 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                : activeBus.isBackupGps
+                  ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/70 dark:text-cyan-300'
+                  : isOffRoute
+                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                    : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+            }`}
+          >
+            {!hasLiveGps
+              ? isTripIdle ? 'Not Started' : 'Scheduled'
               : activeBus.isBackupGps
-                ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/70 dark:text-cyan-300'
+                ? 'Backup Rider GPS'
                 : isOffRoute
-                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
-                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-          }`}
-        >
-          {!hasLiveGps
-            ? 'Scheduled'
-            : activeBus.isBackupGps
-              ? 'Backup Rider GPS'
-              : isOffRoute
-                ? `Detour / Off-Route (+${projection.offRouteMeters}m)`
-                : 'Live GPS'}
-        </span>
+                  ? `Detour / Off-Route (+${projection.offRouteMeters}m)`
+                  : 'Live GPS'}
+          </span>
+        </div>
       </div>
 
-      {/* Unified Curved Scrollable Metro-Style SVG Schematic (Both Home Compact & Full Views) */}
+      {/* Unified Curved Scrollable Metro & Isometric 3D Corridor Stage */}
       <div
-        className={`bg-[#F7F9FF]/75 dark:bg-[#161B26] ${
-          compact ? 'px-2 py-2' : 'px-2.5 py-2.5 sm:p-3.5'
-        }`}
+        className={`${
+          mapMode === '3D'
+            ? 'bg-gradient-to-b from-[#EEF2FF] via-[#F1F5F9] to-[#E2E8F0] dark:from-[#0F172A] dark:via-[#141A29] dark:to-[#1E293B]'
+            : 'bg-[#F7F9FF]/75 dark:bg-[#161B26]'
+        } ${compact ? 'px-2 py-2' : 'px-2.5 py-2.5 sm:p-3.5'}`}
       >
         {(hasOverflow || stops.length > 5) && (
           <div className={`mb-1 flex items-center justify-center ${hasOverflow ? '' : 'sm:hidden'}`}>
-            <span className="rounded-full bg-indigo-50/90 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-              ← Swipe / Scroll route →
+            <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] shadow-2xs dark:bg-indigo-950/60 dark:text-cyan-300">
+              ← Swipe / Scroll {mapMode === '3D' ? '3D corridor' : 'route'} →
             </span>
           </div>
         )}
@@ -433,7 +472,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
           ) : (
             <svg
               viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-              className={`w-full select-none ${compact ? 'max-h-[178px]' : ''}`}
+              className={`w-full select-none ${compact ? 'max-h-[192px]' : 'max-h-[250px]'}`}
               style={{ minWidth: `${svgMinWidthPx}px` }}
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
@@ -443,43 +482,151 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                   <stop offset="0%" stopColor="#4F46E5" />
                   <stop offset="100%" stopColor="#06B6D4" />
                 </linearGradient>
+                <linearGradient id={`${gradientId}-asphalt`} x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#475569" />
+                  <stop offset="100%" stopColor="#1E293B" />
+                </linearGradient>
+                <filter id={`${gradientId}-glow`} x="-15%" y="-15%" width="130%" height="130%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
               </defs>
 
-              {/* Outer Curved Track Backing */}
+              {/* 3D Map Mode Environment Layer: Isometric City Blocks, Green Parks & Elevated Highway Deck */}
+              {mapMode === '3D' && (
+                <g opacity="0.9">
+                  {/* Subtle perspective isometric ground grid lines */}
+                  {Array.from({ length: Math.ceil(viewWidth / 80) + 1 }).map((_, gi) => {
+                    const gx = gi * 80;
+                    return (
+                      <g key={`grid-${gi}`} opacity="0.22">
+                        <line x1={gx} y1="0" x2={gx - 36} y2={viewHeight} stroke="#94A3B8" strokeWidth="0.7" />
+                      </g>
+                    );
+                  })}
+                  <line x1="0" y1={viewHeight * 0.28} x2={viewWidth} y2={viewHeight * 0.28} stroke="#94A3B8" strokeOpacity="0.2" strokeWidth="0.7" />
+                  <line x1="0" y1={viewHeight * 0.72} x2={viewWidth} y2={viewHeight * 0.72} stroke="#94A3B8" strokeOpacity="0.2" strokeWidth="0.7" />
+
+                  {/* Stylized 3D isometric city blocks & green campus/park trees beside road */}
+                  {metroStations.map((st, bi) => {
+                    const bx = st.x + (bi % 2 === 0 ? -34 : 26);
+                    const by = st.isUpper ? st.y + 42 : st.y - 52;
+                    const bh = 16 + ((bi * 7) % 14);
+                    const bw = 20 + ((bi * 5) % 8);
+                    const treeX = st.x + (bi % 2 === 0 ? 32 : -34);
+                    const treeY = st.isUpper ? st.y + 34 : st.y - 42;
+                    return (
+                      <g key={`env-${st.id}`}>
+                        {/* 3D isometric building block (top + left + front extruded faces) */}
+                        <g transform={`translate(${bx}, ${by})`} opacity="0.65">
+                          <polygon
+                            points={`0,${-bh} ${bw / 2},${-bh - 6} ${bw},${-bh} ${bw / 2},${-bh + 6}`}
+                            fill="#FFFFFF"
+                            stroke="#CBD5E1"
+                            strokeWidth="0.7"
+                            className="dark:fill-[#334155] dark:stroke-[#475569]"
+                          />
+                          <polygon
+                            points={`0,${-bh} ${bw / 2},${-bh + 6} ${bw / 2},4 0,-2`}
+                            fill="#E2E8F0"
+                            className="dark:fill-[#1E293B]"
+                          />
+                          <polygon
+                            points={`${bw / 2},${-bh + 6} ${bw},${-bh} ${bw},-2 ${bw / 2},4`}
+                            fill="#CBD5E1"
+                            className="dark:fill-[#0F172A]"
+                          />
+                        </g>
+                        {/* 3D park circle & tree */}
+                        <g transform={`translate(${treeX}, ${treeY})`} opacity="0.78">
+                          <ellipse cx="1" cy="5" rx="7" ry="3.5" fill="#10B981" fillOpacity="0.22" />
+                          <circle cx="0" cy="-1" r="5.5" fill="#22C55E" />
+                          <circle cx="-1.5" cy="-2.5" r="2.8" fill="#86EFAC" fillOpacity="0.6" />
+                        </g>
+                      </g>
+                    );
+                  })}
+                </g>
+              )}
+
+              {/* Outer Road Shadow / Curb Backing */}
               {fullTrackPathD && (
                 <path
                   d={fullTrackPathD}
-                  stroke="#E2E8F0"
-                  strokeWidth="12"
+                  stroke={mapMode === '3D' ? '#0F172A' : '#E2E8F0'}
+                  strokeOpacity={mapMode === '3D' ? 0.16 : 1}
+                  strokeWidth={mapMode === '3D' ? 26 : 12}
+                  transform={mapMode === '3D' ? 'translate(0, 5)' : undefined}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="dark:stroke-[#374151]"
+                  className={mapMode === '3D' ? '' : 'dark:stroke-[#374151]'}
                 />
               )}
 
-              {/* Remaining Curved Corridor Track (Muted Slate) */}
+              {/* Road Deck (3D Multi-Lane Asphalt Road vs 2D Corridor Track) */}
               {fullTrackPathD && (
                 <path
                   d={fullTrackPathD}
-                  stroke="#94A3B8"
-                  strokeOpacity="0.45"
-                  strokeWidth="6.5"
+                  stroke={mapMode === '3D' ? `url(#${gradientId}-asphalt)` : '#94A3B8'}
+                  strokeOpacity={mapMode === '3D' ? 0.96 : 0.45}
+                  strokeWidth={mapMode === '3D' ? 20 : 6.5}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="dark:stroke-[#64748B]"
+                  className={mapMode === '3D' ? '' : 'dark:stroke-[#64748B]'}
                 />
               )}
 
-              {/* Passed Curved Track Up To Live GPS Position (Indigo -> Cyan Gradient) */}
+              {/* 3D Road Shoulder & Center Dashed Lane Striping */}
+              {mapMode === '3D' && fullTrackPathD && (
+                <>
+                  <path
+                    d={fullTrackPathD}
+                    stroke="#E2E8F0"
+                    strokeOpacity="0.35"
+                    strokeWidth="21"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                    style={{ maskImage: 'none', opacity: 0.14 }}
+                  />
+                  <path
+                    d={fullTrackPathD}
+                    stroke="#F8FAFC"
+                    strokeOpacity="0.45"
+                    strokeWidth="1.6"
+                    strokeDasharray="7 7"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </>
+              )}
+
+              {/* Passed Curved Track Up To Live GPS Position (Glowing Cyan -> Indigo Ribbon) */}
               {passedTrackPathD && (
-                <path
-                  d={passedTrackPathD}
-                  stroke={`url(#${gradientId})`}
-                  strokeWidth="7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="transition-all duration-700 ease-out"
-                />
+                <>
+                  {mapMode === '3D' && (
+                    <path
+                      d={passedTrackPathD}
+                      stroke="#06B6D4"
+                      strokeOpacity="0.35"
+                      strokeWidth="14"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      filter={`url(#${gradientId}-glow)`}
+                    />
+                  )}
+                  <path
+                    d={passedTrackPathD}
+                    stroke={`url(#${gradientId})`}
+                    strokeWidth={mapMode === '3D' ? 6.5 : 7}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="transition-all duration-700 ease-out"
+                  />
+                </>
               )}
 
               {/* Flyover Bypass Arc Indicator */}
@@ -496,9 +643,10 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
               {/* Station Nodes & Alternating Labels (+8px lower label clearance against bus pin) */}
               {metroStations.map((st) => {
                 const isPassed =
-                  st.globalIdx < projection.segmentIndex ||
-                  (st.globalIdx === projection.segmentIndex && projection.segmentProgress > 0.08);
-                const isCurrent = st.globalIdx === projection.segmentIndex;
+                  !isTripIdle &&
+                  (st.globalIdx < localSegIdx ||
+                    (st.globalIdx === localSegIdx && segProg > 0.08));
+                const isCurrent = st.globalIdx === localSegIdx;
                 const isHighlighted = st.id === targetHighlightStopId;
                 const isBypassed = st.isBypassed;
 
@@ -661,18 +809,18 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                 );
               })}
 
-              {/* Clamped Speed Callout Pill Above Live Bus Pin */}
+              {/* Clamped 3D Telemetry Callout Pill Above Live Bus */}
               <g
                 className="transition-all duration-700 ease-out"
-                style={{ transform: `translate(${pillCenterX.toFixed(1)}px, ${pillY.toFixed(1)}px)` }}
+                style={{ transform: `translate(${pillCenterX.toFixed(1)}px, ${(pillY - (mapMode === '3D' ? 6 : 0)).toFixed(1)}px)` }}
               >
                 <rect
-                  x="-36"
-                  y="-12"
-                  width="72"
-                  height="16"
-                  rx="8"
-                  fill={`url(#${gradientId})`}
+                  x="-40"
+                  y="-13"
+                  width="80"
+                  height="17"
+                  rx="8.5"
+                  fill={mapMode === '3D' ? '#0F172A' : `url(#${gradientId})`}
                   stroke="#FFFFFF"
                   strokeWidth="1.2"
                 />
@@ -680,26 +828,66 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                   x="0"
                   y="-1.5"
                   fill="#FFFFFF"
-                  fontSize="7.5"
+                  fontSize="7.4"
                   fontWeight="800"
                   textAnchor="middle"
                   fontFamily="system-ui"
                 >
-                  {routeShortCode} • {speedRounded} km/h
+                  {routeShortCode} • {isTripIdle ? 'Parked' : `${speedRounded} km/h`}
                 </text>
               </g>
 
-              {/* Smoothly Gliding GPS-Projected Bus Pin Strictly On the Curved Track */}
+              {/* Smoothly Gliding 3D Model Bus (or 2D Pin) Strictly On the Curved Corridor */}
               <g
                 className="transition-all duration-700 ease-out"
                 style={{ transform: `translate(${busX.toFixed(1)}px, ${busY.toFixed(1)}px)` }}
               >
-                <circle cx="0" cy="0" r="15" fill="#4F46E5" opacity="0.24" className="animate-ping" />
-                <circle cx="0" cy="0" r="11" fill={`url(#${gradientId})`} stroke="#FFFFFF" strokeWidth="2.2" />
-                <rect x="-5" y="-3.5" width="10" height="7" rx="1.5" fill="white" />
-                <circle cx="-2" cy="1.5" r="0.8" fill="#4F46E5" />
-                <circle cx="2" cy="1.5" r="0.8" fill="#4F46E5" />
-                <rect x="-3.5" y="-2.5" width="7" height="2" rx="0.5" fill="#4F46E5" />
+                {/* Live cyan GPS pulse halo */}
+                {hasLiveGps ? (
+                  <>
+                    <circle cx="0" cy="0" r={mapMode === '3D' ? 22 : 15} fill="#06B6D4" opacity="0.24" className="animate-ping" />
+                    <ellipse cx="0" cy="2" rx="18" ry="10" fill="none" stroke="#38BDF8" strokeOpacity="0.65" strokeWidth="1.5" />
+                  </>
+                ) : (
+                  <ellipse cx="0" cy="2" rx="14" ry="8" fill="#4F46E5" fillOpacity="0.18" />
+                )}
+
+                {mapMode === '3D' ? (
+                  /* Isometric 3D Model College Shuttle Bus (White / Indigo / Amber Livery + Windscreen + Headlights) */
+                  <g transform="translate(0, -3)">
+                    {/* Ground Drop Shadow */}
+                    <ellipse cx="0" cy="8.5" rx="16" ry="5.5" fill="#0F172A" fillOpacity="0.38" />
+                    {/* Wheels */}
+                    <ellipse cx="-9" cy="6.5" rx="2.7" ry="2.2" fill="#0F172A" />
+                    <ellipse cx="7" cy="6.5" rx="2.7" ry="2.2" fill="#0F172A" />
+                    {/* Side Body (Light Grey/White Isometric Extrusion) */}
+                    <path d="M-15,-4 L9,-9 L15,-5 L15,4 L-9,7 L-15,4 Z" fill="#F8FAFC" stroke="#312E81" strokeWidth="1.1" />
+                    {/* Indigo Express Stripe along side */}
+                    <path d="M-15,1 L7,-3 L7,-0.5 L-15,3.2 Z" fill="#4F46E5" />
+                    {/* Amber Safety Stripe */}
+                    <path d="M-15,3.2 L7,-0.5 L7,1 L-15,4.3 Z" fill="#F59E0B" />
+                    {/* Side Passenger Windows */}
+                    <polygon points="-13,-3.2 -8,-4.3 -8,-1.5 -13,-0.5" fill="#38BDF8" fillOpacity="0.85" />
+                    <polygon points="-6.5,-4.6 -1,-5.8 -1,-2.8 -6.5,-1.8" fill="#38BDF8" fillOpacity="0.85" />
+                    <polygon points="0.5,-6 5.5,-7 5.5,-4 0.5,-3" fill="#38BDF8" fillOpacity="0.85" />
+                    {/* Roof Deck + AC Unit */}
+                    <polygon points="-15,-4 9,-9 15,-5 -9,0" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.7" />
+                    <polygon points="-6,-5 2,-6.7 5,-4.8 -3,-3.1" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="0.6" />
+                    {/* Front Face + Panoramic Windshield + Headlights */}
+                    <polygon points="7,-3 15,-5 15,4 7,6" fill="#4F46E5" stroke="#1E1B4B" strokeWidth="0.9" />
+                    <polygon points="8.2,-2 13.8,-3.5 13.8,0.5 8.2,1.8" fill="#7DD3FC" stroke="#E0F2FE" strokeWidth="0.6" />
+                    <circle cx="9.2" cy="4" r="1.1" fill="#FDE047" />
+                    <circle cx="13.4" cy="3" r="1.1" fill="#FDE047" />
+                  </g>
+                ) : (
+                  <>
+                    <circle cx="0" cy="0" r="11" fill={`url(#${gradientId})`} stroke="#FFFFFF" strokeWidth="2.2" />
+                    <rect x="-5" y="-3.5" width="10" height="7" rx="1.5" fill="white" />
+                    <circle cx="-2" cy="1.5" r="0.8" fill="#4F46E5" />
+                    <circle cx="2" cy="1.5" r="0.8" fill="#4F46E5" />
+                    <rect x="-3.5" y="-2.5" width="7" height="2" rx="0.5" fill="#4F46E5" />
+                  </>
+                )}
               </g>
             </svg>
           )}
@@ -710,7 +898,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-[#F7F9FF] px-3.5 py-2.5 text-[11px] dark:border-[#2E3646] dark:bg-[#141821]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-cyan-300">
-            Stop {stops.length > 0 ? projection.segmentIndex + 1 : 0} of {stops.length}
+            {isTripIdle ? 'Stop 1 (Start)' : `Stop ${stops.length > 0 ? projection.segmentIndex + 1 : 0} of ${stops.length}`}
           </span>
           {distanceToHighlightText && (
             <span className="font-semibold text-slate-600 dark:text-slate-300 truncate">

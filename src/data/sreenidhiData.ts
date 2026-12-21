@@ -33,8 +33,8 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
     corridorSummary:
       'Erragadda → ESI-Erragadda → Ameerpet → Begumpet Lifestyle → Rasoolpura → Sangeeth → Mettuguda → Tarnaka Water Tank → Tarnaka White House → Lalapet → NTR Statue HB Colony → Moula Ali HB Colony → Moula Ali SP Nagar → SUH Campus',
     registrationNo: 'TS-09-SU-5151',
-    driverName: 'Mohd. Jahangir',
-    driverPhone: '+91 90000 00051',
+    driverName: 'Ram Chandra',
+    driverPhone: '+91 77027 83974',
     driverPinQr: 'SUH-BUS51-GATE-BLE-01',
     capacity: 50,
     campusParkingZone: 'The Bus Parking Area (Main Ground)',

@@ -75,6 +75,11 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
   // Driver form state
   const [driverRoute, setDriverRoute] = useState(activeRouteId || 'route-51');
   const [driverPin, setDriverPin] = useState('');
+  const [driverForgotMode, setDriverForgotMode] = useState(false);
+  const [driverResetCode, setDriverResetCode] = useState('');
+  const [driverNewPin, setDriverNewPin] = useState('');
+  const [driverResetFeedback, setDriverResetFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [driverResetSending, setDriverResetSending] = useState(false);
 
   // Admin form state
   const [adminId, setAdminId] = useState('');
@@ -1147,7 +1152,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
           </div>
         )}
 
-        {selectedRole === 'DRIVER' && (
+        {selectedRole === 'DRIVER' && !driverForgotMode && (
           <form onSubmit={handleDriverSubmit} className="prismatic-subcard animate-panel-in mt-5 space-y-3 rounded-3xl p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold text-slate-900 dark:text-white">
@@ -1174,9 +1179,21 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                Driver 6-Digit PIN
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Driver 6-Digit PIN
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDriverForgotMode(true);
+                    setDriverResetFeedback(null);
+                  }}
+                  className="text-[11px] font-bold text-[#4F46E5] hover:underline dark:text-[#818CF8] cursor-pointer"
+                >
+                  Forgot PIN?
+                </button>
+              </div>
               <input
                 type="password"
                 maxLength={6}
@@ -1210,6 +1227,127 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </form>
+        )}
+
+        {selectedRole === 'DRIVER' && driverForgotMode && (
+          <div className="prismatic-subcard animate-panel-in mt-5 space-y-3 rounded-3xl p-4 sm:p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                Reset Driver PIN via Admin
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setDriverForgotMode(false);
+                  setDriverResetFeedback(null);
+                }}
+                className="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 cursor-pointer"
+              >
+                Back to Sign-In
+              </button>
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+              Send a 6-digit reset code to the Transport Admin Portal, then enter the code below to set a new 6-digit Driver PIN.
+            </p>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                Assigned Route
+              </label>
+              <select
+                value={driverRoute}
+                onChange={(e) => setDriverRoute(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+              >
+                {buses.map((b) => (
+                  <option key={b.routeId} value={b.routeId}>
+                    {b.routeNumber} ({b.registrationNo}) — {b.driverName}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              disabled={driverResetSending}
+              onClick={async () => {
+                setDriverResetSending(true);
+                setDriverResetFeedback(null);
+                const res = await excelService.requestDriverPasswordReset(driverRoute);
+                setDriverResetSending(false);
+                setDriverResetFeedback({
+                  type: res.success ? 'ok' : 'err',
+                  text: res.message,
+                });
+              }}
+              className="w-full rounded-xl border border-[#4F46E5]/30 bg-indigo-50 px-3 py-2 text-xs font-bold text-[#4F46E5] transition-colors hover:bg-indigo-100 disabled:opacity-60 dark:border-indigo-500/30 dark:bg-indigo-950/30 dark:text-indigo-300 cursor-pointer"
+            >
+              {driverResetSending ? 'Sending Reset Code...' : 'Send 6-Digit Code to Admin Portal'}
+            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                  6-Digit Code from Admin
+                </label>
+                <input
+                  type="text"
+                  maxLength={6}
+                  value={driverResetCode}
+                  onChange={(e) => setDriverResetCode(e.target.value.trim())}
+                  placeholder="6-digit code"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-center text-xs font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                  New 6-Digit PIN
+                </label>
+                <input
+                  type="password"
+                  maxLength={6}
+                  value={driverNewPin}
+                  onChange={(e) => setDriverNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="New 6-digit PIN"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-center text-xs font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                />
+              </div>
+            </div>
+            {driverResetFeedback && (
+              <div
+                className={`rounded-xl px-3 py-2 text-[11px] font-semibold ${
+                  driverResetFeedback.type === 'ok'
+                    ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300'
+                    : 'bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300'
+                }`}
+              >
+                {driverResetFeedback.text}
+              </div>
+            )}
+            <button
+              type="button"
+              disabled={driverResetSending || driverResetCode.length < 6 || driverNewPin.length < 6}
+              onClick={async () => {
+                setDriverResetSending(true);
+                setDriverResetFeedback(null);
+                const res = await excelService.confirmDriverPasswordReset(
+                  driverRoute,
+                  driverResetCode,
+                  driverNewPin
+                );
+                setDriverResetSending(false);
+                if (res.success) {
+                  setDriverPin(driverNewPin);
+                  setDriverForgotMode(false);
+                  setDriverResetCode('');
+                  setDriverNewPin('');
+                } else {
+                  setDriverResetFeedback({ type: 'err', text: res.message });
+                }
+              }}
+              className="electric-cta flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+            >
+              <span>Save New Driver PIN & Return to Sign-In</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         )}
 
         {selectedRole === 'ADMIN' && (

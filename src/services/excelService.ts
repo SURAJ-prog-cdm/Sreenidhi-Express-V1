@@ -753,9 +753,104 @@ class ExcelService {
     }
   }
 
+  public async requestDriverPasswordReset(routeId: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/driver/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ routeId }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, message: data.error || 'Could not send reset code to Admin Portal.' };
+      }
+      return {
+        success: true,
+        message: data.message || '6-digit reset code sent to Admin Portal.',
+      };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error sending driver reset code' };
+    }
+  }
+
+  public async confirmDriverPasswordReset(
+    routeId: string,
+    code: string,
+    newPin: string
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/driver/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ routeId, code, newPin }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, message: data.error || 'Invalid reset code or PIN format.' };
+      }
+      return {
+        success: true,
+        message: data.message || 'Driver PIN updated! Sign in with your new PIN.',
+      };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error updating driver PIN' };
+    }
+  }
+
+  public async adminUpdateStudent(
+    rollNumber: string,
+    updates: {
+      newRollNumber?: string;
+      name?: string;
+      riderType?: 'STUDENT' | 'FACULTY';
+      routeId?: string;
+      pickupStop?: string;
+      phone?: string;
+      email?: string;
+      verificationStatus?: string;
+      newPassword?: string;
+    }
+  ): Promise<{ success: boolean; student?: any; message?: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/admin/students/${encodeURIComponent(rollNumber)}`, {
+        method: 'PATCH',
+        headers: this.authHeaders(),
+        body: JSON.stringify(updates),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, message: data.error || 'Failed to update user credentials.' };
+      }
+      return { success: true, student: data.student };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error updating user' };
+    }
+  }
+
+  public async adminDeleteStudent(rollNumber: string): Promise<{ success: boolean; message?: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/admin/students/${encodeURIComponent(rollNumber)}`, {
+        method: 'DELETE',
+        headers: this.authHeaders(),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, message: data.error || 'Failed to remove user.' };
+      }
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error removing user' };
+    }
+  }
+
   public async getPasswordResetRequests(): Promise<
     Array<{
       account_roll: string;
+      user_type?: string;
       name: string;
       phone_number: string;
       otp: string;
@@ -1189,6 +1284,65 @@ class ExcelService {
       return d.feedback || [];
     } catch {
       return [];
+    }
+  }
+
+  /* ---------------- Technical Bug & Glitch Reports ---------------- */
+  public async submitTechnicalFeedback(payload: {
+    category: string;
+    screen: string;
+    description: string;
+    routeId?: string;
+    deviceInfo?: string;
+  }): Promise<{ success: boolean; item?: any; message?: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/feedback/technical`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, message: data.error || 'Could not submit bug report.' };
+      }
+      return { success: true, item: data.item };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error submitting bug report' };
+    }
+  }
+
+  public async listTechnicalFeedback(): Promise<any[]> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/feedback/technical`, {
+        headers: this.authHeaders(),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return [];
+      const data = await res.json().catch(() => ({}));
+      return Array.isArray(data.reports) ? data.reports : [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async adminUpdateTechnicalFeedback(
+    id: number,
+    status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED',
+    adminNote = ''
+  ): Promise<{ success: boolean; item?: any }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/admin/technical-feedback/${id}`, {
+        method: 'PATCH',
+        headers: this.authHeaders(),
+        body: JSON.stringify({ status, adminNote }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { success: false };
+      return { success: true, item: data.item };
+    } catch {
+      return { success: false };
     }
   }
 

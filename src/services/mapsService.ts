@@ -156,22 +156,45 @@ export function calculateStopEtaSeconds(
   trafficDelayMinutes: number,
   learnedSegmentMedians?: Record<string, { medianSec: number; sampleCount: number }>,
 ): number {
-  if (targetStopIndex < currentStopIndex) return 0;
-  if (targetStopIndex === currentStopIndex) {
-    const s = stops[targetStopIndex];
-    if (!s) return 0;
-    const km = haversineKm(currentLat, currentLng, s.lat, s.lng);
-    return Math.max(0, Math.round((km / Math.max(18, speedKmh)) * 3600));
-  }
+  if (!Array.isArray(stops) || stops.length === 0) return 0;
+  const safeCurrentIdx = Math.max(0, Math.min(currentStopIndex, stops.length - 1));
+  if (targetStopIndex < safeCurrentIdx) return 0;
 
-  const effectiveSpeed = Math.max(18, speedKmh);
+  const effectiveSpeed = Math.max(18, speedKmh || 0);
   const roadMultiplier = 1.24; // Hyderabad arterial road factor vs straight-line
   const totalStopsCount = Math.max(1, stops.length - 1);
-  const segmentTrafficSec = (trafficDelayMinutes * 60) / totalStopsCount;
+  const segmentTrafficSec = (Math.max(0, trafficDelayMinutes || 0) * 60) / totalStopsCount;
 
+  const currentStop = stops[safeCurrentIdx];
+  const hasValidBusPos =
+    Number.isFinite(currentLat) &&
+    Number.isFinite(currentLng) &&
+    (Math.abs(currentLat) > 0.0001 || Math.abs(currentLng) > 0.0001);
+
+  const firstLegKm =
+    hasValidBusPos && currentStop
+      ? haversineKm(currentLat, currentLng, currentStop.lat, currentStop.lng)
+      : 0;
+  if (targetStopIndex === safeCurrentIdx) {
+    const firstLegSec = Math.round(((firstLegKm * roadMultiplier) / effectiveSpeed) * 3600);
+    return Math.max(0, firstLegSec);
+  }
+
+  // Bus is travelling mid-segment toward stops[safeCurrentIdx + 1]: measure live leg directly to safeCurrentIdx + 1
+  const nextStop = stops[safeCurrentIdx + 1];
   let totalEtaSec = 0;
+  if (nextStop && !nextStop.isBypassed) {
+    const legKm = hasValidBusPos
+      ? haversineKm(currentLat, currentLng, nextStop.lat, nextStop.lng)
+      : currentStop
+        ? haversineKm(currentStop.lat, currentStop.lng, nextStop.lat, nextStop.lng)
+        : 0;
+    const legDriveSec = ((legKm * roadMultiplier) / effectiveSpeed) * 3600;
+    totalEtaSec += legDriveSec + 35 + segmentTrafficSec;
+  }
 
-  for (let i = currentStopIndex; i < targetStopIndex; i++) {
+  // Strictly accumulate every remaining downstream stop segment so ETAs stay monotonic
+  for (let i = safeCurrentIdx + 1; i < targetStopIndex; i++) {
     const fromStop = stops[i];
     const toStop = stops[i + 1];
     if (!fromStop || !toStop) continue;
@@ -181,16 +204,9 @@ export function calculateStopEtaSeconds(
     const learned = learnedSegmentMedians?.[segmentKey];
 
     if (learned && learned.sampleCount >= 3) {
-      // Use learned median duration for Hyderabad traffic
       totalEtaSec += learned.medianSec;
     } else {
-      // Fallback: Haversine distance with road multiplier + dwell + traffic delay fraction
-      const segKm = haversineKm(
-        i === currentStopIndex ? currentLat : fromStop.lat,
-        i === currentStopIndex ? currentLng : fromStop.lng,
-        toStop.lat,
-        toStop.lng,
-      );
+      const segKm = haversineKm(fromStop.lat, fromStop.lng, toStop.lat, toStop.lng);
       const segDriveSec = ((segKm * roadMultiplier) / effectiveSpeed) * 3600;
       const dwellSec = 35;
       totalEtaSec += segDriveSec + dwellSec + segmentTrafficSec;

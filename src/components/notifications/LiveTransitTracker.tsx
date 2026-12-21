@@ -24,32 +24,55 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
 }) => {
   const { activeBus } = useLiveTelemetry();
   const { activeStudent } = useCommuteSimulation();
-  const driver = activeBus?.driverName || 'P. Srinivas Rao';
-  const plate = (activeBus as any)?.registrationNo || (activeBus as any)?.busNumber || 'AP 29 TA 4414';
-  // 4 E-Commerce Milestone Steps
+  const resolved = activeBus?.driverName || 'Ram Chandra';
+  const driverPhone = activeBus?.driverPhone || '+91 77027 83974';
+  const driver = resolved;
+  const plate = (activeBus as any)?.registrationNo || (activeBus as any)?.busNumber || 'TS-09-SU-5151';
+  const istHour = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCHours();
+  const isMorning = istHour < 12;
+  const originStop = activeBus?.stops?.[0];
+  const destStop = activeBus?.stops?.[activeBus.stops.length - 1];
+  const scheduledStartStr = isMorning
+    ? (originStop?.scheduledMorningTime || '07:10 AM')
+    : (originStop?.scheduledEveningTime || '05:10 PM');
+  const scheduledEndStr = isMorning
+    ? (destStop?.scheduledMorningTime || '08:35 AM')
+    : (destStop?.scheduledEveningTime || '06:25 PM');
+  const isBoarded = (activeStudent?.boardingStatus as string) === 'ON_BOARD';
+  const currentIdx = activeBus?.currentStopIndex ?? 0;
+  const destIdx = Math.max(0, (activeBus?.stops?.length || 1) - 1);
+  const reachedCampus = isTripStarted && currentIdx >= destIdx && isBoarded;
+
+  // 4 Live Milestone Steps (truthfully reflects waiting vs active trip)
   const steps = [
     {
       id: 1,
       title: 'Bus Started',
-      subtitle: `Left ${activeBus?.stops?.[0]?.shortName || 'Start Stop'}`,
-      time: activeBus?.stops?.[0]?.scheduledMorningTime || '07:10 AM',
+      subtitle: isTripStarted
+        ? `Departed ${originStop?.shortName || 'Start Stop'}`
+        : `Starts at ${originStop?.shortName || 'Start Stop'}`,
+      time: isTripStarted ? 'Active' : scheduledStartStr,
       status: isTripStarted ? 'completed' : 'pending',
       icon: Bus
     },
     {
       id: 2,
       title: 'Approaching Stop',
-      subtitle: `${pickupStop} (5 min away)`,
-      time: delayMinutes > 0 ? `+${delayMinutes}m delay` : formattedCountdown,
-      status: isTripStarted ? 'active' : 'pending',
+      subtitle: isTripStarted ? `${pickupStop} • Live GPS` : `${pickupStop} (Waiting)`,
+      time: !isTripStarted
+        ? 'Waiting'
+        : delayMinutes > 0
+          ? `+${delayMinutes}m delay`
+          : formattedCountdown,
+      status: isTripStarted ? (isBoarded ? 'completed' : 'active') : 'pending',
       icon: Clock
     },
     {
       id: 3,
       title: 'Student Boarded',
-      subtitle: `${studentName} onboard`,
-      time: 'Ready',
-      status: (activeStudent?.boardingStatus as string) === 'ON_BOARD'
+      subtitle: isBoarded ? `${studentName} on board` : `${studentName} waiting`,
+      time: isBoarded ? 'On Board ✓' : isTripStarted ? 'Waiting' : 'Ready',
+      status: isBoarded
         ? 'completed'
         : isTripStarted
         ? 'active'
@@ -58,10 +81,10 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
     },
     {
       id: 4,
-      title: 'University Campus Arrival',
-      subtitle: 'Sreenidhi Main Gate',
-      time: '08:35 AM',
-      status: 'pending',
+      title: isMorning ? 'University Campus Arrival' : 'Drop Stop / Return Complete',
+      subtitle: isMorning ? 'University Gate' : (destStop?.shortName || 'Destination'),
+      time: isTripStarted ? scheduledEndStr : `Sched ${scheduledEndStr}`,
+      status: reachedCampus ? 'completed' : 'pending',
       icon: MapPin
     }
   ];
@@ -110,8 +133,10 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
             </div>
           )}
           <div className="prismatic-subcard px-3 py-1 rounded-xl text-xs font-mono">
-            <span className="text-slate-500 dark:text-slate-400">Arrival in: </span>
-            <span className="text-[#4F46E5] dark:text-cyan-300 font-bold">{formattedCountdown}</span>
+            <span className="text-slate-500 dark:text-slate-400">{isTripStarted ? 'Arrival in: ' : 'Status: '}</span>
+            <span className="text-[#4F46E5] dark:text-cyan-300 font-bold">
+              {isTripStarted ? formattedCountdown : 'Waiting for Trip Start'}
+            </span>
           </div>
         </div>
       </div>
@@ -158,19 +183,17 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
       </div>
 
       {/* Footer Info Strip */}
-      <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-[#2E3646] flex flex-wrap items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-2">
-        <div className="flex items-center space-x-2">
-          <Radio className="w-3.5 h-3.5 text-[#06B6D4] animate-pulse" />
-          <span>
-            {activeBus?.telemetrySource === 'DRIVER_PRIMARY'
-              ? 'Live GPS bus tracking is on'
-              : 'Live updates from riders on the bus'}
-          </span>
+      <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-[#2E3646] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400">
+          <Radio className={`w-3.5 h-3.5 ${isTripStarted ? 'text-[#06B6D4] animate-pulse' : 'text-slate-400'}`} />
+          <span>{isTripStarted ? 'Live GPS bus tracking is on' : 'Live GPS turns on automatically when driver starts trip'}</span>
         </div>
-        <div className="flex items-center space-x-3 text-[11px]">
-          <span className="text-slate-700 dark:text-slate-300 font-medium">Driver: {driver}</span>
-          <span className="text-slate-300 dark:text-slate-600">·</span>
-          <span className="text-[#4F46E5] dark:text-cyan-300 font-bold">Bus {plate}</span>
+        <div className="flex items-center space-x-2">
+          <span className="text-slate-600 dark:text-slate-400">Driver: <strong className="text-slate-900 dark:text-white">{driver}</strong></span>
+          <span className="text-slate-400">·</span>
+          <a href={`tel:${driverPhone.replace(/\s+/g, '')}`} className="font-mono font-bold text-[#4F46E5] dark:text-cyan-300 hover:underline">{driverPhone}</a>
+          <span className="text-slate-400">·</span>
+          <span className="font-mono text-[#4F46E5] dark:text-cyan-300 font-bold">Bus {plate}</span>
         </div>
       </div>
     </div>

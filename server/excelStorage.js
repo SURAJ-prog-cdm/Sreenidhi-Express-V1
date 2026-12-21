@@ -986,6 +986,8 @@ export function getAllStudents(maskPhone = true) {
     'Pickup Stop': s.pickup_stop,
     'Parent Name': s.parent_name,
     'Parent Phone': maskPhone ? maskPhoneNumber(s.parent_phone) : s.parent_phone,
+    student_phone: maskPhone ? maskPhoneNumber(s.student_phone) : (s.student_phone || ''),
+    phone: maskPhone ? maskPhoneNumber(s.student_phone) : (s.student_phone || ''),
     'Pass Status': s.pass_status,
     riderType: (s.rider_type || 'STUDENT').toUpperCase(),
     Email: s.email || '',

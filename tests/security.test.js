@@ -30,6 +30,7 @@ const {
   flushTursoSnapshotNow,
 } = await import('../server/tursoSnapshot.js');
 const { advanceMonotonicStopIndex, buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } = await import('../src/services/corridorProjection.ts');
+const { calculateStopEtaSeconds } = await import('../src/services/mapsService.ts');
 
 after(() => {
   try {
@@ -2529,6 +2530,282 @@ test('driver roster: GET /api/students for DRIVER returns only VERIFIED riders w
     server.close();
   }
 });
+
+test('v20.6.0 driver forgot-password sends 6-digit code to Admin Portal and updates Driver PIN', async () => {
+  const server = app.listen(0);
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+  try {
+    const reqRes = await fetch(`${base}/api/driver/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ routeId: 'route-51' }),
+    });
+    assert.equal(reqRes.status, 200);
+    const reqBody = await reqRes.json();
+    assert.equal(reqBody.success, true);
+
+    const queueRes = await fetch(`${base}/api/admin/password-reset-requests`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(queueRes.status, 200);
+    const queueBody = await queueRes.json();
+    const driverReq = (queueBody.requests || []).find((r) => r.account_roll === 'ROUTE-51' && r.user_type === 'DRIVER');
+    assert.ok(driverReq, 'Driver reset code should appear in Admin reset queue');
+    assert.equal(driverReq.user_type, 'DRIVER');
+    assert.match(driverReq.otp, /^\d{6}$/);
+
+    // Wrong code rejected
+    const badRes = await fetch(`${base}/api/driver/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ routeId: 'route-51', code: '000000', newPin: '595959' }),
+    });
+    assert.equal(badRes.status, 400);
+
+    // Valid code updates PIN and allows driver login
+    const okRes = await fetch(`${base}/api/driver/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ routeId: 'route-51', code: driverReq.otp, newPin: '595959' }),
+    });
+    assert.equal(okRes.status, 200);
+
+    const loginRes = await fetch(`${base}/api/driver/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ routeId: 'route-51', pin: '595959' }),
+    });
+    assert.equal(loginRes.status, 200);
+    const loginBody = await loginRes.json();
+    assert.ok(loginBody.token);
+    assert.equal(loginBody.driver?.name ?? loginBody.user?.name ?? loginBody.driverName, 'Ram Chandra');
+  } finally {
+    db.prepare(`DELETE FROM driver_pins WHERE route_id = 'route-51'`).run();
+    db.prepare(`DELETE FROM otp_verifications WHERE account_roll = 'ROUTE-51' AND user_type = 'DRIVER'`).run();
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test('v20.6.0 admin PATCH and DELETE /api/admin/students/:rollNumber updates credentials and removes user', async () => {
+  const x = createExtras(db);
+  const testRoll = '26999CRUD1';
+  const server = app.listen(0);
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+  const stuToken = signToken({ sub: '26011CSEAI0109', name: 'Student', role: 'STUDENT', routeId: 'route-51' });
+  try {
+    db.prepare(`DELETE FROM students WHERE roll_number = ?`).run(testRoll);
+    x.createPendingStudent({
+      rollNumber: testRoll,
+      name: 'Initial Name',
+      email: 'init@sreenidhi.edu.in',
+      passwordHash: await hashPassword('InitialPass123!'),
+      studentPhone: '9876512345',
+      pickupStop: 'Erragadda',
+      routeId: 'route-51',
+      riderType: 'STUDENT',
+    });
+    x.verifyStudentRegistration(testRoll, { approved: true, routeId: 'route-51' });
+
+    // Non-admin blocked
+    const forbidRes = await fetch(`${base}/api/admin/students/${testRoll}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${stuToken}` },
+      body: JSON.stringify({ name: 'Hacker' }),
+    });
+    assert.equal(forbidRes.status, 403);
+
+    // Admin updates name + stop + newPassword
+    const patchRes = await fetch(`${base}/api/admin/students/${testRoll}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        name: 'Updated Name',
+        pickupStop: 'Ameerpet',
+        email: 'updated@sreenidhi.edu.in',
+        newPassword: 'UpdatedPassword99!',
+      }),
+    });
+    assert.equal(patchRes.status, 200);
+    const updated = x.getStudentRow(testRoll);
+    assert.equal(updated.name, 'Updated Name');
+    assert.equal(updated.pickup_stop, 'Ameerpet');
+    assert.equal(updated.email, 'updated@sreenidhi.edu.in');
+
+    // Can log in with updated password
+    const loginRes = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: testRoll, password: 'UpdatedPassword99!' }),
+    });
+    assert.equal(loginRes.status, 200);
+
+    // Admin removes user cleanly
+    const delRes = await fetch(`${base}/api/admin/students/${testRoll}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(delRes.status, 200);
+    assert.equal(x.getStudentRow(testRoll) ?? null, null);
+  } finally {
+    db.prepare(`DELETE FROM students WHERE roll_number = ?`).run(testRoll);
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test('v20.6.0 technical bug feedback API scopes reports per user and lets Admin mark Resolved', async () => {
+  const server = app.listen(0);
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+  const s1Row = db.prepare(`SELECT COALESCE(session_version, 0) AS sv FROM students WHERE roll_number = '26011CSEAI0109'`).get();
+  const s2Row = db.prepare(`SELECT roll_number, name, COALESCE(session_version, 0) AS sv FROM students WHERE roll_number != '26011CSEAI0109' AND COALESCE(verification_status, 'VERIFIED') = 'VERIFIED' LIMIT 1`).get();
+  const stu1Token = signToken({ sub: '26011CSEAI0109', name: 'Suraj', role: 'STUDENT', routeId: 'route-51', sessionVersion: Number(s1Row?.sv || 0) });
+  const stu2Token = signToken({
+    sub: s2Row?.roll_number || '26011CSEAI0101',
+    name: s2Row?.name || 'Peer Student',
+    role: 'STUDENT',
+    routeId: 'route-51',
+    sessionVersion: Number(s2Row?.sv || 0),
+  });
+  let createdId = null;
+  try {
+    const postRes = await fetch(`${base}/api/feedback/technical`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${stu1Token}` },
+      body: JSON.stringify({
+        category: 'ETA / Map Glitch',
+        screen: 'Student Map Tab',
+        description: 'Stop ETA jumped temporarily when switching tabs.',
+        routeId: 'route-51',
+      }),
+    });
+    assert.equal(postRes.status, 201);
+    const postBody = await postRes.json();
+    assert.equal(postBody.success, true);
+    createdId = postBody.item.id;
+
+    // Student 2 must not see Student 1's technical feedback report
+    const res2 = await fetch(`${base}/api/feedback/technical`, {
+      headers: { Authorization: `Bearer ${stu2Token}` },
+    });
+    assert.equal(res2.status, 200);
+    const list2 = await res2.json();
+    assert.equal((list2.reports || []).some((i) => i.id === createdId), false);
+
+    // Admin sees it and resolves it
+    const adminRes = await fetch(`${base}/api/feedback/technical`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(adminRes.status, 200);
+    const adminList = await adminRes.json();
+    assert.equal((adminList.reports || []).some((i) => i.id === createdId), true);
+
+    const resolveRes = await fetch(`${base}/api/admin/technical-feedback/${createdId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ status: 'RESOLVED', adminNote: 'Fixed monotonic ETA in v20.6.0' }),
+    });
+    assert.equal(resolveRes.status, 200);
+
+    const list1After = await (await fetch(`${base}/api/feedback/technical`, {
+      headers: { Authorization: `Bearer ${stu1Token}` },
+    })).json();
+    const resolvedItem = (list1After.reports || []).find((i) => i.id === createdId);
+    assert.equal(resolvedItem?.status, 'RESOLVED');
+    assert.equal(resolvedItem?.admin_note, 'Fixed monotonic ETA in v20.6.0');
+  } finally {
+    if (createdId) {
+      db.prepare(`DELETE FROM technical_feedback WHERE id = ?`).run(createdId);
+    }
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test('v20.6.0 Admin GET /api/students exposes unmasked student_phone and PATCH preserves it when editing other fields', async () => {
+  const x = createExtras(db);
+  const testRoll = '26999PHONE';
+  const server = app.listen(0);
+  const port = server.address().port;
+  const base = `http://127.0.0.1:${port}`;
+  const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+  const driverToken = signToken({ sub: 'driver-route-51', name: 'Ram Chandra', role: 'DRIVER', routeId: 'route-51' });
+  try {
+    db.prepare(`DELETE FROM students WHERE roll_number = ?`).run(testRoll);
+    x.createPendingStudent({
+      rollNumber: testRoll,
+      name: 'Phone Preserved Rider',
+      email: 'phone@sreenidhi.edu.in',
+      passwordHash: await hashPassword('PhonePass123!'),
+      studentPhone: '9876543210',
+      pickupStop: 'Erragadda',
+      routeId: 'route-51',
+      riderType: 'STUDENT',
+    });
+    x.verifyStudentRegistration(testRoll, { approved: true, routeId: 'route-51' });
+
+    const adminListRes = await fetch(`${base}/api/students`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(adminListRes.status, 200);
+    const adminBody = await adminListRes.json();
+    const adminRow = adminBody.students.find((s) => s['Roll Number'] === testRoll);
+    assert.ok(adminRow);
+    assert.equal(adminRow.student_phone, '9876543210');
+    assert.equal(adminRow.phone, '9876543210');
+
+    const driverListRes = await fetch(`${base}/api/students`, {
+      headers: { Authorization: `Bearer ${driverToken}` },
+    });
+    assert.equal(driverListRes.status, 200);
+    const driverBody = await driverListRes.json();
+    const driverRow = driverBody.students.find((s) => s['Roll Number'] === testRoll);
+    assert.ok(driverRow);
+    assert.notEqual(driverRow.student_phone, '9876543210');
+
+    const patchRes = await fetch(`${base}/api/admin/students/${testRoll}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ name: 'Edited Name Only', routeId: 'route-51' }),
+    });
+    assert.equal(patchRes.status, 200);
+    const rowAfter = x.getStudentRow(testRoll);
+    assert.equal(rowAfter.name, 'Edited Name Only');
+    assert.equal(rowAfter.student_phone, '9876543210');
+  } finally {
+    db.prepare(`DELETE FROM students WHERE roll_number = ?`).run(testRoll);
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test('v20.6.0 calculateStopEtaSeconds stays accurate and strictly monotonic mid-segment', () => {
+  const stops = [
+    { id: 's0', name: 'Stop 0', sequence: 1, lat: 17.40, lng: 78.40, scheduledMorningTime: '07:00 AM', scheduledEveningTime: '05:00 PM', areaClusterId: 'c1', areaClusterName: 'C1' },
+    { id: 's1', name: 'Stop 1', sequence: 2, lat: 17.42, lng: 78.40, scheduledMorningTime: '07:10 AM', scheduledEveningTime: '05:10 PM', areaClusterId: 'c1', areaClusterName: 'C1' },
+    { id: 's2', name: 'Stop 2', sequence: 3, lat: 17.44, lng: 78.40, scheduledMorningTime: '07:20 AM', scheduledEveningTime: '05:20 PM', areaClusterId: 'c1', areaClusterName: 'C1' },
+    { id: 's3', name: 'Stop 3', sequence: 4, lat: 17.46, lng: 78.40, scheduledMorningTime: '07:30 AM', scheduledEveningTime: '05:30 PM', areaClusterId: 'c1', areaClusterName: 'C1' },
+  ];
+
+  // Bus is 90% of the way from Stop 0 to Stop 1 (currentStopIndex = 0)
+  const earlyEta1 = calculateStopEtaSeconds(17.405, 78.40, stops, 0, 1, 30, 0);
+  const lateEta1 = calculateStopEtaSeconds(17.418, 78.40, stops, 0, 1, 30, 0);
+  const eta2 = calculateStopEtaSeconds(17.418, 78.40, stops, 0, 2, 30, 0);
+  const eta3 = calculateStopEtaSeconds(17.418, 78.40, stops, 0, 3, 30, 0);
+
+  assert.ok(lateEta1 < earlyEta1, `ETA to Stop 1 should shrink as bus approaches (${lateEta1} < ${earlyEta1})`);
+  assert.ok(lateEta1 < 120, `Mid-segment ETA to next stop should not overestimate backward leg (${lateEta1}s)`);
+  assert.ok(eta2 > lateEta1, `ETA to Stop 2 (${eta2}) must exceed Stop 1 (${lateEta1})`);
+  assert.ok(eta3 > eta2, `ETA to Stop 3 (${eta3}) must exceed Stop 2 (${eta2})`);
+});
+
+
 
 
 

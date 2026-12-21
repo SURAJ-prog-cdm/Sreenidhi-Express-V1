@@ -175,6 +175,7 @@ export const AdminDashboard: React.FC = () => {
   const [passwordResetRequests, setPasswordResetRequests] = useState<
     Array<{
       account_roll: string;
+      user_type?: string;
       name: string;
       phone_number: string;
       otp: string;
@@ -191,6 +192,24 @@ export const AdminDashboard: React.FC = () => {
   const [rosterPage, setRosterPage] = useState(1);
   const [rosterSearch, setRosterSearch] = useState('');
   const [rosterRows, setRosterRows] = useState<any[]>([]);
+  const [technicalFeedbackList, setTechnicalFeedbackList] = useState<any[]>([]);
+  const [techFeedbackPage, setTechFeedbackPage] = useState(1);
+  const [feedbackNoteById, setFeedbackNoteById] = useState<Record<number, string>>({});
+  const [editingRosterRow, setEditingRosterRow] = useState<{
+    originalRoll: string;
+    newRollNumber: string;
+    name: string;
+    riderType: 'STUDENT' | 'FACULTY';
+    routeId: string;
+    pickupStop: string;
+    phone: string;
+    email: string;
+    verificationStatus: string;
+    newPassword: string;
+  } | null>(null);
+  const [savingRosterEdit, setSavingRosterEdit] = useState(false);
+  const [confirmDeleteRoll, setConfirmDeleteRoll] = useState<{ rollNumber: string; name: string } | null>(null);
+  const [deletingRoster, setDeletingRoster] = useState(false);
   const activeRouteRosterSummary = useMemo(() => {
     const norm = (val: unknown) => {
       const m = String(val || '').match(/\d+/);
@@ -317,6 +336,8 @@ export const AdminDashboard: React.FC = () => {
     setPasswordResetRequests(resetReqs);
     const allStudents = await excelService.getAllStudents();
     setRosterRows(Array.isArray(allStudents) ? allStudents : []);
+    const techFbs = await excelService.listTechnicalFeedback();
+    setTechnicalFeedbackList(Array.isArray(techFbs) ? techFbs : []);
   };
 
   const refreshPasswordResetRequests = async () => {
@@ -410,12 +431,16 @@ export const AdminDashboard: React.FC = () => {
     if (
       type === 'REGISTRATION_CREATED' ||
       type === 'REGISTRATION_VERIFIED' ||
+      type === 'ROSTER_UPDATED' ||
       type === 'PASSWORD_RESET_REQUESTED' ||
       type === 'PASSWORD_RESET_COMPLETED'
     ) {
       void excelService.listPendingVerifications().then(setPendingVerifications).catch(() => {});
       void excelService.getPasswordResetRequests().then(setPasswordResetRequests).catch(() => {});
       void excelService.getAllStudents().then((rows) => setRosterRows(Array.isArray(rows) ? rows : [])).catch(() => {});
+    }
+    if (type === 'TECH_FEEDBACK_UPDATED') {
+      void excelService.listTechnicalFeedback().then((rows) => setTechnicalFeedbackList(Array.isArray(rows) ? rows : [])).catch(() => {});
     }
     if (
       type === 'STOP_LOG_UPDATED' ||
@@ -889,6 +914,11 @@ export const AdminDashboard: React.FC = () => {
                             <span className="font-mono font-black text-[#4F46E5] dark:text-cyan-300">
                               {req.account_roll}
                             </span>
+                            {req.user_type === 'DRIVER' && (
+                              <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                DRIVER
+                              </span>
+                            )}
                             {req.name ? ` • ${req.name}` : ''}
                           </p>
                           <p className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -1239,6 +1269,7 @@ export const AdminDashboard: React.FC = () => {
                             <th className="px-3 py-2.5">Pickup Stop</th>
                             <th className="px-3 py-2.5">Email</th>
                             <th className="px-3 py-2.5">Status</th>
+                            <th className="px-3 py-2.5 text-right">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#2E3646] dark:bg-[#1E2430]">
@@ -1247,7 +1278,9 @@ export const AdminDashboard: React.FC = () => {
                             const name = r['Student Name'] || r.name || 'Rider';
                             const routeLabel = r['Assigned Route'] || r.route_id || 'UNASSIGNED';
                             const stop = r['Pickup Stop'] || r.pickup_stop || '—';
-                            const email = r['Email'] || r.email || '—';
+                            const email = r['Email'] || r.email || '';
+                            const phone = r.student_phone || r.phone || r['Phone'] || '';
+                            const riderType = ((r.riderType || r.rider_type || 'STUDENT') as string).toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT';
                             const status = r.verification_status || r['Pass Status'] || r.pass_status || 'VERIFIED';
                             return (
                               <tr key={roll} className="hover:bg-[#F7F9FF]/70 dark:hover:bg-[#242B38]/60">
@@ -1259,11 +1292,46 @@ export const AdminDashboard: React.FC = () => {
                                   {routeLabel}
                                 </td>
                                 <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{stop}</td>
-                                <td className="px-3 py-2 text-slate-500 dark:text-slate-400 truncate max-w-[160px]">{email}</td>
+                                <td className="px-3 py-2 text-slate-500 dark:text-slate-400 truncate max-w-[160px]">{email || '—'}</td>
                                 <td className="px-3 py-2 whitespace-nowrap">
                                   <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
                                     {status}
                                   </span>
+                                </td>
+                                <td className="px-3 py-2 whitespace-nowrap text-right">
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setEditingRosterRow({
+                                          originalRoll: String(roll),
+                                          newRollNumber: String(roll),
+                                          name: String(name),
+                                          riderType,
+                                          routeId: (() => {
+                                            const raw = String(r.route_id || routeLabel || 'route-51').trim();
+                                            const m = raw.match(/(\d+)/);
+                                            return m ? `route-${Number(m[1])}` : raw.toLowerCase();
+                                          })(),
+                                          pickupStop: String(r.pickup_stop || (stop === '—' ? '' : stop)),
+                                          phone: String(phone),
+                                          email: String(email),
+                                          verificationStatus: String(status),
+                                          newPassword: '',
+                                        })
+                                      }
+                                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-[#4F46E5] hover:bg-indigo-100 dark:border-indigo-700/50 dark:bg-indigo-950/50 dark:text-cyan-300 cursor-pointer"
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteRoll({ rollNumber: String(roll), name: String(name) })}
+                                      className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
                                 </td>
                               </tr>
                             );
@@ -1364,6 +1432,122 @@ export const AdminDashboard: React.FC = () => {
                 ))
               )}
             </div>
+          </div>
+
+          {/* Bug & Glitch Reports (Technical Feedback) */}
+          <div className="prismatic-card rounded-3xl p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+              <div>
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+                  Bug &amp; Glitch Reports (Technical Feedback)
+                </h3>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  Live issue reports sent by Students, Faculty, Parents, and Drivers.
+                </p>
+              </div>
+              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                {technicalFeedbackList.filter((f) => f.status !== 'RESOLVED').length} Open ({technicalFeedbackList.length} Total)
+              </span>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              {technicalFeedbackList.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+                  No technical bugs or glitches reported yet.
+                </p>
+              ) : (
+                technicalFeedbackList
+                  .slice((techFeedbackPage - 1) * PAGE_SIZE, techFeedbackPage * PAGE_SIZE)
+                  .map((fb) => (
+                    <div key={fb.id} className="prismatic-subcard rounded-2xl p-3.5 text-xs space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                            {fb.category}
+                          </span>
+                          <span className="font-bold text-slate-900 dark:text-white">
+                            {fb.reporter_name || fb.reporter_sub} ({fb.reporter_role})
+                          </span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                            Screen: {fb.screen}{(fb.ts || fb.created_at) ? ` • ${new Date(fb.ts || fb.created_at).toLocaleString('en-IN')}` : ''}
+                          </span>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                            fb.status === 'RESOLVED'
+                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : fb.status === 'IN_PROGRESS'
+                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                              : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                          }`}
+                        >
+                          {fb.status || 'OPEN'}
+                        </span>
+                      </div>
+                      <p className="text-slate-700 dark:text-slate-200">{fb.description}</p>
+                      {fb.admin_note && (
+                        <p className="text-[11px] font-semibold text-indigo-700 dark:text-cyan-300">
+                          Admin Note: {fb.admin_note}
+                        </p>
+                      )}
+                      {fb.status !== 'RESOLVED' && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <input
+                            type="text"
+                            value={feedbackNoteById[fb.id] ?? fb.admin_note ?? ''}
+                            onChange={(e) => setFeedbackNoteById((prev) => ({ ...prev, [fb.id]: e.target.value }))}
+                            placeholder="Optional admin note..."
+                            className="flex-1 min-w-[180px] rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                          />
+                          {fb.status !== 'IN_PROGRESS' && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const res = await excelService.adminUpdateTechnicalFeedback(
+                                  fb.id,
+                                  'IN_PROGRESS',
+                                  feedbackNoteById[fb.id] || ''
+                                );
+                                if (res.success) {
+                                  pushToast('info', 'Marked In Progress', `Report #${fb.id} marked In Progress.`);
+                                  const rows = await excelService.listTechnicalFeedback();
+                                  setTechnicalFeedbackList(Array.isArray(rows) ? rows : []);
+                                }
+                              }}
+                              className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                            >
+                              In Progress
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await excelService.adminUpdateTechnicalFeedback(
+                                fb.id,
+                                'RESOLVED',
+                                feedbackNoteById[fb.id] || 'Fixed by Transport Admin'
+                              );
+                              if (res.success) {
+                                pushToast('success', 'Report Resolved', `Report #${fb.id} resolved.`);
+                                const rows = await excelService.listTechnicalFeedback();
+                                setTechnicalFeedbackList(Array.isArray(rows) ? rows : []);
+                              }
+                            }}
+                            className="electric-cta rounded-xl px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                          >
+                            Mark Resolved
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+              )}
+            </div>
+            <PaginationControls
+              totalItems={technicalFeedbackList.length}
+              page={techFeedbackPage}
+              pageSize={PAGE_SIZE}
+              onPageChange={setTechFeedbackPage}
+            />
           </div>
 
           {/* Authorized Admin Access Management */}
@@ -2163,6 +2347,212 @@ export const AdminDashboard: React.FC = () => {
                   ))
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit User Credentials Modal */}
+      {editingRosterRow && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div className="prismatic-card w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-3.5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-[#2E3646]">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                Edit User Credentials — {editingRosterRow.originalRoll}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingRosterRow(null)}
+                className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500">Roll / Faculty ID</label>
+                <input
+                  type="text"
+                  value={editingRosterRow.newRollNumber}
+                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, newRollNumber: e.target.value.toUpperCase() })}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500">Full Name</label>
+                <input
+                  type="text"
+                  value={editingRosterRow.name}
+                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, name: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500">User Type</label>
+                <select
+                  value={editingRosterRow.riderType}
+                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, riderType: e.target.value as 'STUDENT' | 'FACULTY' })}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                >
+                  <option value="STUDENT">Student</option>
+                  <option value="FACULTY">Faculty / Staff</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500">Assigned Route</label>
+                <select
+                  value={editingRosterRow.routeId}
+                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, routeId: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                >
+                  {buses.map((b) => (
+                    <option key={b.routeId} value={b.routeId}>
+                      {b.routeNumber} ({b.routeId})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500">Pickup Stop</label>
+                <select
+                  value={editingRosterRow.pickupStop}
+                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, pickupStop: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                >
+                  {editingRosterRow.pickupStop && (
+                    <option value={editingRosterRow.pickupStop}>{editingRosterRow.pickupStop}</option>
+                  )}
+                  {(buses.find((b) => b.routeId === editingRosterRow.routeId)?.stops || buses[0]?.stops || []).map((st) => (
+                    <option key={st.id} value={st.name}>
+                      {st.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500">Verification Status</label>
+                <select
+                  value={editingRosterRow.verificationStatus}
+                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, verificationStatus: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                >
+                  <option value="VERIFIED">VERIFIED</option>
+                  <option value="PENDING_VERIFICATION">PENDING_VERIFICATION</option>
+                  <option value="REJECTED">REJECTED</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500">Phone</label>
+                <input
+                  type="text"
+                  value={editingRosterRow.phone}
+                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, phone: e.target.value })}
+                  placeholder="10-digit phone"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500">Email</label>
+                <input
+                  type="email"
+                  value={editingRosterRow.email}
+                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, email: e.target.value })}
+                  placeholder="student@sreenidhi.edu.in"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                />
+              </div>
+            </div>
+            <div className="text-xs">
+              <label className="block text-[10px] font-bold text-slate-500">
+                Set New Password (optional — leave blank to keep current password)
+              </label>
+              <input
+                type="password"
+                value={editingRosterRow.newPassword}
+                onChange={(e) => setEditingRosterRow({ ...editingRosterRow, newPassword: e.target.value })}
+                placeholder="Min 8 characters to overwrite password"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingRosterRow(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-[#2E3646] dark:text-slate-300 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingRosterEdit}
+                onClick={async () => {
+                  setSavingRosterEdit(true);
+                  const res = await excelService.adminUpdateStudent(editingRosterRow.originalRoll, {
+                    newRollNumber: editingRosterRow.newRollNumber.trim() || undefined,
+                    name: editingRosterRow.name.trim(),
+                    riderType: editingRosterRow.riderType,
+                    routeId: editingRosterRow.routeId,
+                    pickupStop: editingRosterRow.pickupStop,
+                    phone: editingRosterRow.phone.trim(),
+                    email: editingRosterRow.email.trim(),
+                    verificationStatus: editingRosterRow.verificationStatus,
+                    newPassword: editingRosterRow.newPassword.trim() || undefined,
+                  });
+                  setSavingRosterEdit(false);
+                  if (res.success) {
+                    pushToast('success', 'Credentials Updated', `Saved updates for ${editingRosterRow.newRollNumber}.`);
+                    setEditingRosterRow(null);
+                    void reloadData();
+                  } else {
+                    pushToast('danger', 'Update Failed', res.message || 'Could not update user.');
+                  }
+                }}
+                className="electric-cta rounded-xl px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50 cursor-pointer"
+              >
+                {savingRosterEdit ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Remove User Modal */}
+      {confirmDeleteRoll && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div className="prismatic-card w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-3">
+            <h3 className="text-sm font-extrabold text-rose-600 dark:text-rose-400">
+              Remove User Permanently?
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Are you sure you want to remove <b>{confirmDeleteRoll.name}</b> ({confirmDeleteRoll.rollNumber})? Their login credentials, boarding records, and active sessions will be permanently deleted.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteRoll(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-[#2E3646] dark:text-slate-300 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingRoster}
+                onClick={async () => {
+                  setDeletingRoster(true);
+                  const res = await excelService.adminDeleteStudent(confirmDeleteRoll.rollNumber);
+                  setDeletingRoster(false);
+                  if (res.success) {
+                    pushToast('success', 'User Removed', `${confirmDeleteRoll.rollNumber} was permanently removed.`);
+                    setConfirmDeleteRoll(null);
+                    void reloadData();
+                  } else {
+                    pushToast('danger', 'Remove Failed', res.message || 'Could not delete user.');
+                  }
+                }}
+                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+              >
+                {deletingRoster ? 'Removing...' : 'Yes, Remove User'}
+              </button>
             </div>
           </div>
         </div>

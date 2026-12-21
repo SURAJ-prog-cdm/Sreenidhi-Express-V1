@@ -2182,26 +2182,37 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           setIsBusLocationStale(false);
         }
         setBuses((prev) =>
-          prev.map((b) =>
-            b.routeId === t.routeId
-              ? {
-                  ...b,
-                  currentLat: t.lat,
-                  currentLng: t.lng,
-                  speedKmh: typeof t.speedKmh === 'number' ? t.speedKmh : b.speedKmh,
-                  currentStopIndex: typeof t.currentStopIndex === 'number' ? t.currentStopIndex : b.currentStopIndex,
-                  trafficDelayMinutes: typeof t.delayMinutes === 'number' ? t.delayMinutes : b.trafficDelayMinutes,
-                  flyoverBypassActive: t.flyoverBypassActive === true,
-                  isBackupGps: Boolean(t.isBackupGps),
-                  gpsSource: t.source || (t.isBackupGps ? 'CROWD_BACKUP' : 'DRIVER_GPS'),
-                  gpsAccuracyMeters: typeof t.accuracyM === 'number' ? t.accuracyM : b.gpsAccuracyMeters,
-                  minSpeedKmh: t.minSpeedKmh ?? b.minSpeedKmh,
-                  maxSpeedKmh: t.maxSpeedKmh ?? b.maxSpeedKmh,
-                  avgSpeedKmh: t.avgSpeedKmh ?? b.avgSpeedKmh,
-                  speedSampleCount: typeof t.speedSampleCount === 'number' ? t.speedSampleCount : b.speedSampleCount,
-                }
-              : b,
-          ),
+          prev.map((b) => {
+            if (b.routeId !== t.routeId) return b;
+            const incomingIdx = typeof t.currentStopIndex === 'number' ? t.currentStopIndex : b.currentStopIndex;
+            const directed = getDirectedStops(b);
+            const proj =
+              directed.length > 0 && Number.isFinite(t.lat) && Number.isFinite(t.lng)
+                ? projectGpsOntoStops(t.lat, t.lng, directed, incomingIdx, b.segmentProgress)
+                : null;
+            const resolvedStopIdx = proj?.isGpsProjected
+              ? advanceMonotonicStopIndex(incomingIdx, proj.segmentIndex, true, directed.length)
+              : incomingIdx;
+            const resolvedProgress = proj?.isGpsProjected ? proj.segmentProgress : b.segmentProgress;
+            return {
+              ...b,
+              status: 'ON_ROUTE',
+              currentLat: t.lat,
+              currentLng: t.lng,
+              speedKmh: typeof t.speedKmh === 'number' ? t.speedKmh : b.speedKmh,
+              currentStopIndex: resolvedStopIdx,
+              segmentProgress: resolvedProgress,
+              trafficDelayMinutes: typeof t.delayMinutes === 'number' ? t.delayMinutes : b.trafficDelayMinutes,
+              flyoverBypassActive: t.flyoverBypassActive === true,
+              isBackupGps: Boolean(t.isBackupGps),
+              gpsSource: t.source || (t.isBackupGps ? 'CROWD_BACKUP' : 'DRIVER_GPS'),
+              gpsAccuracyMeters: typeof t.accuracyM === 'number' ? t.accuracyM : b.gpsAccuracyMeters,
+              minSpeedKmh: t.minSpeedKmh ?? b.minSpeedKmh,
+              maxSpeedKmh: t.maxSpeedKmh ?? b.maxSpeedKmh,
+              avgSpeedKmh: t.avgSpeedKmh ?? b.avgSpeedKmh,
+              speedSampleCount: typeof t.speedSampleCount === 'number' ? t.speedSampleCount : b.speedSampleCount,
+            };
+          }),
         );
       },
       (statusEvt: any) => {
@@ -2229,15 +2240,27 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           const evtRoute = statusEvt.data?.routeId || route;
           const running = Boolean(statusEvt.data?.running);
           setBuses((prev) =>
-            prev.map((b) =>
-              b.routeId === evtRoute
-                ? {
-                    ...b,
-                    status: running ? 'ON_ROUTE' : 'BOARDING_AT_BAY',
-                    boardedCount: running ? b.boardedCount : 0,
-                  }
-                : b,
-            ),
+            prev.map((b) => {
+              if (b.routeId !== evtRoute) return b;
+              if (running) {
+                return { ...b, status: 'ON_ROUTE' };
+              }
+              const originStop = getDirectedStops(b)[0] ?? b.stops[0];
+              return {
+                ...b,
+                status: 'BOARDING_AT_BAY',
+                boardedCount: 0,
+                speedKmh: 0,
+                currentStopIndex: 0,
+                segmentProgress: 0,
+                trafficDelayMinutes: 0,
+                currentLat: originStop?.lat ?? b.currentLat,
+                currentLng: originStop?.lng ?? b.currentLng,
+                isBackupGps: false,
+                gpsSource: undefined,
+                gpsAccuracyMeters: null,
+              };
+            }),
           );
           if (!running) {
             setStudents((prev) =>
@@ -2248,6 +2271,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
               ),
             );
             setArrivalStage('IDLE');
+            setTwoMinCountdownSec(0);
           }
         } else if (statusEvt.type === 'STOP_BOARDED') {
           const count = Number(statusEvt.data?.headcount) || 0;
@@ -2264,20 +2288,40 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           const nextRunning = statusEvt.data?.running;
           const nextDelay = statusEvt.data?.delayMinutes;
           setBuses((prev) =>
-            prev.map((b) =>
-              b.routeId === evtRoute
-                ? {
-                    ...b,
-                    boardedCount: Number.isFinite(nextHeadcount) ? nextHeadcount : b.boardedCount,
-                    status: typeof nextRunning === 'boolean' ? (nextRunning ? 'ON_ROUTE' : 'BOARDING_AT_BAY') : b.status,
-                    trafficDelayMinutes: typeof nextDelay === 'number' ? nextDelay : b.trafficDelayMinutes,
-                    minSpeedKmh: statusEvt.data?.minSpeedKmh ?? b.minSpeedKmh,
-                    maxSpeedKmh: statusEvt.data?.maxSpeedKmh ?? b.maxSpeedKmh,
-                    avgSpeedKmh: statusEvt.data?.avgSpeedKmh ?? b.avgSpeedKmh,
-                    speedSampleCount: typeof statusEvt.data?.speedSampleCount === 'number' ? statusEvt.data.speedSampleCount : b.speedSampleCount,
-                  }
-                : b,
-            ),
+            prev.map((b) => {
+              if (b.routeId !== evtRoute) return b;
+              if (nextRunning === false) {
+                const originStop = getDirectedStops(b)[0] ?? b.stops[0];
+                return {
+                  ...b,
+                  boardedCount: Number.isFinite(nextHeadcount) ? nextHeadcount : 0,
+                  status: 'BOARDING_AT_BAY',
+                  speedKmh: 0,
+                  currentStopIndex: 0,
+                  segmentProgress: 0,
+                  trafficDelayMinutes: 0,
+                  currentLat: originStop?.lat ?? b.currentLat,
+                  currentLng: originStop?.lng ?? b.currentLng,
+                  isBackupGps: false,
+                  gpsSource: undefined,
+                  gpsAccuracyMeters: null,
+                  minSpeedKmh: statusEvt.data?.minSpeedKmh ?? b.minSpeedKmh,
+                  maxSpeedKmh: statusEvt.data?.maxSpeedKmh ?? b.maxSpeedKmh,
+                  avgSpeedKmh: statusEvt.data?.avgSpeedKmh ?? b.avgSpeedKmh,
+                  speedSampleCount: typeof statusEvt.data?.speedSampleCount === 'number' ? statusEvt.data.speedSampleCount : b.speedSampleCount,
+                };
+              }
+              return {
+                ...b,
+                boardedCount: Number.isFinite(nextHeadcount) ? nextHeadcount : b.boardedCount,
+                status: typeof nextRunning === 'boolean' ? (nextRunning ? 'ON_ROUTE' : 'BOARDING_AT_BAY') : b.status,
+                trafficDelayMinutes: typeof nextDelay === 'number' ? nextDelay : b.trafficDelayMinutes,
+                minSpeedKmh: statusEvt.data?.minSpeedKmh ?? b.minSpeedKmh,
+                maxSpeedKmh: statusEvt.data?.maxSpeedKmh ?? b.maxSpeedKmh,
+                avgSpeedKmh: statusEvt.data?.avgSpeedKmh ?? b.avgSpeedKmh,
+                speedSampleCount: typeof statusEvt.data?.speedSampleCount === 'number' ? statusEvt.data.speedSampleCount : b.speedSampleCount,
+              };
+            }),
           );
           setLastAdminEvent({ type: statusEvt.type, data: statusEvt.data, ts: Date.now() });
         } else if (
@@ -2285,11 +2329,16 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           statusEvt.type === 'STOP_DWELL_RECORDED' ||
           statusEvt.type === 'REGISTRATION_CREATED' ||
           statusEvt.type === 'REGISTRATION_VERIFIED' ||
+          statusEvt.type === 'ROSTER_UPDATED' ||
+          statusEvt.type === 'TECH_FEEDBACK_UPDATED' ||
           statusEvt.type === 'PASSWORD_RESET_REQUESTED' ||
           statusEvt.type === 'PASSWORD_RESET_COMPLETED'
         ) {
           setLastAdminEvent({ type: statusEvt.type, data: statusEvt.data, ts: Date.now() });
-          if (statusEvt.type === 'REGISTRATION_VERIFIED' && (currentUser.role === 'DRIVER' || currentUser.role === 'ADMIN')) {
+          if (
+            (statusEvt.type === 'REGISTRATION_VERIFIED' || statusEvt.type === 'ROSTER_UPDATED') &&
+            (currentUser.role === 'DRIVER' || currentUser.role === 'ADMIN')
+          ) {
             void excelService.getAllStudents().then((rows) => {
               if (!Array.isArray(rows)) return;
               const currentBuses = busesRef.current;
@@ -2381,22 +2430,42 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     // Hydrate authoritative live trip state & headcount on mount for all portals (Student / Driver / Admin)
     excelService.getRouteTripState(route).then((st) => {
       setBuses((prev) =>
-        prev.map((b) =>
-          b.routeId === route
-            ? {
-                ...b,
-                boardedCount: typeof st.headcount === 'number' ? st.headcount : b.boardedCount,
-                status: st.running ? 'ON_ROUTE' : 'BOARDING_AT_BAY',
-                trafficDelayMinutes: typeof st.delayMinutes === 'number' ? st.delayMinutes : b.trafficDelayMinutes,
-                isBackupGps: Boolean(st.isBackupGps),
-                gpsSource: st.telemetrySource === 'CROWD_BACKUP' ? 'CROWD_BACKUP' : (b.gpsSource || 'DRIVER_GPS'),
-                minSpeedKmh: st.minSpeedKmh ?? b.minSpeedKmh,
-                maxSpeedKmh: st.maxSpeedKmh ?? b.maxSpeedKmh,
-                avgSpeedKmh: st.avgSpeedKmh ?? b.avgSpeedKmh,
-                speedSampleCount: typeof st.speedSampleCount === 'number' ? st.speedSampleCount : b.speedSampleCount,
-              }
-            : b,
-        ),
+        prev.map((b) => {
+          if (b.routeId !== route) return b;
+          if (!st.running) {
+            const originStop = getDirectedStops(b)[0] ?? b.stops[0];
+            return {
+              ...b,
+              boardedCount: typeof st.headcount === 'number' ? st.headcount : 0,
+              status: 'BOARDING_AT_BAY',
+              speedKmh: 0,
+              currentStopIndex: 0,
+              segmentProgress: 0,
+              trafficDelayMinutes: 0,
+              currentLat: originStop?.lat ?? b.currentLat,
+              currentLng: originStop?.lng ?? b.currentLng,
+              isBackupGps: false,
+              gpsSource: undefined,
+              gpsAccuracyMeters: null,
+              minSpeedKmh: st.minSpeedKmh ?? b.minSpeedKmh,
+              maxSpeedKmh: st.maxSpeedKmh ?? b.maxSpeedKmh,
+              avgSpeedKmh: st.avgSpeedKmh ?? b.avgSpeedKmh,
+              speedSampleCount: typeof st.speedSampleCount === 'number' ? st.speedSampleCount : b.speedSampleCount,
+            };
+          }
+          return {
+            ...b,
+            boardedCount: typeof st.headcount === 'number' ? st.headcount : b.boardedCount,
+            status: 'ON_ROUTE',
+            trafficDelayMinutes: typeof st.delayMinutes === 'number' ? st.delayMinutes : b.trafficDelayMinutes,
+            isBackupGps: Boolean(st.isBackupGps),
+            gpsSource: st.telemetrySource === 'CROWD_BACKUP' ? 'CROWD_BACKUP' : (b.gpsSource || 'DRIVER_GPS'),
+            minSpeedKmh: st.minSpeedKmh ?? b.minSpeedKmh,
+            maxSpeedKmh: st.maxSpeedKmh ?? b.maxSpeedKmh,
+            avgSpeedKmh: st.avgSpeedKmh ?? b.avgSpeedKmh,
+            speedSampleCount: typeof st.speedSampleCount === 'number' ? st.speedSampleCount : b.speedSampleCount,
+          };
+        }),
       );
     }).catch(() => {});
 
@@ -2472,9 +2541,24 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   const resetTripBoarding = useCallback((routeId?: string) => {
     const targetRoute = routeId || activeRouteId;
     setBuses((prev) =>
-      prev.map((b) =>
-        b.routeId === targetRoute ? { ...b, boardedCount: 0, status: 'BOARDING_AT_BAY' } : b,
-      ),
+      prev.map((b) => {
+        if (b.routeId !== targetRoute) return b;
+        const originStop = getDirectedStops(b)[0] ?? b.stops[0];
+        return {
+          ...b,
+          boardedCount: 0,
+          status: 'BOARDING_AT_BAY',
+          speedKmh: 0,
+          currentStopIndex: 0,
+          segmentProgress: 0,
+          trafficDelayMinutes: 0,
+          currentLat: originStop?.lat ?? b.currentLat,
+          currentLng: originStop?.lng ?? b.currentLng,
+          isBackupGps: false,
+          gpsSource: undefined,
+          gpsAccuracyMeters: null,
+        };
+      }),
     );
     setStudents((prev) =>
       prev.map((s) =>
@@ -2485,7 +2569,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     );
     setArrivalStage('IDLE');
     setTwoMinCountdownSec(0);
-  }, [activeRouteId]);
+  }, [activeRouteId, getDirectedStops]);
 
   const value: CommuteSimulationContextValue = useMemo(
     () => ({

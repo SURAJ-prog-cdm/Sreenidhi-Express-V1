@@ -280,7 +280,8 @@ class NativeDeviceService {
   }
 
   /**
-   * Obtain a single high-accuracy GPS fix for 150 m proximity self check-in.
+   * Obtain the sharpest available high-accuracy GPS fix (collecting up to ~4.5s of fixes
+   * to refine cold-start accuracy indoors/on a moving bus) for 150 m proximity check-in.
    */
   public async getCurrentFix(): Promise<{ lat: number; lng: number; accuracyM: number }> {
     if (this.isNative()) {
@@ -291,7 +292,7 @@ class NativeDeviceService {
       const pos = await Geolocation.getCurrentPosition({
         enableHighAccuracy: true,
         timeout: 10000,
-        maximumAge: 3000,
+        maximumAge: 4000,
       });
       return {
         lat: pos.coords.latitude,
@@ -304,20 +305,60 @@ class NativeDeviceService {
 
     if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
       return new Promise((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(
+        let best: { lat: number; lng: number; accuracyM: number } | null = null;
+        let settled = false;
+        let watchId: number | null = null;
+        let timerId: ReturnType<typeof setTimeout> | null = null;
+
+        const finish = (res: { lat: number; lng: number; accuracyM: number } | null, errMsg?: string) => {
+          if (settled) return;
+          settled = true;
+          if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+          if (timerId !== null) clearTimeout(timerId);
+          if (res) resolve(res);
+          else reject(new Error(errMsg || 'Unable to get high-accuracy GPS fix.'));
+        };
+
+        timerId = setTimeout(() => {
+          if (best) {
+            finish(best);
+          } else {
+            navigator.geolocation.getCurrentPosition(
+              (pos) =>
+                finish({
+                  lat: pos.coords.latitude,
+                  lng: pos.coords.longitude,
+                  accuracyM:
+                    typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy)
+                      ? Math.round(pos.coords.accuracy)
+                      : 30,
+                }),
+              (err) => finish(null, err.message || 'Unable to get high-accuracy GPS fix.'),
+              { enableHighAccuracy: true, timeout: 6000, maximumAge: 6000 },
+            );
+          }
+        }, 4200);
+
+        watchId = navigator.geolocation.watchPosition(
           (pos) => {
-            resolve({
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude,
-              accuracyM: typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy)
+            const acc =
+              typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy)
                 ? Math.round(pos.coords.accuracy)
-                : 25,
-            });
+                : 30;
+            const candidate = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: acc };
+            if (!best || candidate.accuracyM < best.accuracyM) {
+              best = candidate;
+            }
+            if (candidate.accuracyM <= 70) {
+              finish(candidate);
+            }
           },
           (err) => {
-            reject(new Error(err.message || 'Unable to get high-accuracy GPS fix.'));
+            if (!best && err.code === 1) {
+              finish(null, err.message || 'Location permission denied.');
+            }
           },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 3000 },
+          { enableHighAccuracy: true, timeout: 9000, maximumAge: 4000 },
         );
       });
     }

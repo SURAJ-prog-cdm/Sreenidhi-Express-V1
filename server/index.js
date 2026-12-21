@@ -535,7 +535,8 @@ const getDriverHashes = () => {
 app.post('/api/driver/login', ipLoginLimiter, loginLimiter, async (req, res) => {
   const route = normalizeRoute(str(req.body?.routeId, 40, 'routeId'));
   const pin = typeof req.body?.pin === 'string' ? req.body.pin : '';
-  const stored = getDriverHashes()[route];
+  const dbHash = extras.getDriverPinHash(route);
+  const stored = dbHash || getDriverHashes()[route];
   let ok = false;
   if (stored) {
     ok = await verifyPassword(pin, stored);
@@ -552,7 +553,8 @@ app.post('/api/driver/login', ipLoginLimiter, loginLimiter, async (req, res) => 
   }
   if (!ok) return res.status(401).json({ success: false, error: 'Invalid route or PIN' });
   loginLimiter.reset(loginKey(req));
-  const driver = { id: `driver-${route}`, role: 'DRIVER', routeId: route, name: `Driver (${route})` };
+  const driverDisplay = route === 'route-51' ? 'Ram Chandra' : `Driver (${route})`;
+  const driver = { id: `driver-${route}`, role: 'DRIVER', routeId: route, name: driverDisplay };
   appendSheetRow('Driver_Trip_Logs', { Timestamp: now(), 'Route ID': route, 'Driver Name': driver.name, Direction: 'SESSION_START' });
   res.json({
     success: true,
@@ -561,6 +563,62 @@ app.post('/api/driver/login', ipLoginLimiter, loginLimiter, async (req, res) => 
       { sub: driver.id, name: driver.name, role: 'DRIVER', routeId: route },
       { ttlSec: Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600 }
     ),
+  });
+});
+
+app.post('/api/driver/forgot-password', authLimiter, (req, res) => {
+  const route = normalizeRoute(str(req.body?.routeId || 'route-51', 40, 'routeId'));
+  const code = String(crypto.randomInt(100000, 1_000_000));
+  const driverLabel = route === 'route-51' ? 'Ram Chandra (Route 51 Driver)' : `Driver (${route.toUpperCase()})`;
+  extras.saveDriverResetCode(route, driverLabel, code, 30 * 60 * 1000);
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+  broadcast('PASSWORD_RESET_REQUESTED', {
+    rollNumber: route.toUpperCase(),
+    userType: 'DRIVER',
+    name: driverLabel,
+    emailSent: false,
+    timestamp: Date.now(),
+  }, 'ADMIN');
+  res.json({
+    success: true,
+    routeId: route,
+    message: `A 6-digit PIN reset code for ${route.toUpperCase()} has been sent to the Admin Portal desk (valid 30 minutes). Ask the Transport Admin for your code.`,
+  });
+});
+
+app.post('/api/driver/reset-password', authLimiter, async (req, res) => {
+  const route = normalizeRoute(str(req.body?.routeId || 'route-51', 40, 'routeId'));
+  const code = str(req.body?.code, 16, 'code').replace(/\s+/g, '').trim();
+  const newPin = typeof req.body?.newPin === 'string' ? req.body.newPin.trim() : '';
+  if (!/^\d{6}$/.test(code)) {
+    throw new HttpError(400, 'Please enter the 6-digit reset code from the Admin Portal.');
+  }
+  if (newPin.length < 6 || newPin.length > 32) {
+    throw new HttpError(400, 'New Driver PIN must be 6 to 32 characters (6-digit PIN recommended).');
+  }
+  const verifyRes = extras.verifyDriverResetCode(route, code);
+  if (!verifyRes.ok) {
+    if (verifyRes.reason === 'EXPIRED') {
+      throw new HttpError(400, 'Reset code has expired. Request a new 6-digit code for Admin approval.');
+    }
+    if (verifyRes.reason === 'MAX_ATTEMPTS') {
+      throw new HttpError(429, 'Too many invalid reset attempts. Request a new code.');
+    }
+    throw new HttpError(400, 'Invalid 6-digit reset code for this route.');
+  }
+  const hashed = await hashPassword(newPin);
+  extras.setDriverPinHash(route, hashed);
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+  broadcast('PASSWORD_RESET_COMPLETED', {
+    rollNumber: route.toUpperCase(),
+    userType: 'DRIVER',
+    name: route === 'route-51' ? 'Ram Chandra (Route 51 Driver)' : `Driver (${route.toUpperCase()})`,
+    timestamp: Date.now(),
+  }, 'ADMIN');
+  res.json({
+    success: true,
+    routeId: route,
+    message: 'Driver PIN updated! You can now sign in with your new PIN.',
   });
 });
 
@@ -913,6 +971,66 @@ app.post('/api/admin/students/:roll/password', requireRole('ADMIN'), async (req,
   res.json({ success: true, temporaryPassword: temp, mustChangePassword: true });
 });
 
+app.patch('/api/admin/students/:rollNumber', requireRole('ADMIN'), async (req, res) => {
+  const targetRoll = str(req.params.rollNumber, 32, 'rollNumber').trim().toUpperCase();
+  const prevRow = extras.getStudentRow(targetRoll);
+  if (!prevRow) throw new HttpError(404, 'User not found');
+  const b = req.body ?? {};
+  const updates = {};
+  if (b.newRollNumber !== undefined) {
+    const cleanNew = str(b.newRollNumber, 24, 'newRollNumber').trim().toUpperCase();
+    if (!/^[0-9A-Z-]{4,24}$/.test(cleanNew)) throw new HttpError(400, 'Roll Number / Faculty ID format invalid');
+    updates.newRollNumber = cleanNew;
+  }
+  if (b.name !== undefined) updates.name = str(b.name, 80, 'name');
+  if (b.riderType !== undefined) updates.riderType = str(b.riderType, 20, 'riderType');
+  if (b.routeId !== undefined) updates.routeId = str(b.routeId, 60, 'routeId');
+  if (b.pickupStop !== undefined || b.pickupStopId !== undefined) {
+    updates.pickupStop = str(b.pickupStop ?? b.pickupStopId, 80, 'pickupStop');
+  }
+  if (b.phone !== undefined) updates.phone = String(b.phone || '').slice(0, 20);
+  if (b.email !== undefined) {
+    const e = String(b.email || '').trim().toLowerCase();
+    if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new HttpError(400, 'Invalid email format');
+    updates.email = e;
+  }
+  if (b.verificationStatus !== undefined) updates.verificationStatus = str(b.verificationStatus, 30, 'verificationStatus');
+
+  let hashedPw = null;
+  if (typeof b.newPassword === 'string' && b.newPassword.trim().length > 0) {
+    if (b.newPassword.length < 8 || b.newPassword.length > 128) {
+      throw new HttpError(400, 'New password must be 8 to 128 characters');
+    }
+    hashedPw = await hashPassword(b.newPassword);
+  }
+
+  const result = extras.updateStudentAdmin(targetRoll, updates, hashedPw);
+  if (!result.ok) {
+    if (result.reason === 'ROLL_EXISTS') throw new HttpError(409, 'Another user already uses that Roll Number / Faculty ID');
+    throw new HttpError(400, 'Could not update user credentials');
+  }
+
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+  const newRoute = normalizeRoute(result.student.route_id || 'route-51');
+  const prevRoute = normalizeRoute(prevRow.route_id || 'route-51');
+  broadcast('ROSTER_UPDATED', { action: 'UPDATED', rollNumber: result.student.roll_number, routeId: newRoute }, 'ADMIN');
+  broadcast('ROSTER_UPDATED', { action: 'UPDATED', rollNumber: result.student.roll_number, routeId: newRoute }, newRoute);
+  if (prevRoute !== newRoute) {
+    broadcast('ROSTER_UPDATED', { action: 'UPDATED', rollNumber: result.student.roll_number, routeId: prevRoute }, prevRoute);
+  }
+  res.json({ success: true, student: rowToStudent(result.student) });
+});
+
+app.delete('/api/admin/students/:rollNumber', requireRole('ADMIN'), (req, res) => {
+  const targetRoll = str(req.params.rollNumber, 32, 'rollNumber').trim().toUpperCase();
+  const deleted = extras.deleteStudentAdmin(targetRoll);
+  if (!deleted) throw new HttpError(404, 'User not found');
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+  broadcast('ROSTER_UPDATED', { action: 'DELETED', rollNumber: deleted.rollNumber, routeId: deleted.routeId }, 'ADMIN');
+  broadcast('ROSTER_UPDATED', { action: 'DELETED', rollNumber: deleted.rollNumber, routeId: deleted.routeId }, deleted.routeId);
+  res.json({ success: true, deletedRollNumber: deleted.rollNumber });
+});
+
 /* ---------------- students (scoped by role; no more "every student's data for any login") ---------------- */
 app.get('/api/students', requireAuth, apiLimiter, (req, res) => {
   const { role, sub, routeId } = req.user;
@@ -1053,7 +1171,7 @@ app.post('/api/boarding/self-checkin', requireRole('STUDENT'), apiLimiter, (req,
   }
 
   const bus = liveBus.get(route);
-  if (!bus || !bus.gps || (Date.now() - bus.updatedAt) > STALE_AFTER_MS) {
+  if (!bus || (!bus.gps && !bus.isBackupGps) || (Date.now() - bus.updatedAt) > STALE_AFTER_MS) {
     return res.status(403).json({
       success: false,
       code: 'BUS_GPS_UNAVAILABLE',
@@ -2738,6 +2856,49 @@ app.post('/api/feedback', requireRole('STUDENT', 'PARENT'), (req, res) => {
   const rId = normalizeRoute(req.body?.routeId || req.user.routeId || 'route-51');
   const id = extras.saveFeedback(req.user.sub, req.user.name || req.user.sub, rId, rating, msg);
   res.json({ success: true, feedbackId: id });
+});
+
+/* ---------------- Technical Feedback / Bug & Glitch Reports ---------------- */
+app.post('/api/feedback/technical', requireAuth, apiLimiter, (req, res) => {
+  const b = req.body ?? {};
+  const description = str(b.description, 1000, 'description').trim();
+  if (description.length < 5) throw new HttpError(400, 'Please describe the issue in at least 5 characters');
+  const category = typeof b.category === 'string' && b.category.trim() ? b.category.trim().slice(0, 40) : 'BUG_GLITCH';
+  const screen = typeof b.screen === 'string' ? b.screen.trim().slice(0, 80) : '';
+  const deviceInfo = typeof b.deviceInfo === 'string' ? b.deviceInfo.trim().slice(0, 200) : '';
+  const routeId = b.routeId ? normalizeRoute(b.routeId) : (req.user.routeId ? normalizeRoute(req.user.routeId) : 'route-51');
+  const item = extras.saveTechnicalFeedback({
+    reporterSub: req.user.sub,
+    reporterName: req.user.name || req.user.sub,
+    reporterRole: req.user.role,
+    routeId,
+    category,
+    screen,
+    description,
+    deviceInfo,
+  });
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+  broadcast('TECH_FEEDBACK_UPDATED', { action: 'CREATED', item }, 'ADMIN');
+  res.status(201).json({ success: true, item });
+});
+
+app.get('/api/feedback/technical', requireAuth, apiLimiter, (req, res) => {
+  const reports = req.user.role === 'ADMIN'
+    ? extras.listTechnicalFeedback(null)
+    : extras.listTechnicalFeedback(req.user.sub);
+  res.json({ success: true, reports });
+});
+
+app.patch('/api/admin/technical-feedback/:id', requireRole('ADMIN'), apiLimiter, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isFinite(id) || id <= 0) throw new HttpError(400, 'Invalid report id');
+  const status = typeof req.body?.status === 'string' ? req.body.status : 'RESOLVED';
+  const adminNote = typeof req.body?.adminNote === 'string' ? req.body.adminNote : '';
+  const item = extras.updateTechnicalFeedbackStatus(id, status, adminNote);
+  if (!item) throw new HttpError(404, 'Bug report not found');
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+  broadcast('TECH_FEEDBACK_UPDATED', { action: 'UPDATED', item }, 'ADMIN');
+  res.json({ success: true, item });
 });
 
 /* ---------------- Multi-Category CSV Data Exports ---------------- */

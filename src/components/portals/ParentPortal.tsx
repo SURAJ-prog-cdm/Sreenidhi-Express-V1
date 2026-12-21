@@ -15,6 +15,8 @@ import { MetroSchematicMap } from '../map/MetroSchematicMap';
 const ENABLE_AREA_SKIPPING = import.meta.env.VITE_ENABLE_AREA_SKIPPING === 'true';
 import { excelService } from '../../services/excelService';
 import { calculateStopEtaSeconds, getGoogleMapsLiveEta } from '../../services/mapsService';
+import { projectGpsOntoStops } from '../../services/corridorProjection';
+import { TechnicalFeedbackCard } from '../common/TechnicalFeedbackCard';
 import { PhoneOnboardingModal } from '../notifications/PhoneOnboardingModal';
 import { LiveTransitTracker } from '../notifications/LiveTransitTracker';
 import { MobileAlertCard } from '../notifications/MobileAlertCard';
@@ -29,6 +31,7 @@ export const ParentPortal: React.FC = () => {
     pushToast,
     routeOptimizationPlan,
     setAbsenceTomorrow,
+    resetTripBoarding,
   } = useCommuteSimulation();
 
   const [isAbsentTomorrow, setIsAbsentTomorrow] = useState(false);
@@ -43,7 +46,7 @@ export const ParentPortal: React.FC = () => {
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState<boolean>(false);
   const [isSmsDrawerOpen, setIsSmsDrawerOpen] = useState<boolean>(false);
   const [busDelayMinutes, setBusDelayMinutes] = useState<number>(0);
-  const [isTripActive, setIsTripActive] = useState<boolean>(true);
+  const [isTripActive, setIsTripActive] = useState<boolean>(false);
   const [isSendingTestNotif, setIsSendingTestNotif] = useState<boolean>(false);
 
   // Active student ward (strictly derived from authenticated parent session)
@@ -89,8 +92,23 @@ export const ParentPortal: React.FC = () => {
         activeBus?.stops?.[0];
       if (!activeBus || !targetStop) return;
 
+      const tripLive = isTripActive && (activeBus.status === 'ON_ROUTE' || activeBus.status === 'BREAKDOWN_RESCUE_ACTIVE');
+      if (!tripLive) {
+        setCountdownSec(0);
+        setEtaSource('Waiting for Trip Start');
+        return;
+      }
+
       const targetStopIndex = activeBus.stops.findIndex((s: any) => s.id === targetStop.id);
       const safeTargetIndex = targetStopIndex >= 0 ? targetStopIndex : 0;
+      const hasLiveCoord =
+        Number.isFinite(activeBus.currentLat) &&
+        Number.isFinite(activeBus.currentLng) &&
+        (activeBus.gpsSource === 'DRIVER_GPS' || activeBus.gpsSource === 'CROWD_BACKUP' || activeBus.isBackupGps || activeBus.speedKmh > 0);
+      const proj = hasLiveCoord ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBus.stops) : null;
+      const liveStopIdx = proj
+        ? Math.min(Math.max(activeBus.currentStopIndex, proj.segmentIndex), Math.max(0, activeBus.stops.length - 1))
+        : activeBus.currentStopIndex;
 
       const res = await getGoogleMapsLiveEta(
         { lat: activeBus.currentLat, lng: activeBus.currentLng },
@@ -112,7 +130,7 @@ export const ParentPortal: React.FC = () => {
           activeBus.currentLat,
           activeBus.currentLng,
           activeBus.stops,
-          activeBus.currentStopIndex,
+          liveStopIdx,
           safeTargetIndex,
           activeBus.speedKmh,
           activeBus.trafficDelayMinutes,
@@ -124,7 +142,7 @@ export const ParentPortal: React.FC = () => {
           activeBus.currentLat,
           activeBus.currentLng,
           activeBus.stops,
-          activeBus.currentStopIndex,
+          liveStopIdx,
           safeTargetIndex,
           activeBus.speedKmh,
           activeBus.trafficDelayMinutes,
@@ -147,10 +165,13 @@ export const ParentPortal: React.FC = () => {
     activeBus?.speedKmh,
     activeBus?.trafficDelayMinutes,
     activeBus?.currentStopIndex,
+    activeBus?.status,
+    activeBus?.gpsSource,
     activeBus?.stops,
     highlightStopId,
     studentStop,
     learnedMedians,
+    isTripActive,
   ]);
 
   useEffect(() => {
@@ -199,17 +220,26 @@ export const ParentPortal: React.FC = () => {
       })
       .catch((err) => console.error('Failed to load parent contact info', err));
 
-    excelService.getBusState(wardRouteId)
-      .then((data) => {
-        if (mounted && data && data.success) {
-          setIsTripActive(data.running ?? true);
-          setBusDelayMinutes(data.delayMinutes || 0);
-        }
-      })
-      .catch((err) => console.error('Failed to load bus state', err));
+    const syncBusState = () => {
+      excelService.getBusState(wardRouteId)
+        .then((data) => {
+          if (mounted && data && data.success) {
+            const runningNow = Boolean(data.running);
+            setIsTripActive(runningNow);
+            setBusDelayMinutes(data.delayMinutes || 0);
+            if (!runningNow && (activeBus?.status === 'ON_ROUTE' || (activeBus?.speedKmh ?? 0) > 0)) {
+              resetTripBoarding(wardRouteId);
+            }
+          }
+        })
+        .catch((err) => console.error('Failed to load bus state', err));
+    };
+    syncBusState();
+    const statePoll = setInterval(syncBusState, 15000);
 
     return () => {
       mounted = false;
+      clearInterval(statePoll);
     };
   }, [studentRoll, wardRouteId]);
 
@@ -435,7 +465,7 @@ export const ParentPortal: React.FC = () => {
               Live Commute Status
             </span>
             <h2 className="mt-0.5 text-base font-extrabold text-white">
-              {routeNumber} • En Route
+              {routeNumber} • {isTripActive ? 'En Route' : 'Not Started'}
             </h2>
             <p className="text-xs text-cyan-100">
               Next Stop: <b className="text-white">{nextStopName}</b>
@@ -447,14 +477,14 @@ export const ParentPortal: React.FC = () => {
               ETA ({etaSource})
             </span>
             <p className="font-mono-timer text-sm font-black text-white">
-              ~{Math.max(1, Math.round(countdownSec / 60))} mins
+              {isTripActive ? `~${Math.max(1, Math.round(countdownSec / 60))} mins` : 'Not Started'}
             </p>
           </div>
         </div>
 
         <div className="relative mt-4 flex items-center justify-between border-t border-white/20 pt-3 text-xs text-indigo-100">
           <span>Assigned Pickup: <b className="text-white">{pickupStopName}</b></span>
-          <span>Speed: <b className="font-mono text-white">{activeBus.speedKmh} km/h</b></span>
+          <span>Speed: <b className="font-mono text-white">{isTripActive ? Math.round(activeBus.speedKmh) : 0} km/h</b></span>
         </div>
       </div>
 
@@ -604,6 +634,9 @@ export const ParentPortal: React.FC = () => {
           <span>Open WhatsApp Alert</span>
         </button>
       </div>
+
+      {/* Bug & Glitch Technical Feedback Report */}
+      <TechnicalFeedbackCard defaultScreen="Parent Portal" routeId={wardRouteId} />
 
       {/* Parent Phone Number Onboarding & Verification Modal */}
       <PhoneOnboardingModal

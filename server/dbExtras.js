@@ -177,6 +177,26 @@ export function createExtras(db) {
         created_by TEXT,
         created_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS driver_pins (
+        route_id TEXT PRIMARY KEY,
+        pin_hash TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS technical_feedback (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts INTEGER NOT NULL,
+        reporter_sub TEXT NOT NULL,
+        reporter_name TEXT NOT NULL,
+        reporter_role TEXT NOT NULL,
+        route_id TEXT,
+        category TEXT NOT NULL DEFAULT 'BUG_GLITCH',
+        screen TEXT DEFAULT '',
+        description TEXT NOT NULL,
+        device_info TEXT DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'OPEN',
+        admin_note TEXT DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS idx_tech_feedback_ts ON technical_feedback(status, ts);
       CREATE INDEX IF NOT EXISTS idx_admin_users_active ON admin_users(active);
       CREATE INDEX IF NOT EXISTS idx_dwell_route_ts ON stop_dwell_logs(route_id, recorded_at);
       CREATE INDEX IF NOT EXISTS idx_route_geom_route ON route_geometry_cache(route_id, updated_at);
@@ -1056,12 +1076,100 @@ export function createExtras(db) {
     return { ok: true };
   };
 
+  const saveDriverResetCode = (routeId, driverLabel, code, ttlMs = 30 * 60 * 1000) => {
+    const normRoute = normalizeRouteTopologyId(routeId || 'route-51');
+    const accountKey = normRoute.toUpperCase();
+    const nowMs = Date.now();
+    const expiresAt = nowMs + Math.max(60_000, Number(ttlMs) || 30 * 60 * 1000);
+    const cleanCode = normalizeResetCode(code);
+    db.prepare(`
+      INSERT INTO otp_verifications
+        (account_roll, user_type, purpose, phone_number, otp, expires_at, created_at, attempts)
+      VALUES (?, 'DRIVER', 'PASSWORD_RESET', ?, ?, ?, ?, 0)
+      ON CONFLICT(account_roll, user_type, purpose) DO UPDATE SET
+        phone_number = excluded.phone_number,
+        otp = excluded.otp,
+        expires_at = excluded.expires_at,
+        created_at = excluded.created_at,
+        attempts = 0
+    `).run(accountKey, String(driverLabel || `${accountKey} Driver`), cleanCode, expiresAt, nowMs);
+    return true;
+  };
+
+  const verifyDriverResetCode = (routeId, code) => {
+    const accountKey = normalizeRouteTopologyId(routeId || 'route-51').toUpperCase();
+    const row = db.prepare(`
+      SELECT * FROM otp_verifications
+      WHERE account_roll = ? AND user_type = 'DRIVER' AND purpose = 'PASSWORD_RESET'
+    `).get(accountKey);
+    if (!row) return { ok: false, reason: 'NOT_FOUND' };
+    if (Number(row.expires_at) < Date.now()) {
+      db.prepare("DELETE FROM otp_verifications WHERE account_roll = ? AND user_type = 'DRIVER' AND purpose = 'PASSWORD_RESET'")
+        .run(accountKey);
+      return { ok: false, reason: 'EXPIRED' };
+    }
+    const prevAttempts = Number(row.attempts || 0);
+    if (prevAttempts >= 5) {
+      db.prepare("DELETE FROM otp_verifications WHERE account_roll = ? AND user_type = 'DRIVER' AND purpose = 'PASSWORD_RESET'")
+        .run(accountKey);
+      return { ok: false, reason: 'MAX_ATTEMPTS' };
+    }
+    const expectedBuf = Buffer.from(normalizeResetCode(row.otp), 'utf8');
+    const providedBuf = Buffer.from(normalizeResetCode(code), 'utf8');
+    const match =
+      expectedBuf.length > 0 &&
+      expectedBuf.length === providedBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, providedBuf);
+
+    if (!match) {
+      const nextAttempts = prevAttempts + 1;
+      if (nextAttempts >= 5) {
+        db.prepare("DELETE FROM otp_verifications WHERE account_roll = ? AND user_type = 'DRIVER' AND purpose = 'PASSWORD_RESET'")
+          .run(accountKey);
+        return { ok: false, reason: 'MAX_ATTEMPTS' };
+      }
+      db.prepare("UPDATE otp_verifications SET attempts = ? WHERE account_roll = ? AND user_type = 'DRIVER' AND purpose = 'PASSWORD_RESET'")
+        .run(nextAttempts, accountKey);
+      return { ok: false, reason: 'INVALID_CODE' };
+    }
+
+    db.prepare("DELETE FROM otp_verifications WHERE account_roll = ? AND user_type = 'DRIVER' AND purpose = 'PASSWORD_RESET'")
+      .run(accountKey);
+    return { ok: true };
+  };
+
+  const getDriverPinHash = (routeId) => {
+    const normRoute = normalizeRouteTopologyId(routeId || 'route-51');
+    const row = db.prepare('SELECT pin_hash FROM driver_pins WHERE route_id = ?').get(normRoute);
+    return row?.pin_hash || null;
+  };
+
+  const setDriverPinHash = (routeId, pinHash) => {
+    const normRoute = normalizeRouteTopologyId(routeId || 'route-51');
+    db.prepare(`
+      INSERT INTO driver_pins (route_id, pin_hash, updated_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(route_id) DO UPDATE SET pin_hash = excluded.pin_hash, updated_at = excluded.updated_at
+    `).run(normRoute, String(pinHash), Date.now());
+    return true;
+  };
+
   const listActivePasswordResetRequests = () => {
     return db.prepare(`
-      SELECT o.account_roll, COALESCE(s.name, '') AS name, o.phone_number, o.otp, o.expires_at, o.created_at
+      SELECT
+        o.account_roll,
+        o.user_type,
+        CASE
+          WHEN o.user_type = 'DRIVER' THEN COALESCE(NULLIF(o.phone_number, ''), o.account_roll || ' Driver')
+          ELSE COALESCE(s.name, '')
+        END AS name,
+        o.phone_number,
+        o.otp,
+        o.expires_at,
+        o.created_at
       FROM otp_verifications o
-      LEFT JOIN students s ON UPPER(s.roll_number) = UPPER(o.account_roll)
-      WHERE o.user_type = 'STUDENT' AND o.purpose = 'PASSWORD_RESET' AND o.expires_at > ?
+      LEFT JOIN students s ON o.user_type = 'STUDENT' AND UPPER(s.roll_number) = UPPER(o.account_roll)
+      WHERE o.user_type IN ('STUDENT', 'DRIVER') AND o.purpose = 'PASSWORD_RESET' AND o.expires_at > ?
       ORDER BY o.created_at DESC
     `).all(Date.now());
   };
@@ -1869,13 +1977,176 @@ export function createExtras(db) {
     return true;
   }
 
+  /* ---------------- Admin User Edit & Removal ---------------- */
+  const hasTable = (name) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+
+  function updateStudentAdmin(targetRoll, updates = {}, newPasswordHash = null) {
+    const origRoll = normalizeRoll(targetRoll);
+    return tx(() => {
+      const existing = getStudentRow(origRoll);
+      if (!existing) return { ok: false, reason: 'NOT_FOUND' };
+
+      const nextRoll = updates.newRollNumber ? normalizeRoll(updates.newRollNumber) : existing.roll_number;
+      if (!nextRoll) return { ok: false, reason: 'INVALID_ROLL' };
+      if (nextRoll !== existing.roll_number && getStudentRow(nextRoll)) {
+        return { ok: false, reason: 'ROLL_EXISTS' };
+      }
+
+      const nextName = updates.name !== undefined ? String(updates.name).trim() || existing.name : existing.name;
+      const nextRiderType =
+        updates.riderType !== undefined
+          ? (String(updates.riderType).trim().toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT')
+          : (existing.rider_type || 'STUDENT');
+      const nextProgram = nextRiderType === 'FACULTY' ? 'Faculty' : (existing.program === 'Faculty' ? 'B.Tech' : (existing.program || 'B.Tech'));
+      const nextRoute = updates.routeId !== undefined ? normalizeRouteTopologyId(updates.routeId) : existing.route_id;
+      const nextPickupStop = updates.pickupStop !== undefined ? String(updates.pickupStop).trim() || existing.pickup_stop : existing.pickup_stop;
+      const resolved = resolveStopForStudent(nextRoute, nextPickupStop);
+      const nextPhone =
+        updates.phone !== undefined
+          ? String(updates.phone || '').replace(/\D/g, '').slice(-10)
+          : (existing.student_phone || '');
+      const nextEmail =
+        updates.email !== undefined
+          ? String(updates.email || '').trim().toLowerCase()
+          : (existing.email || '');
+      const rawVerif = updates.verificationStatus !== undefined ? String(updates.verificationStatus).trim().toUpperCase() : null;
+      const nextVerif = ['VERIFIED', 'PENDING_VERIFICATION', 'REJECTED'].includes(rawVerif || '')
+        ? rawVerif
+        : (existing.verification_status || 'VERIFIED');
+      const nextPassHash = newPasswordHash || existing.password_hash;
+      const bumpSession = newPasswordHash || nextRoll !== existing.roll_number || nextVerif === 'REJECTED' ? 1 : 0;
+
+      db.prepare(`
+        UPDATE students
+        SET roll_number = ?,
+            name = ?,
+            rider_type = ?,
+            program = ?,
+            route_id = ?,
+            pickup_stop = ?,
+            stop_id = ?,
+            area_cluster_id = ?,
+            student_phone = ?,
+            email = ?,
+            verification_status = ?,
+            password_hash = ?,
+            must_change_password = CASE WHEN ? = 1 THEN 0 ELSE must_change_password END,
+            session_version = session_version + ?
+        WHERE roll_number = ?
+      `).run(
+        nextRoll,
+        nextName,
+        nextRiderType,
+        nextProgram,
+        nextRoute,
+        nextPickupStop,
+        resolved?.stopId || existing.stop_id || null,
+        resolved?.areaClusterId || existing.area_cluster_id || null,
+        nextPhone,
+        nextEmail,
+        nextVerif,
+        nextPassHash,
+        newPasswordHash ? 1 : 0,
+        bumpSession,
+        existing.roll_number
+      );
+
+      if (nextRoll !== existing.roll_number) {
+        const rollTables = [
+          ['boarding_attendance', 'roll_number'],
+          ['absences', 'roll_number'],
+          ['applications', 'roll_number'],
+          ['telegram_link_codes', 'roll_number'],
+          ['push_subscriptions', 'roll_number'],
+          ['notification_preferences', 'roll_number'],
+          ['mobile_notifications', 'roll_number'],
+          ['ride_feedback', 'roll_number'],
+          ['otp_verifications', 'account_roll'],
+        ];
+        for (const [tbl, col] of rollTables) {
+          if (hasTable(tbl)) {
+            db.prepare(`UPDATE ${tbl} SET ${col} = ? WHERE UPPER(${col}) = UPPER(?)`).run(nextRoll, existing.roll_number);
+          }
+        }
+      }
+
+      return { ok: true, student: getStudentRow(nextRoll), previousRoll: existing.roll_number };
+    });
+  }
+
+  function deleteStudentAdmin(targetRoll) {
+    const cleanRoll = normalizeRoll(targetRoll);
+    if (!cleanRoll) return null;
+    return tx(() => {
+      const existing = getStudentRow(cleanRoll);
+      if (!existing) return null;
+      const rollTables = [
+        ['boarding_attendance', 'roll_number'],
+        ['absences', 'roll_number'],
+        ['applications', 'roll_number'],
+        ['telegram_link_codes', 'roll_number'],
+        ['push_subscriptions', 'roll_number'],
+        ['notification_preferences', 'roll_number'],
+        ['mobile_notifications', 'roll_number'],
+        ['ride_feedback', 'roll_number'],
+        ['otp_verifications', 'account_roll'],
+      ];
+      for (const [tbl, col] of rollTables) {
+        if (hasTable(tbl)) {
+          db.prepare(`DELETE FROM ${tbl} WHERE UPPER(${col}) = UPPER(?)`).run(existing.roll_number);
+        }
+      }
+      db.prepare('DELETE FROM students WHERE roll_number = ?').run(existing.roll_number);
+      return {
+        deleted: true,
+        rollNumber: existing.roll_number,
+        name: existing.name,
+        routeId: normalizeRouteTopologyId(existing.route_id || 'route-51'),
+      };
+    });
+  }
+
+  /* ---------------- Technical Feedback / Bug Reports ---------------- */
+  function saveTechnicalFeedback({ reporterSub, reporterName, reporterRole, routeId = null, category = 'BUG_GLITCH', screen = '', description, deviceInfo = '' }) {
+    const ts = Date.now();
+    const cleanRoute = routeId ? normalizeRouteTopologyId(routeId) : null;
+    const cleanCat = String(category || 'BUG_GLITCH').trim().slice(0, 40) || 'BUG_GLITCH';
+    const cleanScreen = String(screen || '').trim().slice(0, 80);
+    const cleanDesc = String(description || '').trim().slice(0, 1000);
+    const cleanDev = String(deviceInfo || '').trim().slice(0, 200);
+    const r = db.prepare(`
+      INSERT INTO technical_feedback
+        (ts, reporter_sub, reporter_name, reporter_role, route_id, category, screen, description, device_info, status, admin_note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', '')
+    `).run(ts, String(reporterSub || ''), String(reporterName || ''), String(reporterRole || 'STUDENT'), cleanRoute, cleanCat, cleanScreen, cleanDesc, cleanDev);
+    return db.prepare('SELECT * FROM technical_feedback WHERE id = ?').get(r.lastInsertRowid);
+  }
+
+  function listTechnicalFeedback(reporterSub = null) {
+    if (reporterSub) {
+      return db.prepare('SELECT * FROM technical_feedback WHERE UPPER(reporter_sub) = UPPER(?) ORDER BY id DESC LIMIT 100')
+        .all(String(reporterSub));
+    }
+    return db.prepare('SELECT * FROM technical_feedback ORDER BY id DESC LIMIT 300').all();
+  }
+
+  function updateTechnicalFeedbackStatus(id, status, adminNote = '') {
+    const cleanStatus = ['OPEN', 'IN_PROGRESS', 'RESOLVED'].includes(String(status || '').toUpperCase())
+      ? String(status).toUpperCase()
+      : 'RESOLVED';
+    const r = db.prepare('UPDATE technical_feedback SET status = ?, admin_note = ? WHERE id = ?')
+      .run(cleanStatus, String(adminNote || '').slice(0, 500), Number(id));
+    if (r.changes === 0) return null;
+    return db.prepare('SELECT * FROM technical_feedback WHERE id = ?').get(Number(id));
+  }
+
   return { migrate, tx, getStudentRow, setPasswordHash, updateStudentEmail, touchLastActive, getSessionVersion, isSessionCurrent, revokeStudentSessions, createStudent, claimEvent, pruneEvents, recentCheckIn,
     saveApplication, listApplications, getApplication, reviewApplication, createLinkCode, consumeLinkCode, createParentCode, redeemParentCode,
     activateGracePass, setFeeStatus, canStudentTravel, setAbsence, isAbsent, listAbsences, countAbsencesForRoute, getAssignedStudentCount, listStudentsForRoute,
     getTripState, setTripState, recordTripSpeedSample, setMustChangePassword, clearMustChangePassword,
     createIncident, listIncidents, resolveIncident, createAnnouncement, listAnnouncements, deleteAnnouncement,
     reportLostItem, listLostItems, resolveLostItem, saveFeedback, listFeedback,
-    saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, listActivePasswordResetRequests,
+    saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, saveDriverResetCode, verifyDriverResetCode, getDriverPinHash, setDriverPinHash, listActivePasswordResetRequests,
     updateStudentPhone, saveUnverifiedStudentPhone, updateParentPhone, updateStudentPhoneVerified, updateParentPhoneVerified, logNotification, listNotifications,
     getNotificationPreferences, saveNotificationPreferences, resetBillingCycle,
     setStopTimer, getStopTimer, clearStopTimer, clearStopTimerIfNoPending, getPendingStopStudentCount, closeTripBoarding, isBoardedToday, isOptedOutToday,
@@ -1885,5 +2156,7 @@ export function createExtras(db) {
     getCachedRouteGeometry, saveCachedRouteGeometry,
     recordStopDwell, hasRecentStopDwell, getDriverUtilityLogs,
     createPendingStudent, listPendingVerifications, verifyStudentRegistration,
-    getAdminUser, hasAnyActiveAdmin, listAdminUsers, createAdminUser, setAdminUserActive, setAdminPasswordHash };
+    getAdminUser, hasAnyActiveAdmin, listAdminUsers, createAdminUser, setAdminUserActive, setAdminPasswordHash,
+    updateStudentAdmin, deleteStudentAdmin,
+    saveTechnicalFeedback, listTechnicalFeedback, updateTechnicalFeedbackStatus };
 }

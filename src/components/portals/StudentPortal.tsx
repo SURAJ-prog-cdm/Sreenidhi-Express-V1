@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   LogOut,
   CreditCard,
@@ -23,7 +23,9 @@ import { useCommuteSimulation } from '../../context/useCommuteSimulation';
 import { MetroSchematicMap } from '../map/MetroSchematicMap';
 import { excelService } from '../../services/excelService';
 import { calculateStopEtaSeconds, getGoogleMapsLiveEta } from '../../services/mapsService';
+import { haversineMeters, projectGpsOntoStops } from '../../services/corridorProjection';
 import { nativeDeviceService } from '../../services/nativeDeviceService';
+import { TechnicalFeedbackCard } from '../common/TechnicalFeedbackCard';
 import { PhoneOnboardingModal } from '../notifications/PhoneOnboardingModal';
 import { LiveTransitTracker } from '../notifications/LiveTransitTracker';
 import { MobileAlertCard } from '../notifications/MobileAlertCard';
@@ -89,6 +91,7 @@ export const StudentPortal: React.FC = () => {
     crowdBackupOptIn,
     toggleCrowdBackupOptIn,
     updateStudentEmail,
+    resetTripBoarding,
   } = useCommuteSimulation();
 
   const [emailDraft, setEmailDraft] = useState<string>(
@@ -129,6 +132,17 @@ export const StudentPortal: React.FC = () => {
   const [showAbsenceBar, setShowAbsenceBar] = useState(false);
   const [isSelfCheckingIn, setIsSelfCheckingIn] = useState(false);
   const [localSelfBoarded, setLocalSelfBoarded] = useState(false);
+  const [autoProximityEnabled, setAutoProximityEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('sreenidhi_auto_checkin_v1');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [liveFixDistanceM, setLiveFixDistanceM] = useState<number | null>(null);
+  const [liveFixAccuracyM, setLiveFixAccuracyM] = useState<number | null>(null);
+  const autoCheckInCooldownRef = useRef<number>(0);
 
   // Absence State ("Not Travelling" + 1h Pre-Departure Cutoff)
   const [isAbsentTomorrow, setIsAbsentTomorrow] = useState(false);
@@ -156,7 +170,7 @@ export const StudentPortal: React.FC = () => {
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState<boolean>(false);
   const [isSmsDrawerOpen, setIsSmsDrawerOpen] = useState<boolean>(false);
   const [busDelayMinutes, setBusDelayMinutes] = useState<number>(0);
-  const [isTripActive, setIsTripActive] = useState<boolean>(true);
+  const [isTripActive, setIsTripActive] = useState<boolean>(false);
 
   // Forced Temporary Password Change Modal State
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState<boolean>(false);
@@ -233,7 +247,12 @@ export const StudentPortal: React.FC = () => {
         if (mounted && data.success) {
           setIsTripActive(Boolean(data.running));
           setBusDelayMinutes(data.delayMinutes || 0);
-          if (!data.running) setLocalSelfBoarded(false);
+          if (!data.running) {
+            setLocalSelfBoarded(false);
+            if (activeBus?.status === 'ON_ROUTE' || activeBus?.speedKmh > 0) {
+              resetTripBoarding(activeBus?.routeId || 'route-51');
+            }
+          }
         }
       })
       .catch((err) => console.error('Failed to load bus state', err));
@@ -289,8 +308,30 @@ export const StudentPortal: React.FC = () => {
         activeBus.stops[0];
       if (!studentStop) return;
 
+      const tripLive = isTripActive && (activeBus.status === 'ON_ROUTE' || activeBus.status === 'BREAKDOWN_RESCUE_ACTIVE');
+      if (!tripLive) {
+        setCountdownSec(0);
+        setEtaDetails({
+          distanceKm: 0,
+          distanceText: 'Scheduled',
+          source: 'Waiting for Trip Start',
+          expectedClockTime: '',
+        });
+        return;
+      }
+
       const targetStopIndex = activeBus.stops.findIndex((s) => s.id === studentStop.id);
       const safeTargetIndex = targetStopIndex >= 0 ? targetStopIndex : 0;
+      const hasLiveCoord =
+        Number.isFinite(activeBus.currentLat) &&
+        Number.isFinite(activeBus.currentLng) &&
+        (activeBus.gpsSource === 'DRIVER_GPS' || activeBus.gpsSource === 'CROWD_BACKUP' || activeBus.isBackupGps || activeBus.speedKmh > 0);
+      const liveProj = hasLiveCoord
+        ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBus.stops)
+        : null;
+      const liveStopIdx = liveProj
+        ? Math.min(Math.max(activeBus.currentStopIndex, liveProj.segmentIndex), Math.max(0, activeBus.stops.length - 1))
+        : activeBus.currentStopIndex;
 
       const res = await getGoogleMapsLiveEta(
         { lat: activeBus.currentLat, lng: activeBus.currentLng },
@@ -313,7 +354,7 @@ export const StudentPortal: React.FC = () => {
           activeBus.currentLat,
           activeBus.currentLng,
           activeBus.stops,
-          activeBus.currentStopIndex,
+          liveStopIdx,
           safeTargetIndex,
           activeBus.speedKmh,
           activeBus.trafficDelayMinutes,
@@ -325,7 +366,7 @@ export const StudentPortal: React.FC = () => {
           activeBus.currentLat,
           activeBus.currentLng,
           activeBus.stops,
-          activeBus.currentStopIndex,
+          liveStopIdx,
           safeTargetIndex,
           activeBus.speedKmh,
           activeBus.trafficDelayMinutes,
@@ -360,9 +401,12 @@ export const StudentPortal: React.FC = () => {
     activeBus.speedKmh,
     activeBus.trafficDelayMinutes,
     activeBus.currentStopIndex,
+    activeBus.status,
+    activeBus.gpsSource,
     activeBus.stops,
     activeStudent?.pickupStopId,
     learnedMedians,
+    isTripActive,
   ]);
 
   // Active 1-second countdown ticker
@@ -438,6 +482,85 @@ export const StudentPortal: React.FC = () => {
     activeStudent?.boardingStatus === 'ON_BOARD' ||
     arrivalStage === 'CLEARED_ON_BOARD' ||
     arrivalStage === 'CLEARED_BOARDED';
+
+  const autoCheckBusRef = useRef({
+    lat: activeBus.currentLat,
+    lng: activeBus.currentLng,
+    gpsSource: activeBus.gpsSource,
+    isBackupGps: activeBus.isBackupGps,
+    isSelfCheckingIn,
+  });
+
+  useEffect(() => {
+    autoCheckBusRef.current = {
+      lat: activeBus.currentLat,
+      lng: activeBus.currentLng,
+      gpsSource: activeBus.gpsSource,
+      isBackupGps: activeBus.isBackupGps,
+      isSelfCheckingIn,
+    };
+  }, [
+    activeBus.currentLat,
+    activeBus.currentLng,
+    activeBus.gpsSource,
+    activeBus.isBackupGps,
+    isSelfCheckingIn,
+  ]);
+
+  useEffect(() => {
+    const tripLive = isTripActive && (activeBus.status === 'ON_ROUTE' || activeBus.status === 'BREAKDOWN_RESCUE_ACTIVE');
+    if (!tripLive || !autoProximityEnabled || isOnBoardCleared || isAbsentTomorrow) {
+      setLiveFixDistanceM(null);
+      setLiveFixAccuracyM(null);
+      return;
+    }
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const accuracyM = Number.isFinite(pos.coords.accuracy) ? Math.round(pos.coords.accuracy) : 999;
+        setLiveFixAccuracyM(accuracyM);
+
+        const snap = autoCheckBusRef.current;
+        if (!Number.isFinite(snap.lat) || !Number.isFinite(snap.lng)) return;
+        const distM = haversineMeters(lat, lng, snap.lat, snap.lng);
+        setLiveFixDistanceM(Math.round(distM));
+
+        const busHasLiveGps = snap.gpsSource === 'DRIVER_GPS' || snap.gpsSource === 'CROWD_BACKUP' || snap.isBackupGps;
+        if (!busHasLiveGps || accuracyM > 100 || distM > 150 + accuracyM) return;
+        const now = Date.now();
+        if (now - autoCheckInCooldownRef.current < 15_000 || snap.isSelfCheckingIn) return;
+        autoCheckInCooldownRef.current = now;
+
+        void excelService.selfCheckInBoarding({ lat, lng, accuracyM }).then((res) => {
+          if (res.success) {
+            setLocalSelfBoarded(true);
+            void nativeDeviceService.triggerHaptic('medium');
+            pushToast(
+              'success',
+              'Auto Checked In ✓',
+              `Automatically marked On Board within 150 m of the bus (${Math.round(distM)} m).`
+            );
+          }
+        });
+      },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [
+    isTripActive,
+    autoProximityEnabled,
+    isOnBoardCleared,
+    isAbsentTomorrow,
+    activeBus.status,
+    pushToast,
+  ]);
 
   const handleSelfCheckIn = async () => {
     if (isSelfCheckingIn || isOnBoardCleared) return;
@@ -533,11 +656,14 @@ export const StudentPortal: React.FC = () => {
 
   const firstName = (studentName || 'Commuter').trim().split(/\s+/)[0] || 'Commuter';
   const routeNum = routeNumber.replace(/^Route\s*/i, '').trim() || routeNumber;
-  const heroEtaLabel =
-    arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0
+  const heroEtaLabel = !isTripActive
+    ? 'Not Started'
+    : arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0
       ? 'Arriving Now'
       : formatEtaWindow(countdownSec);
-  const clockWindowLabel = formatArrivalClockWindow(countdownSec);
+  const clockWindowLabel = !isTripActive
+    ? 'Waiting for Trip Start'
+    : formatArrivalClockWindow(countdownSec);
   const recentUpdateText = (() => {
     if (arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0) {
       return `Bus arrived at ${assignedStopName} — 2-minute boarding timer active.`;
@@ -772,10 +898,36 @@ export const StudentPortal: React.FC = () => {
                 {isAbsentTomorrow ? 'Not Coming ✓' : 'Not Coming'}
               </button>
             </div>
-            <p className="relative mt-2 text-[10px] text-indigo-100/90 leading-snug">
-              • <b>I&apos;m On Board:</b> Tap once you get on the bus (works near your stop or bus).<br />
-              • <b>Not Coming:</b> Let the driver know you won&apos;t take the bus so they don&apos;t wait.
-            </p>
+            <div className="relative mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-indigo-100/90 leading-snug">
+              <div>
+                • <b>I&apos;m On Board:</b> Tap once you get on the bus (works within 150 m of live bus).<br />
+                • <b>Not Coming:</b> Let the driver know you won&apos;t take the bus so they don&apos;t wait.
+              </div>
+              {!isOnBoardCleared && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !autoProximityEnabled;
+                    setAutoProximityEnabled(next);
+                    try {
+                      localStorage.setItem('sreenidhi_auto_checkin_v1', String(next));
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 transition cursor-pointer ${
+                    autoProximityEnabled
+                      ? 'bg-emerald-400/25 text-white ring-emerald-200/50'
+                      : 'bg-white/15 text-indigo-100 ring-white/25'
+                  }`}
+                >
+                  Auto Check-In (150m): {autoProximityEnabled ? 'ON' : 'OFF'}
+                  {autoProximityEnabled && liveFixDistanceM !== null
+                    ? ` • ${liveFixDistanceM}m${liveFixAccuracyM !== null ? ` (±${liveFixAccuracyM}m)` : ''}`
+                    : ''}
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Inline Absence Day Selector & 1h Cutoff Caption */}
@@ -962,20 +1114,36 @@ export const StudentPortal: React.FC = () => {
             </div>
 
             <div className="mt-3 space-y-2">
-              {activeBus.stops.map((stop, idx) => {
+              {(() => {
+                const tripLive = isTripActive && (activeBus.status === 'ON_ROUTE' || activeBus.status === 'BREAKDOWN_RESCUE_ACTIVE');
+                const hasLiveCoord =
+                  tripLive &&
+                  Number.isFinite(activeBus.currentLat) &&
+                  Number.isFinite(activeBus.currentLng) &&
+                  (activeBus.gpsSource === 'DRIVER_GPS' || activeBus.gpsSource === 'CROWD_BACKUP' || activeBus.isBackupGps || activeBus.speedKmh > 0);
+                const liveProj = hasLiveCoord
+                  ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBus.stops)
+                  : null;
+                const effectiveCurrentIdx = tripLive
+                  ? liveProj
+                    ? Math.min(Math.max(activeBus.currentStopIndex, liveProj.segmentIndex), Math.max(0, activeBus.stops.length - 1))
+                    : activeBus.currentStopIndex
+                  : 0;
+
+                return activeBus.stops.map((stop, idx) => {
                 const isYourStop = stop.id === (activeStudent?.pickupStopId || activeBus.stops[0]?.id);
-                const isNextStop = idx === activeBus.currentStopIndex;
-                const isPassed = idx < activeBus.currentStopIndex;
+                const isNextStop = tripLive ? idx === effectiveCurrentIdx : idx === 0;
+                const isPassed = tripLive && idx < effectiveCurrentIdx;
                 const scheduledStr = isMorningIstShift()
                   ? stop.scheduledMorningTime
                   : stop.scheduledEveningTime;
-                const stopEtaSec = isPassed
+                const stopEtaSec = !tripLive || isPassed
                   ? 0
                   : calculateStopEtaSeconds(
                       activeBus.currentLat,
                       activeBus.currentLng,
                       activeBus.stops,
-                      activeBus.currentStopIndex,
+                      effectiveCurrentIdx,
                       idx,
                       activeBus.speedKmh,
                       activeBus.trafficDelayMinutes,
@@ -1045,18 +1213,19 @@ export const StudentPortal: React.FC = () => {
                         </span>
                       ) : (
                         <>
-                          <p className="font-mono-timer text-xs font-black text-[#4F46E5] dark:text-cyan-300">
-                            {countdownText}
+                            <p className="font-mono-timer text-xs font-black text-[#4F46E5] dark:text-cyan-300">
+                            {!tripLive ? scheduledStr || 'Scheduled' : countdownText}
                           </p>
                           <p className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                            ~{formatProjectedIstClock(stopEtaSec)}
+                            {!tripLive ? (isNextStop ? 'Not Started' : 'Scheduled') : `~${formatProjectedIstClock(stopEtaSec)}`}
                           </p>
                         </>
                       )}
                     </div>
                   </div>
                 );
-              })}
+                });
+              })()}
             </div>
           </div>
 
@@ -1186,6 +1355,11 @@ export const StudentPortal: React.FC = () => {
               </div>
             )}
           </div>
+
+          <TechnicalFeedbackCard
+            defaultScreen="Student & Faculty Portal — Help"
+            routeId={activeBus.routeId}
+          />
         </div>
       )}
 
@@ -1242,6 +1416,32 @@ export const StudentPortal: React.FC = () => {
               )}
             </div>
           )}
+
+          {/* Important Shortcut: Bus Pass & Route Requests right below Parent Access Code */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowApplyModal(true)}
+              className="prismatic-card tactile-btn flex w-full items-center justify-between gap-3 rounded-3xl p-4 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="rounded-2xl bg-cyan-50 p-2.5 text-[#06B6D4] dark:bg-cyan-950/60 dark:text-cyan-300">
+                  <CreditCard className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-extrabold text-[#4F46E5] dark:text-cyan-300">
+                    Bus Pass &amp; Route Requests
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Apply for a new pass, change pickup stop, or request temporary seat changes.
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300 shrink-0">
+                Open
+              </span>
+            </button>
+          </div>
 
           <div className="prismatic-card rounded-3xl p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -1404,17 +1604,10 @@ export const StudentPortal: React.FC = () => {
             )}
           </div>
 
-          {/* Quick Action Dock for Student Requests */}
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => setShowApplyModal(true)}
-              className="prismatic-card tactile-btn flex w-full items-center justify-center gap-2 rounded-3xl p-3.5 text-xs font-extrabold text-[#4F46E5] dark:text-cyan-300 cursor-pointer"
-            >
-              <CreditCard className="h-4 w-4 text-[#06B6D4]" />
-              <span>Bus Pass &amp; Route Requests</span>
-            </button>
-          </div>
+          <TechnicalFeedbackCard
+            defaultScreen="Student & Faculty Portal"
+            routeId={activeBus.routeId}
+          />
         </div>
       )}
 
