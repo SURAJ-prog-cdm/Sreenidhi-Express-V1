@@ -92,6 +92,20 @@ setAccessTokenValidator((user) => {
     if (adminRow.session_version !== Number(user.sessionVersion || 0)) return false;
     return true;
   }
+  if (user.role === 'DRIVER') {
+    const drvVer = extras.getDriverSessionVersion(user.routeId || 'route-51');
+    if (drvVer !== Number(user.sessionVersion || 0)) return false;
+    return true;
+  }
+  if (user.role === 'PARENT') {
+    const wardRoll = typeof user.wardRoll === 'string' ? user.wardRoll.trim().toUpperCase() : '';
+    if (!wardRoll) return false;
+    const row = extras.getStudentRow(wardRoll);
+    if (!row) return false;
+    if (row.verification_status && row.verification_status !== 'VERIFIED') return false;
+    if (row.session_version !== Number(user.sessionVersion || 0)) return false;
+    return true;
+  }
   if (user.role !== 'STUDENT') return true;
   const row = extras.getStudentRow(user.sub);
   if (!row) return false;
@@ -102,7 +116,10 @@ setAccessTokenValidator((user) => {
 });
 
 const app = express();
-if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
+const trustProxyRaw = String(process.env.TRUST_PROXY ?? '').trim().toLowerCase();
+if (trustProxyRaw && trustProxyRaw !== '0' && trustProxyRaw !== 'false') {
+  app.set('trust proxy', Number(trustProxyRaw) || 1);
+}
 app.disable('x-powered-by');
 app.use((req, res, next) => {
   res.set({
@@ -179,8 +196,6 @@ const rowToStudent = (s, { maskPhone = true } = {}) => ({
   'Pickup Stop': s.pickup_stop,
   'Parent Name': s.parent_name,
   'Parent Phone': maskPhone ? maskPhoneNumber(s.parent_phone) : s.parent_phone,
-  'Pass Status': s.pass_status,
-  'Fee Status': s.fee_status || 'PAID',
   'Registered At': s.registered_at,
   'Last Active': s.last_active,
   email: s.email || '',
@@ -195,13 +210,21 @@ const rowToStudent = (s, { maskPhone = true } = {}) => ({
 });
 
 /* ---------------- limiters ---------------- */
-const loginKey = (req) => `${req.ip}|${String(req.body?.rollNumber ?? req.body?.adminId ?? req.body?.routeId ?? req.body?.code ?? '').trim().toUpperCase()}`;
+const loginKey = (req) => {
+  const rawRoute = req.body?.routeId ? normalizeRoute(req.body.routeId) : '';
+  return `${req.ip}|${String(req.body?.rollNumber ?? req.body?.adminId ?? (rawRoute || req.body?.code) ?? '').trim().toUpperCase()}`;
+};
 const loginLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 8 : 100, key: loginKey, message: 'Too many attempts. Try again in 15 minutes.' });
 const ipLoginLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 300 : 500 }); // blunt IP-wide cap against credential stuffing (300 in prod for campus Wi-Fi & CGNAT)
 const apiLimiter = rateLimit({ windowMs: 60_000, max: 240, key: (r) => r.user?.sub ?? r.ip });
 const telemetryLimiter = rateLimit({ windowMs: 60_000, max: 120, key: (r) => r.user?.sub ?? r.ip });
 const alertLimiter = rateLimit({ windowMs: 60_000, max: 10, key: (r) => r.user?.sub ?? r.ip, message: 'Alert rate limit reached' });
-const otpRequestLimiter = rateLimit({ windowMs: 10 * 60_000, max: 3, key: (r) => `${r.ip}|${r.user?.sub || 'anonymous'}|${r.body?.userType || ''}`, message: 'Too many OTP requests. Please wait 10 minutes.' });
+const otpRequestLimiter = rateLimit({
+  windowMs: 10 * 60_000,
+  max: 3,
+  key: (r) => `${r.ip}|${r.user?.sub || 'anonymous'}|${String(r.body?.userType || (r.user?.role === 'PARENT' ? 'PARENT' : 'STUDENT')).trim().toUpperCase()}`,
+  message: 'Too many OTP requests. Please wait 10 minutes.',
+});
 const authLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 10 : 120, key: loginKey, message: 'Too many password reset requests. Please try again later.' });
 const dispatchLimiter = rateLimit({ windowMs: 60_000, max: 5, key: (r) => r.user?.sub ?? r.ip, message: 'Too many notification dispatches' });
 const tileLimiter = rateLimit({ windowMs: 60_000, max: 600, key: (r) => r.ip });
@@ -350,6 +373,7 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
     'Delivery Status': 'PENDING',
   });
 
+  void flushTursoSnapshotNow(db, DB_FILE_PATH);
   broadcast('REGISTRATION_CREATED', {
     rollNumber,
     name,
@@ -413,7 +437,7 @@ async function handleStudentLogin(req, res) {
 app.post('/api/students/login', ipLoginLimiter, loginLimiter, handleStudentLogin);
 app.post('/api/auth/login', ipLoginLimiter, loginLimiter, handleStudentLogin);
 
-app.post('/api/students/me/email', requireRole('STUDENT', 'PARENT'), (req, res) => {
+app.post('/api/students/me/email', requireRole('STUDENT'), (req, res) => {
   const roll = resolveStudentRoll(req.user);
   const row = extras.getStudentRow(roll);
   if (!row) return res.status(404).json({ error: 'Student not found' });
@@ -553,14 +577,20 @@ app.post('/api/driver/login', ipLoginLimiter, loginLimiter, async (req, res) => 
   }
   if (!ok) return res.status(401).json({ success: false, error: 'Invalid route or PIN' });
   loginLimiter.reset(loginKey(req));
-  const driverDisplay = route === 'route-51' ? 'Ram Chandra' : `Driver (${route})`;
+  const driverDisplay = extras.getRouteDriverName(route) || (route === 'route-51' ? 'Ram Chandra' : `Driver (${route})`);
   const driver = { id: `driver-${route}`, role: 'DRIVER', routeId: route, name: driverDisplay };
   appendSheetRow('Driver_Trip_Logs', { Timestamp: now(), 'Route ID': route, 'Driver Name': driver.name, Direction: 'SESSION_START' });
   res.json({
     success: true,
     driver,
     token: signToken(
-      { sub: driver.id, name: driver.name, role: 'DRIVER', routeId: route },
+      {
+        sub: driver.id,
+        name: driver.name,
+        role: 'DRIVER',
+        routeId: route,
+        sessionVersion: extras.getDriverSessionVersion(route),
+      },
       { ttlSec: Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600 }
     ),
   });
@@ -608,7 +638,7 @@ app.post('/api/driver/reset-password', authLimiter, async (req, res) => {
   }
   const hashed = await hashPassword(newPin);
   extras.setDriverPinHash(route, hashed);
-  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+  void flushTursoSnapshotNow(db, DB_FILE_PATH);
   broadcast('PASSWORD_RESET_COMPLETED', {
     rollNumber: route.toUpperCase(),
     userType: 'DRIVER',
@@ -645,7 +675,14 @@ app.post('/api/parents/login', ipLoginLimiter, loginLimiter, (req, res) => {
     success: true,
     parent,
     token: signToken(
-      { sub: parent.id, name: parent.name, role: 'PARENT', wardRoll: roll, routeId: ward.route_id },
+      {
+        sub: parent.id,
+        name: parent.name,
+        role: 'PARENT',
+        wardRoll: roll,
+        routeId: ward.route_id,
+        sessionVersion: extras.getSessionVersion(roll),
+      },
       { ttlSec: Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600 }
     ),
   });
@@ -680,6 +717,7 @@ app.post('/api/students/me/password', requireRole('STUDENT'), loginLimiter, asyn
   if (!row?.password_hash || !(await verifyPassword(String(current ?? ''), row.password_hash))) throw new HttpError(401, 'Current password is incorrect');
   extras.setPasswordHash(req.user.sub, await hashPassword(next));
   extras.clearMustChangePassword(req.user.sub);
+  extras.revokeStudentSessions(req.user.sub);
   const refreshedToken = signToken({
     sub: req.user.sub,
     name: row.name,
@@ -912,7 +950,7 @@ app.post('/api/auth/reset-password', authLimiter, async (req, res) => {
   extras.setPasswordHash(rollNumber, hashed);
   extras.clearMustChangePassword(rollNumber);
   extras.revokeStudentSessions(rollNumber);
-  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+  void flushTursoSnapshotNow(db, DB_FILE_PATH);
 
   broadcast('PASSWORD_RESET_COMPLETED', {
     rollNumber,
@@ -1080,9 +1118,6 @@ app.post('/api/boarding/check-in', requireRole('STUDENT'), apiLimiter, (req, res
   const route = normalizeRoute(str(routeId, 40, 'routeId'));
   const s = extras.getStudentRow(req.user.sub);
   if (!s) throw new HttpError(401, 'Unknown student');
-  if (!extras.canStudentTravel(s.roll_number)) {
-    return res.status(403).json({ success: false, code: 'PASS_INACTIVE', error: 'Bus pass is locked due to pending transport fee clearance. Clear dues or request an Emergency Grace Pass.' });
-  }
   if (normalizeRoute(s.route_id) !== route) throw new HttpError(403, 'You are not assigned to this bus'); // relax here if alternate-route boarding is allowed
   if (!verifyGateToken(route, token)) throw new HttpError(401, 'Gate code invalid or expired');
   if (extras.isBoardedToday(s.roll_number, s.route_id)) return res.json({ success: true, duplicate: true });
@@ -1096,7 +1131,7 @@ app.post('/api/boarding/check-in', requireRole('STUDENT'), apiLimiter, (req, res
       Notes: 'Server-verified gate token',
     });
     const trip = extras.getTripState(route);
-    const nextHeadcount = Math.min(60, (trip.headcount || 0) + 1);
+    const nextHeadcount = Math.min(120, (trip.headcount || 0) + 1);
     extras.setTripState(route, trip.running, trip.delayMinutes, nextHeadcount);
     return { duplicate: false, headcount: nextHeadcount };
   });
@@ -1138,13 +1173,6 @@ const SELF_CHECKIN_MAX_ACCURACY_M = 100;
 app.post('/api/boarding/self-checkin', requireRole('STUDENT'), apiLimiter, (req, res) => {
   const s = extras.getStudentRow(req.user.sub);
   if (!s) throw new HttpError(401, 'Unknown student');
-  if (!extras.canStudentTravel(s.roll_number)) {
-    return res.status(403).json({
-      success: false,
-      code: 'PASS_INACTIVE',
-      error: 'Bus pass is locked due to pending transport fee clearance. Clear dues or request an Emergency Grace Pass.',
-    });
-  }
   const route = normalizeRoute(s.route_id);
   const trip = extras.getTripState(route);
   if (!trip || !trip.running) {
@@ -1157,7 +1185,8 @@ app.post('/api/boarding/self-checkin', requireRole('STUDENT'), apiLimiter, (req,
 
   const lat = Number(req.body?.lat);
   const lng = Number(req.body?.lng);
-  const accuracyM = Number(req.body?.accuracyM);
+  const rawAcc = req.body?.accuracyM;
+  const accuracyM = typeof rawAcc === 'number' && Number.isFinite(rawAcc) ? rawAcc : NaN;
   if (
     !Number.isFinite(lat) || lat < -90 || lat > 90 ||
     !Number.isFinite(lng) || lng < -180 || lng > 180 ||
@@ -1404,7 +1433,7 @@ app.post('/api/bus/telemetry', requireRole('DRIVER'), telemetryLimiter, (req, re
   const prev = liveBus.get(routeKey);
   if (prev && !prev.isBackupGps) {
     const km = haversineKm(prev, { lat, lng }), hrs = (nowMs - prev.updatedAt) / 3.6e6;
-    if (km > 0.3 && hrs > 0 && km / hrs > 200) throw new HttpError(422, 'Position jump rejected');
+    if (km > 0.3 && (hrs <= 0 || km / hrs > 200)) throw new HttpError(422, 'Position jump rejected');
   }
   const speedKmh = num(b.speedKmh, 0, 140, 0);
   const tripState = extras.getTripState(routeKey);
@@ -1448,7 +1477,7 @@ app.post('/api/bus/crowd-telemetry', requireRole('STUDENT'), telemetryLimiter, (
   const lat = num(b.lat, -90, 90, null), lng = num(b.lng, -180, 180, null);
   if (lat === null || lng === null) throw new HttpError(400, 'lat/lng out of range');
   const accuracyM = num(b.accuracyM, 0, 10_000, null);
-  if (accuracyM !== null && accuracyM > 60) {
+  if (accuracyM === null || accuracyM > 60) {
     return res.json({ success: true, accepted: false, reason: 'LOW_ACCURACY' });
   }
 
@@ -1457,7 +1486,7 @@ app.post('/api/bus/crowd-telemetry', requireRole('STUDENT'), telemetryLimiter, (
   if (prev) {
     const km = haversineKm(prev, { lat, lng });
     const hrs = (nowMs - prev.updatedAt) / 3.6e6;
-    if (km > 0.3 && hrs > 0 && km / hrs > 200) {
+    if (km > 0.3 && (hrs <= 0 || km / hrs > 200)) {
       throw new HttpError(422, 'Position jump rejected');
     }
   }
@@ -1562,10 +1591,10 @@ setInterval(() => {
 }, 60_000).unref();
 
 /* ---------------- applications (persisted; students see only their own) ---------------- */
-const APP_TYPES = new Set(['BUS_PASS_RENEWAL', 'ROUTE_CHANGE', 'FEE_GRACE_PERIOD', 'EXAM_SHUTTLE', 'FEE_CONCESSION']);
+const APP_TYPES = new Set(['ROUTE_CHANGE', 'STOP_CHANGE', 'EXAM_SHUTTLE', 'GENERAL_REQUEST']);
 app.post('/api/applications', requireRole('STUDENT'), apiLimiter, (req, res) => {
   const b = req.body ?? {};
-  const requestType = APP_TYPES.has(b.requestType) ? b.requestType : 'BUS_PASS_RENEWAL';
+  const requestType = APP_TYPES.has(b.requestType) ? b.requestType : 'GENERAL_REQUEST';
   const proofUrl = typeof b.proofUrl === 'string' && /^https:\/\//.test(b.proofUrl) ? b.proofUrl.slice(0, 500) : '';
   const id = `APP-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
   extras.saveApplication({ id, roll: req.user.sub, name: req.user.name, requestType, title: str(b.title ?? 'Transit Service Request', 120, 'title'),
@@ -1596,7 +1625,7 @@ const STUDENT_ALERTS = new Set(['OVERSLEEP_MISSED_STOP', 'EARLY_EXIT']);
 
 app.post('/api/alerts/notify-parent', requireRole('STUDENT', 'DRIVER', 'ADMIN'), alertLimiter, async (req, res) => {
   const category = String(req.body?.category ?? '');
-  if (!ALERTS[category]) throw new HttpError(400, 'Unknown alert category');
+  if (!Object.hasOwn(ALERTS, category)) throw new HttpError(400, 'Unknown alert category');
   const roll = req.user.role === 'STUDENT' ? req.user.sub : str(req.body?.studentRoll, 20, 'studentRoll').toUpperCase();
   if (req.user.role === 'STUDENT' && !STUDENT_ALERTS.has(category)) throw new HttpError(403, 'Not allowed');
   const s = extras.getStudentRow(roll);
@@ -1936,6 +1965,16 @@ app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
     : normalizeRoute(req.user.routeId || 'route-51');
   const running = Boolean(req.body?.running);
   const st = extras.getTripState(rId);
+  if (Boolean(st.running) === running) {
+    return res.json({
+      success: true,
+      running: Boolean(st.running),
+      routeId: rId,
+      startedAt: st.startedAt,
+      headcount: st.headcount,
+      idempotent: true,
+    });
+  }
   const updatedDelay = running ? st.delayMinutes : 0;
   const isEndingActiveTrip = Boolean(st.running && !running);
   const startedAtIso = running && !st.running ? new Date().toISOString() : undefined;
@@ -1947,6 +1986,8 @@ app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
     liveBus.delete(rId);
     staleFlag.delete(rId);
     routeLastDriverTs.delete(rId);
+    extras.clearStopTimer(rId);
+    broadcast('STOP_TIMER_CLEARED', { routeId: rId }, rId);
   }
   const nextHeadcount = isEndingActiveTrip ? 0 : st.headcount;
   const updatedState = extras.setTripState(rId, running, updatedDelay, nextHeadcount, startedAtIso);
@@ -2077,54 +2118,67 @@ app.post('/api/bus/delay', requireRole('DRIVER', 'ADMIN'), (req, res) => {
 app.post('/api/driver/board-stop', requireRole('DRIVER'), (req, res) => {
   const rId = normalizeRoute(req.user.routeId || 'route-51');
   const stopName = str(req.body?.stopName || 'Current Stop', 80, 'stopName');
-  const studentsList = Array.isArray(req.body?.students) ? req.body.students : [];
-  const accepted = [];
-  if (studentsList.length > 0) {
-    for (const stu of studentsList) {
-      const roll = String(stu.rollNumber || '').trim().toUpperCase();
-      if (!roll) continue;
-      const sRow = extras.getStudentRow(roll);
-      if (!sRow || normalizeRoute(sRow.route_id) !== rId || !sameStopName(sRow.pickup_stop, stopName)) {
-        continue; // reject invalid or off-route roll numbers
+  const studentsList = Array.isArray(req.body?.students) ? req.body.students.slice(0, 120) : [];
+  const result = extras.tx(() => {
+    const accepted = [];
+    if (studentsList.length > 0) {
+      for (const stu of studentsList) {
+        const roll = String(stu.rollNumber || '').trim().toUpperCase();
+        if (!roll) continue;
+        const sRow = extras.getStudentRow(roll);
+        if (!sRow || normalizeRoute(sRow.route_id) !== rId || !sameStopName(sRow.pickup_stop, stopName)) {
+          continue; // reject invalid or off-route roll numbers
+        }
+        if (extras.isBoardedToday(roll, rId)) {
+          continue; // idempotent: already boarded today on this route
+        }
+        appendSheetRow('Boarding_Attendance', {
+          Timestamp: now(),
+          'Roll Number': roll,
+          'Student Name': sRow.name,
+          'Route ID': rId,
+          'Stop Name': stopName,
+          'Event Type': 'BOARDED_DRIVER_CONFIRMED',
+          'Check-In Method': 'DRIVER_CABIN_ROSTER',
+          Notes: `Driver checked-in ${sRow.name} (${roll}) at ${stopName}`,
+        });
+        accepted.push({ roll, name: sRow.name });
       }
-      if (extras.isBoardedToday(roll, rId)) {
-        continue; // idempotent: already boarded today on this route
+    } else {
+      const count = Math.max(0, Math.min(120, Math.round(Number(req.body?.count) || 0)));
+      if (count === 0) {
+        return { earlyZero: true, headcount: extras.getTripState(rId).headcount };
       }
       appendSheetRow('Boarding_Attendance', {
-        Timestamp: now(), 
-        'Roll Number': roll,
-        'Student Name': sRow.name,
-        'Route ID': rId, 
-        'Stop Name': stopName,
-        'Event Type': 'BOARDED_DRIVER_CONFIRMED',
-        'Check-In Method': 'DRIVER_CABIN_ROSTER',
-        Notes: `Driver checked-in ${sRow.name} (${roll}) at ${stopName}`
+        Timestamp: now(), 'Roll Number': `BATCH-${Date.now()}`, 'Student Name': `Batch Boarding (${count} riders)`,
+        'Route ID': rId, 'Stop Name': stopName,
+        'Event Type': 'BATCH_BOARDED', 'Check-In Method': 'DRIVER_CABIN_STEPPER',
+        Notes: `Driver checked-in ${count} passengers at ${stopName}`,
       });
-      accepted.push({ roll, name: sRow.name });
+      for (let i = 0; i < count; i++) accepted.push({ roll: null, name: null });
+    }
+    const count = accepted.length;
+    const st = extras.getTripState(rId);
+    const newHeadcount = Math.min(120, (st.headcount || 0) + count);
+    extras.setTripState(rId, st.running, st.delayMinutes, newHeadcount);
+    return { earlyZero: false, accepted, count, newHeadcount };
+  });
+  if (result.earlyZero) {
+    return res.json({ success: true, routeId: rId, headcount: result.headcount, boardedRollNumbers: [] });
+  }
+  const { accepted, count, newHeadcount } = result;
+  for (const item of accepted) {
+    if (item.roll) {
       broadcast('STUDENT_BOARDED', {
-        rollNumber: roll,
-        studentName: sRow.name,
+        rollNumber: item.roll,
+        studentName: item.name,
         routeId: rId,
         stopName,
         method: 'DRIVER_CABIN_ROSTER',
-        timestamp: Date.now()
+        timestamp: Date.now(),
       }, rId);
     }
-  } else {
-    const count = Math.max(0, Math.min(60, Number(req.body?.count) || 0));
-    if (count === 0) return res.json({ success: true, routeId: rId, headcount: extras.getTripState(rId).headcount, boardedRollNumbers: [] });
-    appendSheetRow('Boarding_Attendance', {
-      Timestamp: now(), 'Roll Number': `BATCH-${Date.now()}`, 'Student Name': `Batch Boarding (${count} riders)`,
-      'Route ID': rId, 'Stop Name': stopName,
-      'Event Type': 'BATCH_BOARDED', 'Check-In Method': 'DRIVER_CABIN_STEPPER',
-      Notes: `Driver checked-in ${count} passengers at ${stopName}`
-    });
-    for (let i = 0; i < count; i++) accepted.push({ roll: null, name: null });
   }
-  const count = accepted.length;
-  const st = extras.getTripState(rId);
-  const newHeadcount = Math.min(60, (st.headcount || 0) + count);
-  extras.setTripState(rId, st.running, st.delayMinutes, newHeadcount);
   if (extras.clearStopTimerIfNoPending(rId, stopName)) {
     broadcast('STOP_TIMER_CLEARED', { routeId: rId, stopName }, rId);
   }
@@ -2170,10 +2224,16 @@ app.get('/api/trips/timer/:routeId', requireAuth, (req, res) => {
 });
 
 app.post('/api/trips/opt-out', requireRole('STUDENT'), (req, res) => {
-  const rId = normalizeRoute(req.user.routeId || 'route-51');
   const note = str(req.body?.note || 'Skipping stop today', 200, 'note');
   const s = extras.getStudentRow(req.user.sub);
-  if (!s || normalizeRoute(s.route_id) !== rId) throw new HttpError(403, 'Student is not assigned to this route');
+  if (!s) throw new HttpError(404, 'Student not found');
+  const rId = normalizeRoute(s.route_id);
+  if (extras.isBoardedToday(req.user.sub, rId)) {
+    return res.status(409).json({ success: false, error: 'You have already boarded this trip today.' });
+  }
+  if (extras.isOptedOutToday(req.user.sub, rId)) {
+    return res.json({ success: true, duplicate: true, rollNumber: req.user.sub, routeId: rId, note });
+  }
   appendSheetRow('Boarding_Attendance', {
     Timestamp: now(), 'Roll Number': req.user.sub,
     'Student Name': req.user.name || s?.name || 'Student',
@@ -2204,7 +2264,8 @@ app.get('/api/bus/state/:routeId', requireAuth, (req, res) => {
   }
   const st = extras.getTripState(rId);
   const tomorrow = getTomorrowStr();
-  const plan = extras.computeRouteOptimization(rId, tomorrow);
+  const plan = extras.computeRouteOptimization(rId, tomorrow, { persist: false });
+  if (!plan) throw new HttpError(404, 'Unknown route');
   const liveTelemetry = liveBus.get(rId) || null;
   res.json({
     success: true,
@@ -2217,51 +2278,21 @@ app.get('/api/bus/state/:routeId', requireAuth, (req, res) => {
     routePlan: plan,
     telemetrySource: liveTelemetry?.source || null,
     isBackupGps: Boolean(liveTelemetry?.isBackupGps),
+    driverName: extras.getRouteDriverName(rId) || null,
   });
 });
 
-/* ---------------- Digital Bus Pass & 1-Day Grace Activation ---------------- */
-app.get('/api/students/me/pass', requireRole('STUDENT', 'PARENT'), (req, res) => {
-  const roll = resolveStudentRoll(req.user);
-  const row = extras.getStudentRow(roll);
-  if (!row) return res.status(404).json({ error: 'Student not found' });
-  const graceUntil = row.grace_until || 0;
-  const isGraceActive = graceUntil > Date.now();
-  const feePaid = (row.fee_status || 'PAID').toUpperCase() === 'PAID';
-  const passActive = (row.pass_status || 'ACTIVE').toUpperCase() === 'ACTIVE';
-  const canTravel = (feePaid && passActive) || isGraceActive;
-  res.json({
-    success: true,
-    rollNumber: row.roll_number,
-    name: row.name,
-    feeStatus: row.fee_status || 'PAID',
-    passStatus: row.pass_status || 'ACTIVE',
-    graceUntil,
-    isGraceActive,
-    canTravel,
-  });
-});
-
-app.post('/api/students/grace', requireRole('STUDENT', 'PARENT'), (req, res) => {
-  const roll = resolveStudentRoll(req.user);
-  const result = extras.activateGracePass(roll);
-  if (!result.success) {
-    return res.status(400).json({ success: false, error: result.error });
+app.post('/api/admin/routes/:routeId/driver', requireRole('ADMIN', 'DRIVER'), apiLimiter, (req, res) => {
+  const rId = normalizeRoute(req.params.routeId);
+  if (req.user.role === 'DRIVER' && normalizeRoute(req.user.routeId) !== rId) {
+    throw new HttpError(403, 'Drivers can only update their assigned route');
   }
-  appendSheetRow('Alerts_Notifications', {
-    Timestamp: now(), 'Alert ID': `GRC-${Date.now()}`, 'Recipient Name': req.user.name,
-    Category: 'TRANSIT_PASS', Title: '1-Day Grace Pass Activated',
-    Message: `Emergency 24-hr grace pass active for ${roll} until ${new Date(result.graceUntil).toLocaleString('en-IN')}`,
-    'Delivery Status': 'ACTIVE',
-  });
-  res.json({ success: true, graceUntil: result.graceUntil, validUntilText: new Date(result.graceUntil).toLocaleString('en-IN') });
-});
-
-app.post('/api/admin/fee', requireRole('ADMIN'), (req, res) => {
-  const roll = str(req.body?.rollNumber, 20, 'rollNumber').toUpperCase();
-  const status = String(req.body?.status || 'PAID').toUpperCase() === 'PAID' ? 'PAID' : 'DUE';
-  extras.setFeeStatus(roll, status);
-  res.json({ success: true, rollNumber: roll, feeStatus: status });
+  const driverName = str(req.body?.driverName, 80, 'driverName');
+  const updated = extras.setRouteDriverName(rId, driverName);
+  if (!updated) throw new HttpError(404, 'Unknown route');
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 250);
+  broadcast('DRIVER_SWAPPED', { routeId: rId, driverName: updated.driverName, timestamp: Date.now() }, rId);
+  res.json({ success: true, ...updated });
 });
 
 /* ---------------- Strict Dynamic Route Optimization & Absences ---------------- */
@@ -2298,13 +2329,26 @@ function getFirstDepartureUtcMs(routeId, dayStr) {
 }
 
 function getPlanLockStatus(routeId, day) {
-  const plan = extras.getRoutePlan(routeId, day);
+  const baseDay = String(day || '').replace(/:EVENING$/, '');
+  const isEveningShift = String(day || '').endsWith(':EVENING');
+  const plan = extras.getRoutePlan(routeId, baseDay);
   if (plan && plan.locked === 1) return { locked: true, reason: 'ADMIN_LOCKED' };
-  if (day === getTodayStr()) {
+  if (baseDay === getTodayStr()) {
     const trip = extras.getTripState(routeId);
     if (trip && trip.running) return { locked: true, reason: 'TRIP_RUNNING' };
   }
-  const depUtcMs = getFirstDepartureUtcMs(routeId, day);
+  if (isEveningShift) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(baseDay);
+    if (m) {
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      // 17:10 IST = 11:40 UTC
+      const eveUtcMs = Date.UTC(y, mo - 1, d, 11, 40, 0);
+      const cutoffUtcMs = eveUtcMs - ABSENCE_CUTOFF_BEFORE_DEPARTURE_MIN * 60 * 1000;
+      if (Date.now() >= cutoffUtcMs) return { locked: true, reason: 'CUTOFF_PASSED' };
+    }
+    return { locked: false, reason: null };
+  }
+  const depUtcMs = getFirstDepartureUtcMs(routeId, baseDay);
   if (depUtcMs !== null) {
     // Cutoff is ABSENCE_CUTOFF_BEFORE_DEPARTURE_MIN (60 min) prior to first bus departure
     const cutoffUtcMs = depUtcMs - ABSENCE_CUTOFF_BEFORE_DEPARTURE_MIN * 60 * 1000;
@@ -2319,8 +2363,10 @@ function isPlanLocked(routeId, day) {
 
 function resolveAbsenceDay(rawDay) {
   const val = typeof rawDay === 'string' ? rawDay.trim() : '';
-  if (val.toUpperCase() === 'TODAY') return getTodayStr();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+  const upper = val.toUpperCase();
+  if (upper === 'TODAY') return getTodayStr();
+  if (upper === 'TODAY_EVENING') return `${getTodayStr()}:EVENING`;
+  if (/^\d{4}-\d{2}-\d{2}(:EVENING)?$/i.test(val)) return val.toUpperCase();
   return getTomorrowStr();
 }
 
@@ -2334,9 +2380,9 @@ app.post('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =
 
   // Enforce 1-hour pre-departure cutoff lock (or locked/active route plan)
   const lockStatus = getPlanLockStatus(routeId, day);
+  const currentPlan = extras.computeRouteOptimization(routeId, day, { persist: false });
   if (lockStatus.locked) {
-    const currentPlan = extras.computeRouteOptimization(routeId, day);
-    if (!on && student.area_cluster_id && currentPlan.skippedClusterIds.includes(student.area_cluster_id)) {
+    if (!on && student.area_cluster_id && currentPlan?.skippedClusterIds.includes(student.area_cluster_id)) {
       return res.status(409).json({
         error: "This trip's route is already locked and your area cluster is bypassed. Contact the Transport Office to restore your stop.",
         locked: true,
@@ -2357,8 +2403,9 @@ app.post('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =
   }
 
   extras.setAbsence(roll, day, on);
-  const plan = extras.computeRouteOptimization(routeId, day);
-  const depUtcMs = getFirstDepartureUtcMs(routeId, day);
+  const baseDay = String(day).replace(/:EVENING$/, '');
+  const plan = extras.computeRouteOptimization(routeId, baseDay);
+  const depUtcMs = getFirstDepartureUtcMs(routeId, baseDay);
   const postLockStatus = getPlanLockStatus(routeId, day);
   broadcast('route_plan_updated', { routeId: normalizeRoute(routeId), day, plan }, normalizeRoute(routeId));
   broadcast('ROUTE_PLAN_UPDATED', { routeId: normalizeRoute(routeId), day, plan }, normalizeRoute(routeId));
@@ -2383,8 +2430,9 @@ app.get('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =>
   const absent = extras.isAbsent(roll, day);
   const student = extras.getStudentRow(roll);
   const routeId = student?.route_id || 'route-51';
-  const plan = student ? extras.computeRouteOptimization(routeId, day) : null;
-  const depUtcMs = getFirstDepartureUtcMs(routeId, day);
+  const baseDay = String(day).replace(/:EVENING$/, '');
+  const plan = student ? extras.computeRouteOptimization(routeId, baseDay, { persist: false }) : null;
+  const depUtcMs = getFirstDepartureUtcMs(routeId, baseDay);
   const lockStatus = student ? getPlanLockStatus(routeId, day) : { locked: false, reason: null };
   res.json({
     success: true,
@@ -2406,7 +2454,8 @@ app.get('/api/routes/:routeId/optimization', requireRole('STUDENT', 'PARENT', 'D
     throw new HttpError(403, 'Forbidden: You can only view optimization for your assigned route');
   }
   const day = req.query?.day && typeof req.query.day === 'string' ? req.query.day.trim() : getTomorrowStr();
-  const plan = extras.computeRouteOptimization(rId, day);
+  const plan = extras.computeRouteOptimization(rId, day, { persist: false });
+  if (!plan) throw new HttpError(404, 'Unknown route');
   res.json({ success: true, ...plan });
 });
 
@@ -2428,6 +2477,7 @@ app.post('/api/admin/routes/:routeId/optimization-control', requireRole('ADMIN')
   } else {
     throw new HttpError(400, 'Invalid optimization control action');
   }
+  if (!plan) throw new HttpError(404, 'Unknown route');
 
   broadcast('route_plan_updated', { routeId: rId, day, plan }, rId);
   broadcast('ROUTE_PLAN_UPDATED', { routeId: rId, day, plan }, rId);
@@ -2524,7 +2574,9 @@ app.post('/api/incidents/:id/resolve', requireRole('ADMIN'), (req, res) => {
 
 /* ---------------- Announcements ---------------- */
 app.get('/api/announcements', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req, res) => {
-  const rId = req.query?.routeId ? normalizeRoute(req.query.routeId) : null;
+  const rId = req.user.role === 'ADMIN'
+    ? (req.query?.routeId ? normalizeRoute(req.query.routeId) : null)
+    : normalizeRoute(req.user.routeId || 'route-51');
   res.json({ success: true, announcements: extras.listAnnouncements(rId) });
 });
 
@@ -2802,15 +2854,6 @@ app.post('/api/notifications/external-dispatch', requireRole('ADMIN', 'DRIVER', 
   }
 });
 
-/* ---------------- Admin Billing-Cycle Grace Pass Reset ---------------- */
-app.post('/api/admin/billing-cycle/reset', requireRole('ADMIN'), (req, res) => {
-  const rawCycle = typeof req.body?.newCycle === 'string' ? req.body.newCycle.trim() : '';
-  const defaultCycle = `${new Date().getFullYear()}-TERM-${new Date().getMonth() < 6 ? '1' : '2'}`;
-  const newCycle = rawCycle ? str(rawCycle, 30, 'newCycle') : defaultCycle;
-  const count = extras.resetBillingCycle(newCycle);
-  res.json({ success: true, newCycle, resetCount: count });
-});
-
 /* ---------------- Lost & Found Desk ---------------- */
 app.get('/api/lost', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req, res) => {
   const openOnly = req.query?.open !== 'false';
@@ -2903,7 +2946,11 @@ app.patch('/api/admin/technical-feedback/:id', requireRole('ADMIN'), apiLimiter,
 
 /* ---------------- Multi-Category CSV Data Exports ---------------- */
 app.get('/api/export', requireRole('ADMIN'), (req, res) => {
+  const ALLOWED_EXPORT_TYPES = new Set(['boardings', 'incidents', 'feedback', 'absences', 'lost', 'driver_utility']);
   const type = String(req.query?.type || 'boardings').toLowerCase();
+  if (!ALLOWED_EXPORT_TYPES.has(type)) {
+    throw new HttpError(400, 'Invalid export type');
+  }
   let filename = `${type}.csv`;
   let csvContent = '';
 
@@ -3062,7 +3109,10 @@ app.post('/api/push/subscribe', requireAuth, apiLimiter, (req, res) => {
 
 app.delete('/api/push/subscribe', requireAuth, (req, res) => {
   if (req.body?.endpoint) {
-    extras.deletePushSubscription(req.body.endpoint);
+    const ownerRoll = req.user.role === 'ADMIN'
+      ? null
+      : (req.user.role === 'DRIVER' ? req.user.sub : resolveStudentRoll(req.user));
+    extras.deletePushSubscription(req.body.endpoint, ownerRoll);
   }
   res.json({ success: true });
 });
@@ -3160,7 +3210,7 @@ app.get('/api/admin/pending-verifications', requireRole('ADMIN'), (_req, res) =>
 app.post('/api/admin/students/:rollNumber/verify', requireRole('ADMIN'), (req, res) => {
   const rollNumber = str(req.params.rollNumber, 32, 'rollNumber').toUpperCase();
   const approved = req.body?.approved !== undefined
-    ? Boolean(req.body.approved)
+    ? req.body.approved === true
     : String(req.body?.status || '').trim().toUpperCase() === 'VERIFIED';
   const routeId = req.body?.routeId ? normalizeRoute(str(req.body.routeId, 32, 'routeId')) : undefined;
   const pickupStop = req.body?.pickupStop ? str(req.body.pickupStop, 120, 'pickupStop') : undefined;
@@ -3179,7 +3229,7 @@ app.post('/api/admin/students/:rollNumber/verify', requireRole('ADMIN'), (req, r
     });
   } catch {}
 
-  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 500);
+  void flushTursoSnapshotNow(db, DB_FILE_PATH);
   const verifyPayload = {
     rollNumber: result.rollNumber || rollNumber,
     verificationStatus: result.verificationStatus,
@@ -3306,8 +3356,8 @@ app.post('/api/admin/admins', requireRole('ADMIN'), apiLimiter, async (req, res)
 });
 
 app.post('/api/admin/admins/:adminId/status', requireRole('ADMIN'), apiLimiter, (req, res) => {
-  const targetId = str(decodeURIComponent(req.params.adminId || ''), 80, 'adminId');
-  const active = Boolean(req.body?.active);
+  const targetId = str(req.params.adminId || '', 80, 'adminId');
+  const active = req.body?.active === true;
   const envAdmins = getConfiguredEnvAdmins();
   if (envAdmins.some((e) => e.id.toUpperCase() === targetId.toUpperCase())) {
     throw new HttpError(400, 'Environment-configured primary admins cannot be modified at runtime');

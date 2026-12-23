@@ -624,7 +624,7 @@ export const ROUTE_TOPOLOGY = {
         sequence: 2,
         areaClusterId: 'cluster-south',
         areaClusterName: 'Dilsukhnagar–Hayathnagar Cluster',
-        aliases: ['hayathnagar', 'hayathnagar bus stand', 'boduppal x roads'],
+        aliases: ['hayathnagar', 'hayathnagar bus stand'],
       },
       {
         id: 'r08-s3',
@@ -722,18 +722,20 @@ export const ROUTE_TOPOLOGY = {
 
 /** Normalize route identifier: 'Route 14 (Secunderabad)' -> 'route-14' */
 export function normalizeRouteTopologyId(s) {
-  const m = /(\d+)/.exec(String(s ?? ''));
-  return m ? `route-${parseInt(m[1], 10)}` : String(s ?? '').trim().toLowerCase();
+  const text = String(s ?? '').trim();
+  if (!text) return '';
+  const m = /\broute[\s_-]*(\d+)\b/i.exec(text) || /(\d+)/.exec(text);
+  return m ? `route-${parseInt(m[1], 10)}` : text.toLowerCase();
 }
 
 /**
  * Resolves a pickup stop name, id, or alias to a canonical stop & area cluster.
  * Returns { stopId, stopName, areaClusterId, areaClusterName, lat, lng, sequence } or null.
  */
-export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring = true } = {}) {
+export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring = true, allowCrossRoute = false } = {}) {
   if (!pickupStopText || typeof pickupStopText !== 'string') return null;
   const normRoute = normalizeRouteTopologyId(routeId);
-  const route = ROUTE_TOPOLOGY[normRoute] || ROUTE_TOPOLOGY['route-51'] || ROUTE_TOPOLOGY['route-14'];
+  const route = ROUTE_TOPOLOGY[normRoute];
   if (!route) return null;
 
   const raw = pickupStopText.trim();
@@ -812,8 +814,11 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
     }
   }
   if (bestMatch) return bestMatch;
+  if (!allowCrossRoute) return null;
 
-  // 5. Fallback search across all defined routes if not found on current route
+  // 5. Optional fallback search across all defined routes when explicitly allowed
+  let crossBest = null;
+  let crossBestLen = 0;
   for (const [rKey, rObj] of Object.entries(ROUTE_TOPOLOGY)) {
     if (rKey === normRoute) continue;
     for (const stop of rObj.stops) {
@@ -830,8 +835,11 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
       }
       for (const alias of stop.aliases || []) {
         const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-        if (lower === aliasNorm || lower.includes(aliasNorm)) {
-          return {
+        const isExact = lower.length > 0 && lower === aliasNorm;
+        const isSub = allowSubstring && aliasNorm.length >= 4 && lower.length >= 4 && lower.includes(aliasNorm);
+        if ((isExact || isSub) && aliasNorm.length > crossBestLen) {
+          crossBestLen = aliasNorm.length;
+          crossBest = {
             stopId: stop.id,
             stopName: stop.name,
             areaClusterId: stop.areaClusterId,
@@ -845,437 +853,15 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
     }
   }
 
-  return null;
+  return crossBest;
 }
 
 export function getRouteStops(routeId) {
   const norm = normalizeRouteTopologyId(routeId);
-  return ROUTE_TOPOLOGY[norm]?.stops || ROUTE_TOPOLOGY['route-51']?.stops || ROUTE_TOPOLOGY['route-14'].stops;
+  return ROUTE_TOPOLOGY[norm]?.stops || [];
 }
 
 export function getRouteClusters(routeId) {
   const norm = normalizeRouteTopologyId(routeId);
-  return ROUTE_TOPOLOGY[norm]?.clusters || ROUTE_TOPOLOGY['route-51']?.clusters || ROUTE_TOPOLOGY['route-14'].clusters;
+  return ROUTE_TOPOLOGY[norm]?.clusters || [];
 }
-
-export const ROUTE_51_SEED_RIDERS = [
-  // 18 Students
-  {
-    roll_number: '26011CSEAI0109',
-    name: 'Makineedi Sai Venkata Syam Suraj',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Erragadda',
-    parent_name: 'M. Venkata Rao',
-    parent_phone: '+91 98490 00109',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s1',
-    area_cluster_id: 'cluster-erragadda-esi',
-  },
-  {
-    roll_number: '26011CSEAI0052',
-    name: 'Derrick Francis Alvares',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Erragadda',
-    parent_name: 'F. Alvares',
-    parent_phone: '+91 98490 00052',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s1',
-    area_cluster_id: 'cluster-erragadda-esi',
-  },
-  {
-    roll_number: '26011CSEAI0072',
-    name: 'Harshit Sunkara',
-    program: 'I Year - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'ESI-Erragadda',
-    parent_name: 'S. Ramana',
-    parent_phone: '+91 98490 00072',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s2',
-    area_cluster_id: 'cluster-erragadda-esi',
-  },
-  {
-    roll_number: '26011CSEAI0152',
-    name: 'Pamukaparthi Rutika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'ESI-Erragadda',
-    parent_name: 'P. Sudhakar',
-    parent_phone: '+91 98490 00152',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s2',
-    area_cluster_id: 'cluster-erragadda-esi',
-  },
-  {
-    roll_number: '26011CSEAI0112',
-    name: 'Mallu Jaswanth Reddy',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Ameerpet',
-    parent_name: 'M. Pratap Reddy',
-    parent_phone: '+91 98490 00112',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s3',
-    area_cluster_id: 'cluster-ameerpet-begumpet',
-  },
-  {
-    roll_number: '26011CSEAI0172',
-    name: 'Velivarthipati Sri Seetha Bhavani Akshita',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Ameerpet',
-    parent_name: 'V. Satyanarayana',
-    parent_phone: '+91 98490 00172',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s3',
-    area_cluster_id: 'cluster-ameerpet-begumpet',
-  },
-  {
-    roll_number: '26011CSECS0037',
-    name: 'Mudda Jay Kritin Krishna',
-    program: 'I Year - CS',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Life Style',
-    parent_name: 'M. Krishna Murthy',
-    parent_phone: '+91 98490 00037',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s4',
-    area_cluster_id: 'cluster-ameerpet-begumpet',
-  },
-  {
-    roll_number: '2601100CSE0003',
-    name: 'Allen Davis Devraj',
-    program: 'I Year - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Sangeeth',
-    parent_name: 'D. Devraj',
-    parent_phone: '+91 98490 00003',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s6',
-    area_cluster_id: 'cluster-sangeeth-mettuguda',
-  },
-  {
-    roll_number: '26011CSEAI0150',
-    name: 'Palle Hasini Goud',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Sangeeth',
-    parent_name: 'P. Goud',
-    parent_phone: '+91 98490 00150',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s6',
-    area_cluster_id: 'cluster-sangeeth-mettuguda',
-  },
-  {
-    roll_number: '26011CSEAI0128',
-    name: 'N Rushika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Mettuguda',
-    parent_name: 'N. Ravinder',
-    parent_phone: '+91 98490 00128',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s7',
-    area_cluster_id: 'cluster-sangeeth-mettuguda',
-  },
-  {
-    roll_number: '26011CSEAI0239',
-    name: 'A Rajesh',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Mettuguda',
-    parent_name: 'A. Anjaiah',
-    parent_phone: '+91 98490 00239',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s7',
-    area_cluster_id: 'cluster-sangeeth-mettuguda',
-  },
-  {
-    roll_number: '26011CSEAI0165',
-    name: 'Riddhish Maroju',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka Water Tank',
-    parent_name: 'M. Krishna',
-    parent_phone: '+91 98490 00165',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s8',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: '26011CSEAI0224',
-    name: 'Raju Gupta',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'NTR Statue HB Colony',
-    parent_name: 'S. Gupta',
-    parent_phone: '+91 98490 00224',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s11',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '26011CSEAI0157',
-    name: 'Patibandla Monita',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'NTR Statue HB Colony',
-    parent_name: 'P. Prasad',
-    parent_phone: '+91 98490 00157',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s11',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '26011CSEAI0135',
-    name: 'Nakkala Chandra Hasini',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'N. Venkat',
-    parent_phone: '+91 98490 00135',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s12',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '26011CSEAI0075',
-    name: 'Jamma Srimanish',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'J. Mallesh',
-    parent_phone: '+91 98490 00075',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s12',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '26011CSEAI0044',
-    name: 'Chiluveri Ruthvika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali SP Nagar',
-    parent_name: 'C. Srinivas',
-    parent_phone: '+91 98490 00044',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s13',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '26011CSEAI0126',
-    name: 'Muppidi Aaradhya',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali SP Nagar',
-    parent_name: 'M. Ramesh',
-    parent_phone: '+91 98490 00126',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s13',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-
-  // 8 Faculty / Staff
-  {
-    roll_number: '60000092',
-    name: 'Radhika Niligonda',
-    program: 'Executive Assistant - Exam Branch',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'N. Radhika',
-    parent_phone: '+91 98490 00092',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-    stop_id: 'r51-s12',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '60000130',
-    name: 'Kalpana Manohar Nallawar',
-    program: 'Counsellor - Admissions',
-    route_id: 'route-51',
-    pickup_stop: 'Lalapet',
-    parent_name: 'M. Nallawar',
-    parent_phone: '+91 98490 00130',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-    stop_id: 'r51-s10',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: 'FAC-R51-03',
-    name: 'B Naveen Naik',
-    program: 'Electrical Engineer',
-    route_id: 'route-51',
-    pickup_stop: 'Lalapet',
-    parent_name: 'B. Naik',
-    parent_phone: '+91 98490 00903',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-    stop_id: 'r51-s10',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: '40000116',
-    name: 'B Saritha',
-    program: 'Professor - Dept - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka White House',
-    parent_name: 'B. Saritha',
-    parent_phone: '+91 98490 00116',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-    stop_id: 'r51-s9',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: '60000103',
-    name: 'S Kavitha',
-    program: 'Executive Assistant - Dept - R&D',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka White House',
-    parent_name: 'S. Kavitha',
-    parent_phone: '+91 98490 00103',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-    stop_id: 'r51-s9',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: 'FAC-R51-06',
-    name: 'Dr Dondapati Sudeepthi',
-    program: 'Assistant Professor - Dept - English',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka Water Tank',
-    parent_name: 'D. Sudeepthi',
-    parent_phone: '+91 98490 00906',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-    stop_id: 'r51-s8',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: '60000067',
-    name: 'Akula Vishwanath',
-    program: 'Executive - Procurement',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Rasoolpura',
-    parent_name: 'A. Vishwanath',
-    parent_phone: '+91 98490 00067',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-    stop_id: 'r51-s5',
-    area_cluster_id: 'cluster-ameerpet-begumpet',
-  },
-  {
-    roll_number: '60000159',
-    name: 'Adil',
-    program: 'Teaching Assistant - Dept - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Life Style',
-    parent_name: 'Adil',
-    parent_phone: '+91 98490 00159',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-    stop_id: 'r51-s4',
-    area_cluster_id: 'cluster-ameerpet-begumpet',
-  },
-];

@@ -126,7 +126,7 @@ try {
   console.warn('[Sreenidhi Express] Mobile shell init non-fatal:', e);
 }
 
-if (import.meta.env.PROD && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !nativeDeviceService.isNative() && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch((err) => {
       console.warn('[SW] Registration failed:', err);

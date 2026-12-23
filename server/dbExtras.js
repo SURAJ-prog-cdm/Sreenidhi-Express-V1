@@ -1,7 +1,26 @@
 // server/dbExtras.js — schema additions + queries the hardened API needs. Pass in the DatabaseSync from excelStorage.
 import crypto from 'node:crypto';
-import { resolveStopForStudent, ROUTE_TOPOLOGY, normalizeRouteTopologyId, ROUTE_51_SEED_RIDERS } from './routeTopology.js';
+import fs from 'node:fs';
+import { resolveStopForStudent, ROUTE_TOPOLOGY, normalizeRouteTopologyId } from './routeTopology.js';
 import { hashPassword } from './security.js';
+
+const LEGACY_ROUTE_51_SEED_ROLLS = [
+  '26011CSEAI0109', '26011CSEAI0052', '26011CSEAI0072', '26011CSEAI0152', '26011CSEAI0112',
+  '26011CSEAI0172', '26011CSECS0037', '2601100CSE0003', '26011CSEAI0150', '26011CSEAI0128',
+  '26011CSEAI0239', '26011CSEAI0165', '26011CSEAI0224', '26011CSEAI0157', '26011CSEAI0135',
+  '26011CSEAI0075', '26011CSEAI0044', '26011CSEAI0126', '60000092', '60000130',
+  'FAC-R51-03', '40000116', '60000103', 'FAC-R51-06', '60000067', '60000159',
+];
+
+function loadDemoRoute51Riders() {
+  try {
+    const raw = fs.readFileSync(new URL('../tests/fixtures/demoSeeds.json', import.meta.url), 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed?.ROUTE_51_SEED_RIDERS) ? parsed.ROUTE_51_SEED_RIDERS : [];
+  } catch {
+    return [];
+  }
+}
 
 export function computeNextSpeedStats(prevStats, rawSpeedKmh) {
   const prev = prevStats && typeof prevStats === 'object' ? prevStats : {};
@@ -252,15 +271,30 @@ export function createExtras(db) {
       });
     }
     addCol('telegram_link_codes', 'kind', "TEXT NOT NULL DEFAULT 'TELEGRAM'");
-    addCol('trip_states', 'started_at', 'TEXT');
+    addCol('driver_pins', 'session_version', 'INTEGER NOT NULL DEFAULT 0');
+    addCol('parent_alerts_log', 'alert_id', 'TEXT');
+    addCol('parent_alerts_log', 'recipient_name', 'TEXT');
+    addCol('parent_alerts_log', 'student_roll', 'TEXT');
+    addCol('parent_alerts_log', 'category', 'TEXT');
+    addCol('parent_alerts_log', 'alert_type', 'TEXT');
+    addCol('parent_alerts_log', 'title', 'TEXT');
     addCol('trip_states', 'min_speed_kmh', 'REAL');
     addCol('trip_states', 'max_speed_kmh', 'REAL');
     addCol('trip_states', 'avg_speed_kmh', 'REAL');
     addCol('trip_states', 'speed_sum_kmh', 'REAL NOT NULL DEFAULT 0');
     addCol('trip_states', 'speed_sample_count', 'INTEGER NOT NULL DEFAULT 0');
+    addCol('trip_states', 'driver_name', 'TEXT');
     addCol('mobile_notifications', 'route_id', 'TEXT');
     addCol('lost_and_found', 'route_id', 'TEXT');
     addCol('lost_and_found', 'reporter_sub', 'TEXT');
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_dwell_recorded_at ON stop_dwell_logs(recorded_at);
+      CREATE INDEX IF NOT EXISTS idx_processed_events_ts ON processed_events(received_at);
+      CREATE INDEX IF NOT EXISTS idx_segment_hist_ts ON stop_segment_history(recorded_at);
+      CREATE INDEX IF NOT EXISTS idx_mobile_notif_ts ON mobile_notifications(ts);
+      CREATE INDEX IF NOT EXISTS idx_students_route_verif ON students(route_id, verification_status);
+      CREATE INDEX IF NOT EXISTS idx_incidents_open_id ON incidents(open, id);
+    `);
     // The seed file creates a duplicate 'SUH24AIM014' alias row for Aarav; fold it away.
     db.prepare("DELETE FROM students WHERE roll_number = 'SUH24AIM014' AND EXISTS (SELECT 1 FROM students WHERE roll_number='23SN1A0501')").run();
 
@@ -278,7 +312,7 @@ export function createExtras(db) {
       const ninetyDaysAgoMs = Date.now() - 90 * 864e5;
       const ninetyDaysAgoIso = new Date(ninetyDaysAgoMs).toISOString();
       db.prepare('DELETE FROM mobile_notifications WHERE ts < ?').run(ninetyDaysAgoMs);
-      db.prepare('DELETE FROM parent_alerts_log WHERE timestamp < ?').run(ninetyDaysAgoIso);
+      db.prepare('DELETE FROM parent_alerts_log WHERE datetime(timestamp) < datetime(?)').run(ninetyDaysAgoIso);
     } catch {
       // Non-fatal if tables not yet initialized
     }
@@ -333,6 +367,7 @@ export function createExtras(db) {
               gender = COALESCE(gender, ?)
           WHERE roll_number = ?
         `);
+        const ROUTE_51_SEED_RIDERS = loadDemoRoute51Riders();
         for (const r of ROUTE_51_SEED_RIDERS) {
           const initialPasswordHash = isProd ? null : (r.rider_type === 'FACULTY' ? facultyHash : studentHash);
           insertRider.run(
@@ -427,9 +462,7 @@ export function createExtras(db) {
         // without touching real self-registered students/faculty afterward.
         const openRegPurgeDone = db.prepare("SELECT 1 FROM migration_flags WHERE name = 'route_51_open_registration_purge_v1'").get();
         if (!openRegPurgeDone) {
-          const seedRolls = new Set(
-            ROUTE_51_SEED_RIDERS.map((r) => String(r.roll_number || '').trim().toUpperCase()).filter(Boolean)
-          );
+          const seedRolls = new Set(LEGACY_ROUTE_51_SEED_ROLLS);
           const legacyRows = db.prepare("SELECT roll_number FROM students WHERE UPPER(roll_number) LIKE '23SN1A%'").all();
           for (const lr of legacyRows) {
             if (lr?.roll_number) seedRolls.add(String(lr.roll_number).trim().toUpperCase());
@@ -523,13 +556,17 @@ export function createExtras(db) {
       db.prepare('DELETE FROM stop_segment_history WHERE recorded_at < ?').run(sixtyDaysAgoMs);
       db.prepare('DELETE FROM stop_dwell_logs WHERE recorded_at < ?').run(sixtyDaysAgoMs);
       db.prepare('DELETE FROM mobile_notifications WHERE ts < ?').run(ninetyDaysAgoMs);
-      db.prepare('DELETE FROM parent_alerts_log WHERE timestamp < ?').run(ninetyDaysAgoIso);
+      db.prepare('DELETE FROM parent_alerts_log WHERE datetime(timestamp) < datetime(?)').run(ninetyDaysAgoIso);
     } catch {}
   };
 
-  const recentCheckIn = (roll, routeId, sinceMs) =>
-    !!db.prepare("SELECT 1 FROM boarding_attendance WHERE roll_number=? AND route_id=? AND event_type LIKE 'BOARDED%' AND timestamp >= ? LIMIT 1")
-      .get(roll, routeId, new Date(Date.now() - sinceMs).toISOString().replace('T', ' ').slice(0, 19));
+  const recentCheckIn = (roll, routeId, sinceMs) => {
+    const windowMs = Number(sinceMs);
+    if (!Number.isFinite(windowMs) || windowMs < 0) return false;
+    const cutoff = new Date(Date.now() - windowMs).toISOString().replace('T', ' ').slice(0, 19);
+    return !!db.prepare("SELECT 1 FROM boarding_attendance WHERE roll_number=? AND route_id=? AND event_type LIKE 'BOARDED%' AND datetime(timestamp) >= datetime(?) LIMIT 1")
+      .get(normalizeRoll(roll), routeId, cutoff);
+  };
 
   /* applications (were an in-memory Map → lost on restart) */
   const saveApplication = (a) => db.prepare(`INSERT INTO applications (id,roll_number,student_name,request_type,title,description,proof_url,requested_value,created_at)
@@ -568,59 +605,11 @@ export function createExtras(db) {
     });
   }
 
-  /* Fee, Pass & 1-Day Grace Pass Rules */
-  const getCurrentBillingCycle = () => process.env.CURRENT_BILLING_CYCLE || '2026-TERM-1';
-
-  const activateGracePass = (roll) => {
-    const s = getStudentRow(roll);
-    if (!s) return { success: false, error: 'Student record not found' };
-    const now = Date.now();
-    if (s.grace_until && s.grace_until > now) {
-      return { 
-        success: false, 
-        error: 'An emergency 1-day grace pass is already active for this account.',
-        graceUntil: s.grace_until 
-      };
-    }
-    const currentCycle = s.current_billing_cycle || getCurrentBillingCycle();
-    const effectiveGraceCount = (s.last_grace_cycle === currentCycle) ? (s.grace_count || 0) : 0;
-    // Strict limit: maximum 1 emergency grace pass per billing cycle for fee-due students
-    if (effectiveGraceCount >= 1 && (s.fee_status || 'DUE').toUpperCase() !== 'PAID') {
-      return { 
-        success: false, 
-        error: `Emergency 1-Day Grace Pass has already been used for billing cycle ${currentCycle}. Please clear outstanding transport fee or contact the Transport Scrutiny Desk.` 
-      };
-    }
-    const graceUntil = now + 24 * 3600 * 1000;
-    db.prepare('UPDATE students SET grace_until = ?, grace_count = ?, last_grace_cycle = ? WHERE roll_number = ?')
-      .run(graceUntil, effectiveGraceCount + 1, currentCycle, roll);
-    return { success: true, graceUntil };
-  };
-
-  const resetBillingCycle = (newCycle) => {
-    return db.prepare('UPDATE students SET current_billing_cycle = ?, grace_count = 0').run(newCycle).changes;
-  };
-
-  const setFeeStatus = (roll, status) => {
-    const isPaid = String(status).toUpperCase() === 'PAID';
-    return db.prepare('UPDATE students SET fee_status = ?, pass_status = ? WHERE roll_number = ?')
-      .run(isPaid ? 'PAID' : 'DUE', isPaid ? 'ACTIVE' : 'LOCKED', roll).changes > 0;
-  };
-
-  const canStudentTravel = (roll) => {
-    const s = getStudentRow(roll);
-    if (!s) return false;
-    const feePaid = (s.fee_status || '').toUpperCase() === 'PAID';
-    const passActive = (s.pass_status || '').toUpperCase() === 'ACTIVE';
-    const graceActive = Boolean(s.grace_until && s.grace_until > Date.now());
-    return (feePaid && passActive) || graceActive;
-  };
-
   /* Password Forced Change */
   const setMustChangePassword = (roll, val) =>
-    db.prepare('UPDATE students SET must_change_password = ? WHERE roll_number = ?').run(val ? 1 : 0, roll).changes > 0;
+    db.prepare('UPDATE students SET must_change_password = ? WHERE roll_number = ?').run(val ? 1 : 0, normalizeRoll(roll)).changes > 0;
   const clearMustChangePassword = (roll) =>
-    db.prepare('UPDATE students SET must_change_password = 0 WHERE roll_number = ?').run(roll).changes > 0;
+    db.prepare('UPDATE students SET must_change_password = 0 WHERE roll_number = ?').run(normalizeRoll(roll)).changes > 0;
 
   /* Route Helper & Exact Absence / Headcount Engine */
   function extractRouteNum(routeId) {
@@ -628,30 +617,40 @@ export function createExtras(db) {
     return m ? parseInt(m[0], 10) : null;
   }
 
+  function getIstDayStartUtcIso() {
+    const istOffsetMs = 5.5 * 3600 * 1000;
+    const istNow = new Date(Date.now() + istOffsetMs);
+    const istMidnightUtcMs = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate(), 0, 0, 0) - istOffsetMs;
+    return new Date(istMidnightUtcMs).toISOString().replace('T', ' ').slice(0, 19);
+  }
+
+  function routeSqlMatches(num) {
+    const numPad = num < 10 ? '0' + num : String(num);
+    return {
+      clause: `(LOWER(route_id) = ? OR LOWER(route_id) = ? OR LOWER(route_id) = ? OR LOWER(route_id) = ? OR LOWER(route_id) LIKE ? OR LOWER(route_id) LIKE ? OR LOWER(route_id) LIKE ? OR LOWER(route_id) LIKE ?)`,
+      args: [`route-${num}`, `route-${numPad}`, `route ${num}`, `route ${numPad}`, `route ${num} %`, `route ${numPad} %`, `route ${num}-%`, `route ${numPad}-%`],
+    };
+  }
+
   const getAssignedStudentCount = (routeId) => {
     const num = extractRouteNum(routeId);
-    if (!num) return 0;
-    const numPad = num < 10 ? '0' + num : String(num);
-    const r = db.prepare(`SELECT COUNT(*) as c FROM students 
-      WHERE (route_id = ? OR route_id = ? OR route_id = ? OR route_id LIKE ? OR route_id LIKE ? OR route_id LIKE ? OR route_id LIKE ?)
-        AND (verification_status IS NULL OR verification_status = 'VERIFIED')`)
-      .get(`route-${num}`, `Route ${num}`, `Route ${numPad}`, `Route ${num} %`, `Route ${numPad} %`, `Route ${num}-%`, `Route ${numPad}-%`);
+    if (num === null) return 0;
+    const { clause, args } = routeSqlMatches(num);
+    const r = db.prepare(`SELECT COUNT(*) as c FROM students WHERE ${clause} AND (verification_status IS NULL OR verification_status = 'VERIFIED')`).get(...args);
     return r?.c || 0;
   };
 
   const listStudentsForRoute = (routeId) => {
     const num = extractRouteNum(routeId);
-    if (!num) return [];
-    const numPad = num < 10 ? '0' + num : String(num);
-    return db.prepare(`SELECT * FROM students 
-      WHERE (route_id = ? OR route_id = ? OR route_id = ? OR route_id LIKE ? OR route_id LIKE ? OR route_id LIKE ? OR route_id LIKE ?)
-        AND (verification_status IS NULL OR verification_status = 'VERIFIED')`)
-      .all(`route-${num}`, `Route ${num}`, `Route ${numPad}`, `Route ${num} %`, `Route ${numPad} %`, `Route ${num}-%`, `Route ${numPad}-%`);
+    if (num === null) return [];
+    const { clause, args } = routeSqlMatches(num);
+    return db.prepare(`SELECT * FROM students WHERE ${clause} AND (verification_status IS NULL OR verification_status = 'VERIFIED')`).all(...args);
   };
 
   /* Durable Active Stop Timers (one active stop per bus route, persists across restarts) */
   const setStopTimer = (routeId, stopName, durationSeconds = 120) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return null;
     const norm = `route-${num}`;
     const nowMs = Date.now();
     const expiresAt = nowMs + durationSeconds * 1000;
@@ -668,7 +667,8 @@ export function createExtras(db) {
   };
 
   const getStopTimer = (routeId) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return null;
     const norm = `route-${num}`;
     const row = db.prepare('SELECT * FROM active_stop_timers WHERE route_id = ?').get(norm);
     if (!row) return null;
@@ -688,7 +688,8 @@ export function createExtras(db) {
   };
 
   const clearStopTimer = (routeId) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return;
     const norm = `route-${num}`;
     db.prepare('DELETE FROM active_stop_timers WHERE route_id = ?').run(norm);
   };
@@ -706,7 +707,8 @@ export function createExtras(db) {
   };
 
   const closeTripBoarding = (routeId) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return 0;
     const norm = `route-${num}`;
     const maxId = Number(db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM boarding_attendance').get()?.m || 0);
     db.prepare(`
@@ -721,14 +723,17 @@ export function createExtras(db) {
 
   const isBoardedToday = (roll, routeId) => {
     try {
-      const num = extractRouteNum(routeId) || 14;
+      const num = extractRouteNum(routeId);
+      if (num === null) return false;
       const boundary = tripBoundary(num);
+      const { clause, args } = routeSqlMatches(num);
+      const istStart = getIstDayStartUtcIso();
       const r = db.prepare(`
-        SELECT 1 FROM boarding_attendance 
-        WHERE roll_number = ? AND id > ? AND (route_id = ? OR route_id = ? OR route_id LIKE ?)
-          AND event_type LIKE 'BOARDED%' AND date(timestamp) = date('now')
+        SELECT 1 FROM boarding_attendance
+        WHERE UPPER(roll_number) = ? AND id > ? AND ${clause}
+          AND event_type LIKE 'BOARDED%' AND datetime(timestamp) >= datetime(?)
         LIMIT 1
-      `).get(roll, boundary, `route-${num}`, `Route ${num}`, `%Route ${num}%`);
+      `).get(normalizeRoll(roll), boundary, ...args, istStart);
       return Boolean(r);
     } catch {
       return false;
@@ -736,12 +741,15 @@ export function createExtras(db) {
   };
 
   const isOptedOutToday = (roll, routeId) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return false;
     const boundary = tripBoundary(num);
+    const { clause, args } = routeSqlMatches(num);
+    const istStart = getIstDayStartUtcIso();
     return !!db.prepare(`SELECT 1 FROM boarding_attendance
-      WHERE roll_number = ? AND id > ? AND (route_id = ? OR route_id = ? OR route_id LIKE ?)
-        AND event_type = 'NOT_COMING_OPT_OUT' AND date(timestamp) = date('now') LIMIT 1`)
-      .get(roll, boundary, `route-${num}`, `Route ${num}`, `%Route ${num}%`);
+      WHERE UPPER(roll_number) = ? AND id > ? AND ${clause}
+        AND event_type = 'NOT_COMING_OPT_OUT' AND datetime(timestamp) >= datetime(?) LIMIT 1`)
+      .get(normalizeRoll(roll), boundary, ...args, istStart);
   };
 
   const getPendingStopStudentCount = (routeId, stopName) => {
@@ -823,11 +831,12 @@ export function createExtras(db) {
   };
 
   const setTripState = (routeId, running, delayMinutes, headcount, startedAt = undefined) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return getTripState('route-51');
     const norm = `route-${num}`;
     const now = new Date().toISOString();
     const existing = db.prepare('SELECT running, started_at FROM trip_states WHERE route_id = ?').get(norm);
-    const isFreshTripStart = Boolean(running) && !existing?.running && startedAt !== undefined;
+    const isFreshTripStart = Boolean(running) && (!existing?.running || (startedAt !== undefined && startedAt !== existing?.started_at));
     const effectiveStartedAt = startedAt !== undefined ? startedAt : (existing?.started_at ?? null);
     if (isFreshTripStart) {
       db.prepare(`
@@ -861,30 +870,28 @@ export function createExtras(db) {
   };
 
   const recordTripSpeedSample = (routeId, rawSpeedKmh) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return { recorded: false, accepted: false };
     const norm = `route-${num}`;
-    const row = db.prepare('SELECT min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sum_kmh, speed_sample_count FROM trip_states WHERE route_id = ?').get(norm);
-    const next = computeNextSpeedStats(row ? {
+    const row = db.prepare('SELECT running, min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sum_kmh, speed_sample_count FROM trip_states WHERE route_id = ?').get(norm);
+    if (!row || !row.running) {
+      return { recorded: false, accepted: false, reason: 'TRIP_NOT_RUNNING' };
+    }
+    const next = computeNextSpeedStats({
       minSpeedKmh: row.min_speed_kmh,
       maxSpeedKmh: row.max_speed_kmh,
       avgSpeedKmh: row.avg_speed_kmh,
       speedSumKmh: row.speed_sum_kmh,
       speedSampleCount: row.speed_sample_count,
-    } : undefined, rawSpeedKmh);
+    }, rawSpeedKmh);
     if (!next.accepted) {
       return { recorded: false, ...next };
     }
-    const now = new Date().toISOString();
     db.prepare(`
-      INSERT INTO trip_states (route_id, running, delay_minutes, headcount, started_at, updated_at, min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sum_kmh, speed_sample_count)
-      VALUES (?, 1, 0, 0, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(route_id) DO UPDATE SET
-        min_speed_kmh = excluded.min_speed_kmh,
-        max_speed_kmh = excluded.max_speed_kmh,
-        avg_speed_kmh = excluded.avg_speed_kmh,
-        speed_sum_kmh = excluded.speed_sum_kmh,
-        speed_sample_count = excluded.speed_sample_count
-    `).run(norm, now, now, next.minSpeedKmh, next.maxSpeedKmh, next.avgSpeedKmh, next.speedSumKmh, next.speedSampleCount);
+      UPDATE trip_states
+      SET min_speed_kmh = ?, max_speed_kmh = ?, avg_speed_kmh = ?, speed_sum_kmh = ?, speed_sample_count = ?
+      WHERE route_id = ? AND running = 1
+    `).run(next.minSpeedKmh, next.maxSpeedKmh, next.avgSpeedKmh, next.speedSumKmh, next.speedSampleCount, norm);
     return { recorded: true, ...next };
   };
 
@@ -952,45 +959,44 @@ export function createExtras(db) {
   const saveOtp = (arg1, arg2, arg3, arg4) => {
     let roll, userType, phone, otp;
     if (arg3 === undefined) {
-      phone = String(arg1 || '');
-      otp = String(arg2 || '');
+      phone = String(arg1 || '').trim();
+      otp = String(arg2 || '').trim();
       roll = phone;
       userType = 'STUDENT';
     } else {
-      roll = String(arg1 || '');
-      userType = String(arg2 || 'STUDENT');
-      phone = String(arg3 || '');
-      otp = String(arg4 || '');
+      roll = normalizeRoll(arg1);
+      userType = String(arg2 || 'STUDENT').trim().toUpperCase();
+      phone = String(arg3 || '').trim();
+      otp = String(arg4 || '').trim();
     }
+    if (!roll || !phone || !otp) return;
     const expiresAt = Date.now() + 5 * 60 * 1000;
-    // Key by (account_roll, user_type, purpose). Resending a code preserves failed attempts.
-    const existing = db.prepare("SELECT attempts FROM otp_verifications WHERE account_roll = ? AND user_type = ? AND purpose = 'PHONE_VERIFY'")
-      .get(roll, userType);
-    const attempts = existing ? Number(existing.attempts || 0) : 0;
     db.prepare(`INSERT INTO otp_verifications
       (account_roll, user_type, purpose, phone_number, otp, expires_at, created_at, attempts)
-      VALUES (?, ?, 'PHONE_VERIFY', ?, ?, ?, ?, ?)
+      VALUES (?, ?, 'PHONE_VERIFY', ?, ?, ?, ?, 0)
       ON CONFLICT(account_roll, user_type, purpose) DO UPDATE SET
         phone_number = excluded.phone_number,
         otp = excluded.otp,
         expires_at = excluded.expires_at,
-        created_at = excluded.created_at`)
-      .run(roll, userType, phone, String(otp), expiresAt, Date.now(), attempts);
+        created_at = excluded.created_at,
+        attempts = 0`)
+      .run(roll, userType, phone, otp, expiresAt, Date.now());
   };
 
   const verifyOtp = (arg1, arg2, arg3, arg4) => {
     let roll, userType, phone, otp;
     if (arg3 === undefined) {
-      phone = String(arg1 || '');
-      otp = String(arg2 || '');
+      phone = String(arg1 || '').trim();
+      otp = String(arg2 || '').trim();
       roll = phone;
       userType = 'STUDENT';
     } else {
-      roll = String(arg1 || '');
-      userType = String(arg2 || 'STUDENT');
-      phone = String(arg3 || '');
-      otp = String(arg4 || '');
+      roll = normalizeRoll(arg1);
+      userType = String(arg2 || 'STUDENT').trim().toUpperCase();
+      phone = String(arg3 || '').trim();
+      otp = String(arg4 || '').trim();
     }
+    if (!roll || !phone || !otp) return false;
     const row = db.prepare(`SELECT * FROM otp_verifications
       WHERE account_roll = ? AND user_type = ? AND purpose = 'PHONE_VERIFY' AND expires_at > ?`)
       .get(roll, userType, Date.now());
@@ -1001,7 +1007,10 @@ export function createExtras(db) {
         .run(roll, userType);
       return false;
     }
-    if (row.phone_number === phone && row.otp === String(otp).trim()) {
+    const storedOtpBuf = Buffer.from(String(row.otp || ''));
+    const inputOtpBuf = Buffer.from(otp);
+    const otpOk = storedOtpBuf.length > 0 && storedOtpBuf.length === inputOtpBuf.length && crypto.timingSafeEqual(storedOtpBuf, inputOtpBuf);
+    if (row.phone_number === phone && otpOk) {
       db.prepare("DELETE FROM otp_verifications WHERE account_roll = ? AND user_type = ? AND purpose = 'PHONE_VERIFY'")
         .run(roll, userType);
       return true;
@@ -1144,12 +1153,21 @@ export function createExtras(db) {
     return row?.pin_hash || null;
   };
 
+  const getDriverSessionVersion = (routeId) => {
+    const normRoute = normalizeRouteTopologyId(routeId || 'route-51');
+    const row = db.prepare('SELECT COALESCE(session_version, 0) AS session_version FROM driver_pins WHERE route_id = ?').get(normRoute);
+    return Number(row?.session_version || 0);
+  };
+
   const setDriverPinHash = (routeId, pinHash) => {
     const normRoute = normalizeRouteTopologyId(routeId || 'route-51');
     db.prepare(`
-      INSERT INTO driver_pins (route_id, pin_hash, updated_at)
-      VALUES (?, ?, ?)
-      ON CONFLICT(route_id) DO UPDATE SET pin_hash = excluded.pin_hash, updated_at = excluded.updated_at
+      INSERT INTO driver_pins (route_id, pin_hash, updated_at, session_version)
+      VALUES (?, ?, ?, 1)
+      ON CONFLICT(route_id) DO UPDATE SET
+        pin_hash = excluded.pin_hash,
+        updated_at = excluded.updated_at,
+        session_version = COALESCE(driver_pins.session_version, 0) + 1
     `).run(normRoute, String(pinHash), Date.now());
     return true;
   };
@@ -1271,9 +1289,10 @@ export function createExtras(db) {
   };
 
   /* Route Optimization Engine (Server-Authoritative, Fail-Safe Area Skip) */
-  function computeRouteOptimization(routeId, day) {
+  function computeRouteOptimization(routeId, day, { persist = true } = {}) {
     const normRoute = normalizeRouteTopologyId(routeId);
-    const topology = ROUTE_TOPOLOGY[normRoute] || ROUTE_TOPOLOGY['route-14'];
+    const topology = ROUTE_TOPOLOGY[normRoute];
+    if (!topology) return null;
     const planRow = db.prepare('SELECT * FROM route_plans WHERE route_id = ? AND day = ?').get(normRoute, day);
     
     const locked = Boolean(planRow?.locked);
@@ -1281,14 +1300,16 @@ export function createExtras(db) {
     let overrideKeepClusters = [];
     try {
       if (planRow?.override_keep_clusters_json) {
-        overrideKeepClusters = JSON.parse(planRow.override_keep_clusters_json);
+        const parsed = JSON.parse(planRow.override_keep_clusters_json);
+        if (Array.isArray(parsed)) overrideKeepClusters = parsed;
       }
     } catch {}
 
     let lockedSkippedClusters = [];
     try {
       if (planRow?.skipped_clusters_json) {
-        lockedSkippedClusters = JSON.parse(planRow.skipped_clusters_json);
+        const parsed = JSON.parse(planRow.skipped_clusters_json);
+        if (Array.isArray(parsed)) lockedSkippedClusters = parsed;
       }
     } catch {}
 
@@ -1421,9 +1442,9 @@ export function createExtras(db) {
     }
     estimatedKmSaved = Number(estimatedKmSaved.toFixed(2));
 
-    // Persist plan if not locked
+    // Persist plan if not locked and persist=true
     const nowIso = new Date().toISOString();
-    if (!locked) {
+    if (!locked && persist) {
       db.prepare(`
         INSERT INTO route_plans (route_id, day, skipped_clusters_json, override_keep_clusters_json, locked, estimated_minutes_saved, estimated_km_saved, updated_at)
         VALUES (?, ?, ?, ?, 0, ?, ?, ?)
@@ -1473,6 +1494,7 @@ export function createExtras(db) {
 
   function setRoutePlanLock(routeId, day, lock) {
     const normRoute = normalizeRouteTopologyId(routeId);
+    if (!ROUTE_TOPOLOGY[normRoute]) return null;
     const nowIso = new Date().toISOString();
     let skippedJson = '[]';
     if (lock) {
@@ -1498,12 +1520,14 @@ export function createExtras(db) {
 
   function setClusterOverride(routeId, day, clusterId, keep) {
     const normRoute = normalizeRouteTopologyId(routeId);
+    if (!ROUTE_TOPOLOGY[normRoute]) return null;
     const nowIso = new Date().toISOString();
     const existing = db.prepare('SELECT * FROM route_plans WHERE route_id = ? AND day = ?').get(normRoute, day);
     let overrides = [];
     try {
       if (existing?.override_keep_clusters_json) {
-        overrides = JSON.parse(existing.override_keep_clusters_json);
+        const parsed = JSON.parse(existing.override_keep_clusters_json);
+        if (Array.isArray(parsed)) overrides = parsed;
       }
     } catch {}
     if (keep) {
@@ -1514,11 +1538,22 @@ export function createExtras(db) {
     if (!existing) {
       db.prepare(`INSERT INTO route_plans (route_id, day, skipped_clusters_json, override_keep_clusters_json, locked, updated_at)
         VALUES (?, ?, '[]', ?, 0, ?)`).run(normRoute, day, JSON.stringify(overrides), nowIso);
+    } else if (existing.locked) {
+      let lockedSkipped = [];
+      try {
+        const parsed = JSON.parse(existing.skipped_clusters_json || '[]');
+        if (Array.isArray(parsed)) lockedSkipped = parsed;
+      } catch {}
+      if (keep) {
+        lockedSkipped = lockedSkipped.filter((c) => c !== clusterId);
+      }
+      db.prepare('UPDATE route_plans SET override_keep_clusters_json = ?, skipped_clusters_json = ?, updated_at = ? WHERE route_id = ? AND day = ?')
+        .run(JSON.stringify(overrides), JSON.stringify(lockedSkipped), nowIso, normRoute, day);
     } else {
       db.prepare('UPDATE route_plans SET override_keep_clusters_json = ?, updated_at = ? WHERE route_id = ? AND day = ?')
         .run(JSON.stringify(overrides), nowIso, normRoute, day);
     }
-    return computeRouteOptimization(normRoute, day);
+    return computeRouteOptimization(normRoute, day, { persist: true });
   }
 
   function getRoutePlan(routeId, day) {
@@ -1542,8 +1577,13 @@ export function createExtras(db) {
     return true;
   }
 
-  function deletePushSubscription(endpoint) {
+  function deletePushSubscription(endpoint, rollNumber = null) {
     if (!endpoint) return false;
+    if (rollNumber) {
+      const res = db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ? AND UPPER(roll_number) = UPPER(?)')
+        .run(String(endpoint).trim(), String(rollNumber).trim());
+      return res.changes > 0;
+    }
     const res = db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(String(endpoint).trim());
     return res.changes > 0;
   }
@@ -1792,25 +1832,23 @@ export function createExtras(db) {
       recordedAt
     );
 
-    try {
-      db.prepare('DELETE FROM stop_dwell_logs WHERE recorded_at < ?').run(recordedAt - 60 * 864e5);
-    } catch {}
-
     return { routeId: normRoute, stopId, stopName, arrivedAt: arrivedAtIso, departedAt: departedAtIso, dwellSec: cleanSec, flag, recordedAt };
   }
 
   function hasRecentStopDwell(routeId, stopId, windowMs = 30_000) {
     const normRoute = normalizeRouteTopologyId(routeId);
     const cleanStopId = String(stopId || '').trim() || 'stop';
-    const cutoffMs = Date.now() - Math.max(0, Number(windowMs) || 30_000);
+    const w = Number(windowMs);
+    const cutoffMs = Date.now() - Math.max(0, Number.isFinite(w) ? w : 30_000);
     const row = db
       .prepare('SELECT 1 FROM stop_dwell_logs WHERE route_id = ? AND stop_id = ? AND recorded_at >= ? LIMIT 1')
       .get(normRoute, cleanStopId, cutoffMs);
     return Boolean(row);
   }
 
-  function getDriverUtilityLogs(routeId = null, limit = 100) {
-    const safeLimit = Math.max(1, Math.min(500, Math.round(Number(limit) || 100)));
+  function getDriverUtilityLogs(routeId = null, limit = 100, maxCap = 500) {
+    const cap = Math.max(1, Math.min(5000, Math.round(Number(maxCap) || 500)));
+    const safeLimit = Math.max(1, Math.min(cap, Math.round(Number(limit) || 100)));
     if (routeId) {
       const normRoute = normalizeRouteTopologyId(routeId);
       return db.prepare('SELECT * FROM stop_dwell_logs WHERE route_id = ? ORDER BY recorded_at DESC, id DESC LIMIT ?')
@@ -1902,7 +1940,7 @@ export function createExtras(db) {
       };
     }
 
-    db.prepare("UPDATE students SET verification_status = 'REJECTED' WHERE roll_number = ?").run(roll);
+    db.prepare("UPDATE students SET verification_status = 'REJECTED', session_version = COALESCE(session_version, 0) + 1 WHERE roll_number = ?").run(roll);
     return {
       success: true,
       rollNumber: roll,
@@ -1992,24 +2030,29 @@ export function createExtras(db) {
         return { ok: false, reason: 'ROLL_EXISTS' };
       }
 
-      const nextName = updates.name !== undefined ? String(updates.name).trim() || existing.name : existing.name;
+      const nextName = updates.name != null ? String(updates.name).trim() || existing.name : existing.name;
       const nextRiderType =
-        updates.riderType !== undefined
+        updates.riderType != null
           ? (String(updates.riderType).trim().toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT')
           : (existing.rider_type || 'STUDENT');
       const nextProgram = nextRiderType === 'FACULTY' ? 'Faculty' : (existing.program === 'Faculty' ? 'B.Tech' : (existing.program || 'B.Tech'));
-      const nextRoute = updates.routeId !== undefined ? normalizeRouteTopologyId(updates.routeId) : existing.route_id;
-      const nextPickupStop = updates.pickupStop !== undefined ? String(updates.pickupStop).trim() || existing.pickup_stop : existing.pickup_stop;
+      const nextRoute = updates.routeId != null && String(updates.routeId).trim()
+        ? normalizeRouteTopologyId(updates.routeId)
+        : existing.route_id;
+      const nextPickupStop = updates.pickupStop != null ? String(updates.pickupStop).trim() || existing.pickup_stop : existing.pickup_stop;
+      const routeOrStopChanged = nextRoute !== existing.route_id || nextPickupStop !== existing.pickup_stop;
       const resolved = resolveStopForStudent(nextRoute, nextPickupStop);
+      const nextStopId = resolved?.stopId ?? (routeOrStopChanged ? null : (existing.stop_id || null));
+      const nextClusterId = resolved?.areaClusterId ?? (routeOrStopChanged ? null : (existing.area_cluster_id || null));
       const nextPhone =
-        updates.phone !== undefined
-          ? String(updates.phone || '').replace(/\D/g, '').slice(-10)
+        updates.phone != null
+          ? String(updates.phone).replace(/\D/g, '').slice(-10)
           : (existing.student_phone || '');
       const nextEmail =
-        updates.email !== undefined
-          ? String(updates.email || '').trim().toLowerCase()
+        updates.email != null
+          ? String(updates.email).trim().toLowerCase()
           : (existing.email || '');
-      const rawVerif = updates.verificationStatus !== undefined ? String(updates.verificationStatus).trim().toUpperCase() : null;
+      const rawVerif = updates.verificationStatus != null ? String(updates.verificationStatus).trim().toUpperCase() : null;
       const nextVerif = ['VERIFIED', 'PENDING_VERIFICATION', 'REJECTED'].includes(rawVerif || '')
         ? rawVerif
         : (existing.verification_status || 'VERIFIED');
@@ -2040,8 +2083,8 @@ export function createExtras(db) {
         nextProgram,
         nextRoute,
         nextPickupStop,
-        resolved?.stopId || existing.stop_id || null,
-        resolved?.areaClusterId || existing.area_cluster_id || null,
+        nextStopId,
+        nextClusterId,
         nextPhone,
         nextEmail,
         nextVerif,
@@ -2052,6 +2095,18 @@ export function createExtras(db) {
       );
 
       if (nextRoll !== existing.roll_number) {
+        if (hasTable('absences')) {
+          db.prepare('DELETE FROM absences WHERE UPPER(roll_number) = UPPER(?) AND day IN (SELECT day FROM absences WHERE UPPER(roll_number) = UPPER(?))')
+            .run(nextRoll, existing.roll_number);
+        }
+        if (hasTable('notification_preferences')) {
+          db.prepare('DELETE FROM notification_preferences WHERE UPPER(roll_number) = UPPER(?) AND user_type IN (SELECT user_type FROM notification_preferences WHERE UPPER(roll_number) = UPPER(?))')
+            .run(nextRoll, existing.roll_number);
+        }
+        if (hasTable('otp_verifications')) {
+          db.prepare('DELETE FROM otp_verifications WHERE UPPER(account_roll) = UPPER(?)')
+            .run(nextRoll);
+        }
         const rollTables = [
           ['boarding_attendance', 'roll_number'],
           ['absences', 'roll_number'],
@@ -2061,6 +2116,10 @@ export function createExtras(db) {
           ['notification_preferences', 'roll_number'],
           ['mobile_notifications', 'roll_number'],
           ['ride_feedback', 'roll_number'],
+          ['return_trip_changes', 'roll_number'],
+          ['lost_item_claims', 'roll_number'],
+          ['lost_and_found', 'reporter_sub'],
+          ['technical_feedback', 'reporter_sub'],
           ['otp_verifications', 'account_roll'],
         ];
         for (const [tbl, col] of rollTables) {
@@ -2089,6 +2148,10 @@ export function createExtras(db) {
         ['notification_preferences', 'roll_number'],
         ['mobile_notifications', 'roll_number'],
         ['ride_feedback', 'roll_number'],
+        ['return_trip_changes', 'roll_number'],
+        ['lost_item_claims', 'roll_number'],
+        ['lost_and_found', 'reporter_sub'],
+        ['technical_feedback', 'reporter_sub'],
         ['otp_verifications', 'account_roll'],
       ];
       for (const [tbl, col] of rollTables) {
@@ -2131,24 +2194,46 @@ export function createExtras(db) {
   }
 
   function updateTechnicalFeedbackStatus(id, status, adminNote = '') {
-    const cleanStatus = ['OPEN', 'IN_PROGRESS', 'RESOLVED'].includes(String(status || '').toUpperCase())
-      ? String(status).toUpperCase()
-      : 'RESOLVED';
+    const upper = String(status || '').toUpperCase();
+    if (!['OPEN', 'IN_PROGRESS', 'RESOLVED'].includes(upper)) return null;
     const r = db.prepare('UPDATE technical_feedback SET status = ?, admin_note = ? WHERE id = ?')
-      .run(cleanStatus, String(adminNote || '').slice(0, 500), Number(id));
+      .run(upper, String(adminNote || '').slice(0, 500), Number(id));
     if (r.changes === 0) return null;
     return db.prepare('SELECT * FROM technical_feedback WHERE id = ?').get(Number(id));
   }
 
+  function setRouteDriverName(routeId, driverName) {
+    const normRoute = normalizeRouteTopologyId(routeId);
+    if (!ROUTE_TOPOLOGY[normRoute]) return null;
+    const cleanName = String(driverName || '').trim().slice(0, 80);
+    if (!cleanName) return null;
+    return tx(() => {
+      db.prepare(`
+        INSERT INTO trip_states (route_id, running, delay_minutes, headcount, driver_name, updated_at)
+        VALUES (?, 0, 0, 0, ?, ?)
+        ON CONFLICT(route_id) DO UPDATE SET
+          driver_name = excluded.driver_name,
+          updated_at = excluded.updated_at
+      `).run(normRoute, cleanName, new Date().toISOString());
+      return { routeId: normRoute, driverName: cleanName };
+    });
+  }
+
+  function getRouteDriverName(routeId) {
+    const normRoute = normalizeRouteTopologyId(routeId);
+    const row = db.prepare('SELECT driver_name FROM trip_states WHERE route_id = ?').get(normRoute);
+    return row?.driver_name || null;
+  }
+
   return { migrate, tx, getStudentRow, setPasswordHash, updateStudentEmail, touchLastActive, getSessionVersion, isSessionCurrent, revokeStudentSessions, createStudent, claimEvent, pruneEvents, recentCheckIn,
     saveApplication, listApplications, getApplication, reviewApplication, createLinkCode, consumeLinkCode, createParentCode, redeemParentCode,
-    activateGracePass, setFeeStatus, canStudentTravel, setAbsence, isAbsent, listAbsences, countAbsencesForRoute, getAssignedStudentCount, listStudentsForRoute,
+    setAbsence, isAbsent, listAbsences, countAbsencesForRoute, getAssignedStudentCount, listStudentsForRoute,
     getTripState, setTripState, recordTripSpeedSample, setMustChangePassword, clearMustChangePassword,
     createIncident, listIncidents, resolveIncident, createAnnouncement, listAnnouncements, deleteAnnouncement,
     reportLostItem, listLostItems, resolveLostItem, saveFeedback, listFeedback,
-    saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, saveDriverResetCode, verifyDriverResetCode, getDriverPinHash, setDriverPinHash, listActivePasswordResetRequests,
+    saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, saveDriverResetCode, verifyDriverResetCode, getDriverPinHash, getDriverSessionVersion, setDriverPinHash, listActivePasswordResetRequests,
     updateStudentPhone, saveUnverifiedStudentPhone, updateParentPhone, updateStudentPhoneVerified, updateParentPhoneVerified, logNotification, listNotifications,
-    getNotificationPreferences, saveNotificationPreferences, resetBillingCycle,
+    getNotificationPreferences, saveNotificationPreferences,
     setStopTimer, getStopTimer, clearStopTimer, clearStopTimerIfNoPending, getPendingStopStudentCount, closeTripBoarding, isBoardedToday, isOptedOutToday,
     computeRouteOptimization, setRoutePlanLock, setClusterOverride, getRoutePlan,
     savePushSubscription, deletePushSubscription, listPushSubscriptions,
@@ -2158,5 +2243,6 @@ export function createExtras(db) {
     createPendingStudent, listPendingVerifications, verifyStudentRegistration,
     getAdminUser, hasAnyActiveAdmin, listAdminUsers, createAdminUser, setAdminUserActive, setAdminPasswordHash,
     updateStudentAdmin, deleteStudentAdmin,
-    saveTechnicalFeedback, listTechnicalFeedback, updateTechnicalFeedbackStatus };
+    saveTechnicalFeedback, listTechnicalFeedback, updateTechnicalFeedbackStatus,
+    setRouteDriverName, getRouteDriverName };
 }

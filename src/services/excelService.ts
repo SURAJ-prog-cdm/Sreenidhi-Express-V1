@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { enqueue, flush, pendingCount, startAutoFlush, subOf } from './eventQueue';
 import { INITIAL_BUS_FLEET } from '../data/sreenidhiData';
 
@@ -29,17 +30,23 @@ export interface BufferedEvent {
 
 const AUTH_SESSION_KEY = 'transitpulse_active_student_session_v1';
 const AUTH_TOKEN_KEY = 'transitpulse_auth_token_v1';
+const safeUuid = (): string =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 class ExcelService {
   private serverBaseUrl = '';
+  private refreshInFlight: Promise<{ ok: boolean; expired?: boolean }> | null = null;
 
   constructor() {
-    if (typeof window !== 'undefined' && window.location.origin && window.location.origin.startsWith('http') && window.location.protocol !== 'capacitor:' && window.location.protocol !== 'ionic:') {
+    const isNative = typeof window !== 'undefined' && Capacitor.isNativePlatform();
+    if (!isNative && typeof window !== 'undefined' && window.location.origin && window.location.origin.startsWith('http') && window.location.protocol !== 'capacitor:' && window.location.protocol !== 'ionic:') {
       // In web browser (desktop or mobile phone): use the exact host/origin serving the app
       this.serverBaseUrl = window.location.origin;
     } else {
       const envBase = (import.meta as any).env?.VITE_API_BASE_URL;
-      this.serverBaseUrl = envBase ? envBase.replace(/\/$/, '') : 'http://localhost:3001';
+      this.serverBaseUrl = envBase ? envBase.replace(/\/$/, '') : 'https://sreenidhi-express-r87g.onrender.com';
     }
 
     if (typeof window !== 'undefined') {
@@ -135,7 +142,7 @@ class ExcelService {
       const res = await fetch(`${this.serverBaseUrl}/api/boarding/check-in`, {
         method: 'POST',
         headers: this.authHeaders(),
-        body: JSON.stringify({ ...args, eventId: `CI-${crypto.randomUUID()}`, clientTime: new Date().toISOString() }),
+        body: JSON.stringify({ ...args, eventId: `CI-${safeUuid()}`, clientTime: new Date().toISOString() }),
         signal: AbortSignal.timeout(10000),
       });
       const data = await res.json().catch(() => ({}));
@@ -306,12 +313,22 @@ class ExcelService {
   public subscribeBusLiveStream(_routeId: string, onTelemetry: (data: any) => void, onStatus?: (e: { type: string; data: any }) => void): () => void {
     if (typeof window === 'undefined' || !window.EventSource) return () => {};
     let es: EventSource | null = null, stopped = false, retry = 0;
+    let retryTimer: number | null = null;
+    const scheduleReconnect = () => {
+      if (stopped) return;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      retryTimer = window.setTimeout(() => {
+        retryTimer = null;
+        void connect();
+      }, Math.min(30000, 1000 * 2 ** retry++));
+    };
     const connect = async () => {
       if (stopped) return;
       try {
         const r = await fetch(`${this.serverBaseUrl}/api/bus/stream-ticket`, { method: 'POST', headers: this.authHeaders(), signal: AbortSignal.timeout(8000) });
         if (!r.ok) throw new Error('ticket');
         const { ticket } = await r.json();
+        if (stopped) return;
         es = new EventSource(`${this.serverBaseUrl}/api/bus/live-stream?ticket=${encodeURIComponent(ticket)}`);
         es.onopen = () => { retry = 0; };
         es.onmessage = (event) => {
@@ -321,13 +338,21 @@ class ExcelService {
             else onStatus?.(p); // BUS_STALE / BUS_RECOVERED: show "bus went silent" to students
           } catch {}
         };
-        es.onerror = () => { es?.close(); setTimeout(connect, Math.min(30000, 1000 * 2 ** retry++)); };
+        es.onerror = () => { es?.close(); es = null; scheduleReconnect(); };
       } catch {
-        setTimeout(connect, Math.min(30000, 1000 * 2 ** retry++));
+        scheduleReconnect();
       }
     };
     void connect();
-    return () => { stopped = true; es?.close(); };
+    return () => {
+      stopped = true;
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      es?.close();
+      es = null;
+    };
   }
 
   public async submitApplication(payload: Record<string, any>): Promise<{ success: boolean; application?: any }> {
@@ -393,92 +418,6 @@ class ExcelService {
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
-    }
-  }
-
-  /* ---------------- Digital Bus Pass & Grace Pass ---------------- */
-  public async getPassStatus(): Promise<{ feeStatus: string; isGraceActive: boolean; graceUntil: number; canTravel: boolean; passStatus: string; offlineCached?: boolean }> {
-    const session = this.getSavedAuthSession();
-    const token = this.getAuthToken();
-    const currentRoll = session?.rollNumber || session?.roll_number || subOf(token) || '';
-
-    try {
-      const res = await fetch(`${this.serverBaseUrl}/api/students/me/pass`, { headers: this.authHeaders(), signal: AbortSignal.timeout(5000) });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const d = await res.json();
-      const statusObj = {
-        feeStatus: d.feeStatus || 'UNAVAILABLE',
-        isGraceActive: Boolean(d.isGraceActive),
-        graceUntil: d.graceUntil || 0,
-        canTravel: Boolean(d.canTravel),
-        passStatus: d.passStatus || 'ACTIVE',
-        offlineCached: false,
-      };
-
-      // Persist lightweight snapshot to localStorage
-      if (typeof window !== 'undefined' && currentRoll) {
-        try {
-          const snapshot = {
-            rollNumber: currentRoll,
-            name: session?.name || session?.student_name || '',
-            routeId: session?.routeId || session?.route_id || '',
-            pickupStop: session?.pickupStop || session?.pickup_stop || '',
-            feeStatus: statusObj.feeStatus,
-            passStatus: statusObj.passStatus,
-            canTravel: statusObj.canTravel,
-            cachedAt: Date.now(),
-          };
-          localStorage.setItem('sreenidhi_offline_pass_v1', JSON.stringify(snapshot));
-        } catch { }
-      }
-
-      return statusObj;
-    } catch {
-      // Offline fallback: check cached snapshot (< 7 days old) for logged-in roll number
-      if (typeof window !== 'undefined' && currentRoll) {
-        try {
-          const raw = localStorage.getItem('sreenidhi_offline_pass_v1');
-          if (raw) {
-            const cached = JSON.parse(raw);
-            const isFresh = Date.now() - (cached.cachedAt || 0) < 7 * 86400000;
-            if (cached && (cached.rollNumber === currentRoll || !currentRoll) && isFresh) {
-              return {
-                feeStatus: cached.feeStatus || 'PAID',
-                isGraceActive: false,
-                graceUntil: 0,
-                canTravel: cached.canTravel !== undefined ? Boolean(cached.canTravel) : true,
-                passStatus: cached.passStatus || 'ACTIVE',
-                offlineCached: true,
-              };
-            }
-          }
-        } catch { }
-      }
-
-      return { feeStatus: 'UNAVAILABLE', isGraceActive: false, graceUntil: 0, canTravel: false, passStatus: 'UNAVAILABLE', offlineCached: false };
-    }
-  }
-
-  public async activateGracePass(): Promise<{ success: boolean; validUntilText?: string; message?: string }> {
-    try {
-      const res = await fetch(`${this.serverBaseUrl}/api/students/grace`, { method: 'POST', headers: this.authHeaders(), signal: AbortSignal.timeout(8000) });
-      const data = await res.json();
-      return { success: res.ok, validUntilText: data.validUntilText, message: data.error };
-    } catch (err: any) {
-      return { success: false, message: err?.message || 'Network error' };
-    }
-  }
-
-  public async setAdminFeeStatus(rollNumber: string, status: 'PAID' | 'DUE'): Promise<boolean> {
-    try {
-      const res = await fetch(`${this.serverBaseUrl}/api/admin/fee`, {
-        method: 'POST',
-        headers: this.authHeaders(),
-        body: JSON.stringify({ rollNumber, status }),
-      });
-      return res.ok;
-    } catch {
-      return false;
     }
   }
 
@@ -973,7 +912,7 @@ class ExcelService {
   public async setAbsenceTomorrow(
     on: boolean,
     rollNumber?: string,
-    day?: 'TODAY' | 'TOMORROW',
+    day?: 'TODAY' | 'TODAY_EVENING' | 'TOMORROW',
   ): Promise<{ ok: boolean; status: number; locked?: boolean; lockReason?: string | null; cutoffIso?: string | null; error?: string; routePlan?: any }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/students/absence`, {
@@ -1070,6 +1009,7 @@ class ExcelService {
     speedSampleCount?: number;
     isBackupGps?: boolean;
     telemetrySource?: string | null;
+    driverName?: string | null;
   }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/bus/state/${encodeURIComponent(routeId)}`, { headers: this.authHeaders() });
@@ -1089,9 +1029,26 @@ class ExcelService {
         speedSampleCount: Number(d.speedSampleCount || 0),
         isBackupGps: Boolean(d.isBackupGps),
         telemetrySource: d.telemetrySource ?? null,
+        driverName: d.driverName ?? null,
       };
     } catch {
       return { running: false, delayMinutes: 0, headcount: 0, startedAt: null, expectedTomorrow: 0, absentTomorrowCount: 0, hasRosterData: false };
+    }
+  }
+
+  public async swapRouteDriver(routeId: string, driverName: string): Promise<{ success: boolean; driverName?: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/admin/routes/${encodeURIComponent(routeId)}/driver`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        body: JSON.stringify({ driverName }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return { success: false };
+      const data = await res.json();
+      return { success: true, driverName: data.driverName };
+    } catch {
+      return { success: false };
     }
   }
 
@@ -1567,48 +1524,9 @@ class ExcelService {
       });
       if (!res.ok) return null;
       const data = await res.json();
-      const s = data.student || null;
-
-      // Update offline pass cache with latest profile details if available
-      if (typeof window !== 'undefined' && s) {
-        try {
-          const roll = s.roll_number || s.rollNumber || '';
-          const existingRaw = localStorage.getItem('sreenidhi_offline_pass_v1');
-          let existing: any = {};
-          if (existingRaw) {
-            try { existing = JSON.parse(existingRaw); } catch { }
-          }
-          const snapshot = {
-            rollNumber: roll || existing.rollNumber || '',
-            name: s.student_name || s.name || existing.name || '',
-            routeId: s.route_id || s.routeId || existing.routeId || '',
-            pickupStop: s.pickup_stop || s.pickupStop || existing.pickupStop || '',
-            feeStatus: s.fee_status || s.feeStatus || existing.feeStatus || 'PAID',
-            passStatus: s.pass_status || s.passStatus || existing.passStatus || 'ACTIVE',
-            canTravel: s.can_travel !== undefined ? Boolean(s.can_travel) : (existing.canTravel !== undefined ? existing.canTravel : true),
-            cachedAt: Date.now(),
-          };
-          localStorage.setItem('sreenidhi_offline_pass_v1', JSON.stringify(snapshot));
-        } catch { }
-      }
-
-      return s;
+      return data.student || null;
     } catch {
       return null;
-    }
-  }
-
-  public async resetBillingCycle(newCycle?: string): Promise<{ success: boolean; resetCount?: number; newCycle?: string }> {
-    try {
-      const res = await fetch(`${this.serverBaseUrl}/api/admin/billing-cycle/reset`, {
-        method: 'POST',
-        headers: this.authHeaders(),
-        body: JSON.stringify({ newCycle }),
-        signal: AbortSignal.timeout(8000),
-      });
-      return res.ok ? await res.json() : { success: false };
-    } catch {
-      return { success: false };
     }
   }
 
@@ -1680,28 +1598,34 @@ class ExcelService {
     if (!this.getAuthToken()) {
       return { ok: false, expired: true };
     }
-    try {
-      const res = await fetch(`${this.serverBaseUrl}/api/auth/refresh`, {
-        method: 'POST',
-        headers: this.authHeaders(),
-        signal: AbortSignal.timeout(15000),
-      });
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        if (data?.token) {
-          this.setAuthToken(data.token);
-          return { ok: true };
+    if (this.refreshInFlight) return this.refreshInFlight;
+    this.refreshInFlight = (async () => {
+      try {
+        const res = await fetch(`${this.serverBaseUrl}/api/auth/refresh`, {
+          method: 'POST',
+          headers: this.authHeaders(),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data?.token) {
+            this.setAuthToken(data.token);
+            return { ok: true };
+          }
+          return { ok: false, expired: false };
+        }
+        if (res.status === 401) {
+          this.clearAuthSession();
+          return { ok: false, expired: true };
         }
         return { ok: false, expired: false };
+      } catch {
+        return { ok: false, expired: false };
+      } finally {
+        this.refreshInFlight = null;
       }
-      if (res.status === 401) {
-        this.clearAuthSession();
-        return { ok: false, expired: true };
-      }
-      return { ok: false, expired: false };
-    } catch {
-      return { ok: false, expired: false };
-    }
+    })();
+    return this.refreshInFlight;
   }
 
   /**
@@ -1725,7 +1649,7 @@ class ExcelService {
     setTimeout(() => {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    }, 150);
+    }, 60_000);
   }
 
   /* ---------------- Web Push Subscriptions (VAPID, ₹0) ---------------- */

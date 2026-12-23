@@ -1,5 +1,5 @@
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.6.0';
+const CACHE_NAME = 'sreenidhi-express-v20.6.2';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -50,16 +50,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Strict Bypass: Never intercept /api/*, /api/bus/live-stream (SSE), or external map/OSRM/firebase tiles
-  if (
-    url.pathname.startsWith('/api') ||
-    url.hostname.includes('tile.openstreetmap.org') ||
-    url.hostname.includes('router.project-osrm.org') ||
-    url.hostname.includes('firebase') ||
-    url.hostname.includes('firebaseio.com') ||
-    url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('basemaps.cartocdn.com')
-  ) {
+  // Strict Bypass: Only intercept same-origin requests and never intercept /api/*
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api')) {
     return;
   }
 
@@ -119,7 +111,8 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
         return fetch(req)
           .then((networkRes) => {
-            if (networkRes && networkRes.ok) {
+            const ct = networkRes.headers.get('content-type') || '';
+            if (networkRes && networkRes.ok && !ct.includes('text/html')) {
               const resClone = networkRes.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
             }

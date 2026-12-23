@@ -18,16 +18,16 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('react/') || id.includes('react-dom/')) {
+            if (/[/\\]node_modules[/\\](react|react-dom|scheduler)[/\\]/.test(id)) {
               return 'vendor-react';
             }
-            if (id.includes('firebase')) {
+            if (/[/\\]node_modules[/\\](@firebase|firebase)[/\\]/.test(id)) {
               return 'vendor-firebase';
             }
-            if (id.includes('lucide-react')) {
+            if (/[/\\]node_modules[/\\]lucide-react[/\\]/.test(id)) {
               return 'vendor-lucide';
             }
-            if (id.includes('xlsx')) {
+            if (/[/\\]node_modules[/\\]xlsx[/\\]/.test(id)) {
               return 'vendor-xlsx';
             }
           }

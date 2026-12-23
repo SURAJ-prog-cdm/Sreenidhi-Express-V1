@@ -233,9 +233,8 @@ export const DriverConsole: React.FC = () => {
       const crumbs = getStoredBreadcrumbs();
       if (crumbs.length > 0 && tripRunning) {
         const latest = crumbs[crumbs.length - 1];
-        clearBreadcrumbs();
         if (latest) {
-          void excelService.sendBusTelemetry({
+          const ok = await excelService.sendBusTelemetry({
             routeId: activeBus.routeId,
             lat: latest.lat,
             lng: latest.lng,
@@ -247,6 +246,7 @@ export const DriverConsole: React.FC = () => {
             accuracyM: latest.accuracyM ?? null,
             source: 'PHONE_GPS',
           });
+          if (ok) clearBreadcrumbs();
         }
       }
     };
@@ -282,7 +282,7 @@ export const DriverConsole: React.FC = () => {
   // Auto-bind Phone GPS + WakeLock once if DriverConsole opens with an already-running trip
   const autoGpsBoundRef = useRef<boolean>(false);
   useEffect(() => {
-    if (!tripRunning) {
+    if (!tripRunning || currentUser?.role !== 'DRIVER') {
       autoGpsBoundRef.current = false;
       return;
     }
@@ -291,7 +291,7 @@ export const DriverConsole: React.FC = () => {
       void nativeDeviceService.acquireWakeLock().then(setWakeLockActive);
       void setLivePhoneGps(true);
     }
-  }, [tripRunning, livePhoneGpsActive, setLivePhoneGps]);
+  }, [tripRunning, currentUser?.role, livePhoneGpsActive, setLivePhoneGps]);
 
   // Sync trip state and tomorrow's headcount on mount
   useEffect(() => {
@@ -430,13 +430,14 @@ export const DriverConsole: React.FC = () => {
     pushToast('success', 'Stop Boarded', `Authoritatively checked-in ${count} passengers at ${currentStop.name}.`);
   };
 
-  const handleCheckInIndividualStudent = async (studentId: string, studentName?: string) => {
+  const handleCheckInIndividualStudent = async (studentId: string, studentName?: string, stopNameOverride?: string) => {
     simulateGateProximityBoarding(studentId);
     audioSpeechService.playBleBoardingChime();
     const st = busStudents.find((s) => s.id === studentId);
     const roll = st?.rollNumber || studentId;
     const name = studentName || st?.name || 'Student';
-    await excelService.boardStop(currentStop.name, 1, [{ rollNumber: roll, name }]);
+    const targetStopName = stopNameOverride || currentStop.name;
+    await excelService.boardStop(targetStopName, 1, [{ rollNumber: roll, name }]);
     setManualPassengerCount((prev) => Math.min(activeBus.capacity, prev + 1));
     pushToast('success', 'Student Boarded', `Verified check-in for student ${name} (${roll}).`);
   };
@@ -556,7 +557,10 @@ export const DriverConsole: React.FC = () => {
           lastDepartedStopRef.current = { stopId: currentStop.id, timestampMs: Date.now() };
         }
         autoArrivedStopIdRef.current = null;
-        const stepsToAdvance = caughtStopIdx - activeBus.currentStopIndex;
+        const stepsToAdvance = Math.min(
+          caughtStopIdx - activeBus.currentStopIndex,
+          Math.max(0, activeBus.stops.length - 1 - activeBus.currentStopIndex),
+        );
         for (let s = 0; s < stepsToAdvance; s++) {
           stepBusForward(activeBus.routeId);
         }
@@ -577,7 +581,7 @@ export const DriverConsole: React.FC = () => {
     (s) => s.boardingStatus === 'OVERSLEPT',
   );
 
-  const loadPercentage = Math.round((boardedCount / Math.max(activeBus.capacity || 1, 1)) * 100);
+  const loadPercentage = Math.min(100, Math.round((boardedCount / Math.max(activeBus.capacity || 1, 1)) * 100));
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 pb-16 antialiased">
@@ -1108,7 +1112,7 @@ export const DriverConsole: React.FC = () => {
                                       {st.boardingStatus !== 'ON_BOARD' && st.boardingStatus !== 'NOT_COMING' && (
                                         <button
                                           type="button"
-                                          onClick={() => handleCheckInIndividualStudent(st.id, st.name)}
+                                          onClick={() => handleCheckInIndividualStudent(st.id, st.name, stop.name)}
                                           className="electric-cta rounded-lg px-2.5 py-0.5 text-[10px] font-bold text-white cursor-pointer"
                                         >
                                           Board

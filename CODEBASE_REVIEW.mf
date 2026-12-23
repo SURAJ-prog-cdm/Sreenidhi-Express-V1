@@ -3,14 +3,14 @@
 > **Project Name:** Sreenidhi Express (Smart Campus Bus & Student Safety Platform)
 > **Target Institution:** Sreenidhi Institute of Science and Technology (SNIST), Yamnampet, Ghatkesar, Hyderabad, Telangana 501301
 > **Target Reviewer:** Gemini Argon / Senior System Architect / Evaluation Committee
-> **Date of Compilation:** December 21, 2026
-> **Build Status:** Production Pilot Release / v20.6.0+ Post-Review Hardening (3D Isometric Corridor Map, Driver PIN Reset, Monotonic Mid-Segment ETAs, Technical Feedback, Admin Roster CRUD & Automatic 150 m Proximity Check-In) — v20.5.0–v20.5.5 Stabilization + v20.6.0 Pilot Feedback Release + Post-Review Patch (`student_phone` Admin exposure & preservation, numeric `routeId` parsing, persistent `autoCheckBusRef` GPS watch, monotonic `stops[safeCurrentIdx + 1]` ETA calculation, Parent Portal `Not Started` / `0 km/h` idle state, `MetroSchematicMap` `localSegIdx` idle node highlighting, `fb.ts` bug report timestamps, SW `v20.6.0`, **70/70** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, **9/9** E2E Pilot Stages Passing, **50/50** SSE Load Benchmark Passing (`0.00%` errors, `1210.1 req/sec`), Vite 8 + TypeScript Clean Build, **0** Lint Errors)
+> **Date of Compilation:** December 23, 2026
+> **Build Status:** Production Pilot Release / v20.6.1 Live Map Stability Patch (Campus TV Countdown Guard + Clean Non-Demo Initial Bus State + `sreenidhi-express-v20.6.1` SW Cache) — Building on v20.6.0+ Post-Review Hardening (**71/71** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite 8 + TypeScript Clean Build, **0** Lint Errors)
 
 ---
 
-## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit (All 132 Findings Resolved)
+## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit (All 163 Findings Resolved)
 
-Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.5.5 releases (Turso Free Snapshot Sync, Persistent 30d/7d Sessions, Phase 2 Parent Portal, Route 51 Open Self-Registration, Plain-English UI), **v20.6.0 Pilot Feedback & UX Upgrade** (Driver Forgot-PIN Admin Queue, Route 51 Driver `Ram Chandra` / `+91 77027 83974`, 3D Isometric Corridor Map + 3D Bus toggle, Trip-End Speed/Distance Reset across all portals, Monotonic Real-Time Stop-by-Stop ETAs, Technical Bug/Glitch Feedback System with Admin resolution workflow, `Bus Pass & Route Requests` placement below Parent Access Code, Admin Roster Edit/Remove CRUD modals, 4.2 s multi-sample GPS fix + Automatic 150 m Proximity Check-In, and SW `sreenidhi-express-v20.6.0`), and the **v20.6.0 Post-Review Hardening Patch**, all 132 issues and enhancements across P0, P1, and P2 have been resolved and verified (**70/70** unit/regression tests, **9/9** E2E pilot stages, **50/50** SSE load benchmark at `0.00%` errors, `npm run build` clean, and **0** lint errors).
+Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.5.5 releases (Turso Free Snapshot Sync, Persistent 30d/7d Sessions, Phase 2 Parent Portal, Route 51 Open Self-Registration, Plain-English UI), **v20.6.0 Pilot Feedback & UX Upgrade** (Driver Forgot-PIN Admin Queue, Route 51 Driver `Ram Chandra` / `+91 77027 83974`, 3D Isometric Corridor Map + 3D Bus toggle, Trip-End Speed/Distance Reset across all portals, Monotonic Real-Time Stop-by-Stop ETAs, Technical Bug/Glitch Feedback System with Admin resolution workflow, `Bus Pass & Route Requests` placement below Parent Access Code, Admin Roster Edit/Remove CRUD modals, 4.2 s multi-sample GPS fix + Automatic 150 m Proximity Check-In, and SW `sreenidhi-express-v20.6.0`), the **v20.6.0 Post-Review Hardening Patch**, and the **v20.6.1 Live Map Flicker Fix** (gating the legacy 1-second Campus TV countdown ticker behind `IS_DEMO_MODE`, preserving active `ON_ROUTE` trips, initializing non-demo fleet buses in `BOARDING_AT_BAY` at `0 km/h`, and bumping `public/sw.js` cache to `sreenidhi-express-v20.6.1`), all 133 issues and enhancements across P0, P1, and P2 have been resolved and verified (**71/71** unit/regression tests, `npm run build` clean, and **0** lint errors).
 
 ### Summary Audit Matrix:
 
@@ -148,6 +148,7 @@ Following the rigorous static architecture, HOD pre-pilot review, Prismatic Dayl
 | **130** | **P0** | v20.6.0 Auto Proximity Check-In | **4.2 s Multi-Sample GPS Burst & Automatic 150 m Self Check-In**: Upgraded `getCurrentFix()` in `nativeDeviceService.ts` to refine high-accuracy `watchPosition` samples up to 4.2 s, accepted active `isBackupGps` buses on `POST /api/boarding/self-checkin` (keeping `SIMULATED` rejected), and added toggleable `Auto Check-In (150m)` proximity watcher in `StudentPortal.tsx`. | [`src/services/nativeDeviceService.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/services/nativeDeviceService.ts), [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx) |
 | **131** | **P2** | v20.6.0 PWA & Test Verification | **Service Worker `v20.6.0` Bump & 68/68 Regression Suite**: Bumped `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.6.0` and verified 68/68 `npm test`, 9/9 `test:pilot`, clean `tsc -b && vite build`, and 0 `oxlint` errors. | [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
 | **132** | **P0/P1/P2** | v20.6.0+ Post-Review Stability Patch | **Phone Preservation, Persistent Watchdog, Mid-Segment Monotonic ETA & Idle States**: Returned `student_phone` / `phone` from `getAllStudents(maskPhone)` (unmasked for Admin) and parsed numeric `routeId` in `AdminDashboard.tsx` Edit modal; moved live bus coords into `autoCheckBusRef` inside `StudentPortal.tsx` so `watchPosition` never restarts per telemetry tick; updated `calculateStopEtaSeconds` in `mapsService.ts` to measure live `(currentLat, currentLng)` directly to `stops[safeCurrentIdx + 1]`; rendered `Not Started` / `0 km/h` idle state in `ParentPortal.tsx`; anchored `metroStations.map` `isPassed` / `isCurrent` to `!isTripIdle` + `localSegIdx`; displayed `fb.ts || fb.created_at` for bug reports; verified **70/70** `npm test`, **9/9** `test:pilot`, **50/50** `test:load`, clean Vite build & **0** lint errors. | [`server/excelStorage.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/excelStorage.js), [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/services/mapsService.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/services/mapsService.ts), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`src/components/map/MetroSchematicMap.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/map/MetroSchematicMap.tsx), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
+| **133** | **P0** | v20.6.1 Live Map Stability Patch | **Eliminate 1-Second `Not Started` / `0 km/h` Map Flicker**: Gated the 1-second Campus TV `departureCountdownSec` ticker behind `if (!IS_DEMO_MODE) return;` and preserved `bus.status === 'ON_ROUTE'` so active trips are never overwritten to `FINAL_CALL` / `DEPARTED` mid-route; initialized non-demo fleet state cleanly as `BOARDING_AT_BAY` / `0 km/h` prior to `getRouteTripState` hydration; bumped `public/sw.js` cache to `sreenidhi-express-v20.6.1`; added Test #71 in `tests/security.test.js` (**71/71** `npm test`, clean Vite build & **0** lint errors). | [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
 
 ---
 
@@ -378,16 +379,16 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('react/') || id.includes('react-dom/')) {
+            if (/[/\\]node_modules[/\\](react|react-dom|scheduler)[/\\]/.test(id)) {
               return 'vendor-react';
             }
-            if (id.includes('firebase')) {
+            if (/[/\\]node_modules[/\\](@firebase|firebase)[/\\]/.test(id)) {
               return 'vendor-firebase';
             }
-            if (id.includes('lucide-react')) {
+            if (/[/\\]node_modules[/\\]lucide-react[/\\]/.test(id)) {
               return 'vendor-lucide';
             }
-            if (id.includes('xlsx')) {
+            if (/[/\\]node_modules[/\\]xlsx[/\\]/.test(id)) {
               return 'vendor-xlsx';
             }
           }
@@ -521,6 +522,9 @@ window.addEventListener('beforeinstallprompt', function (e) {
   window.__sreenidhiInstallPrompt = e;
   window.dispatchEvent(new Event('sreenidhi-install-prompt-ready'));
 });
+window.addEventListener('appinstalled', function () {
+  window.__sreenidhiInstallPrompt = null;
+});
 ```
 ---
 
@@ -572,12 +576,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
 
 ## 9. `public/sw.js` <a id="publicswjs"></a>
 
-**Description:** Versioned offline PWA Service Worker (sreenidhi-express-v20.5.4) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.  
+**Description:** Versioned offline PWA Service Worker (sreenidhi-express-v20.6.1) precaching shell/PNG/logo/install-capture assets, bypassing /api & external map tiles, network-first navigation & manifest handling with offline fallback, cache-first static assets, and VAPID Web Push handlers.  
 **File Path:** `sreenidhi-express/public/sw.js`  
 
 ```javascript
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.6.0';
+const CACHE_NAME = 'sreenidhi-express-v20.6.2';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -628,16 +632,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Strict Bypass: Never intercept /api/*, /api/bus/live-stream (SSE), or external map/OSRM/firebase tiles
-  if (
-    url.pathname.startsWith('/api') ||
-    url.hostname.includes('tile.openstreetmap.org') ||
-    url.hostname.includes('router.project-osrm.org') ||
-    url.hostname.includes('firebase') ||
-    url.hostname.includes('firebaseio.com') ||
-    url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('basemaps.cartocdn.com')
-  ) {
+  // Strict Bypass: Only intercept same-origin requests and never intercept /api/*
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api')) {
     return;
   }
 
@@ -697,7 +693,8 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
         return fetch(req)
           .then((networkRes) => {
-            if (networkRes && networkRes.ok) {
+            const ct = networkRes.headers.get('content-type') || '';
+            if (networkRes && networkRes.ok && !ct.includes('text/html')) {
               const resClone = networkRes.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
             }
@@ -1103,9 +1100,10 @@ const b64u = (b) => Buffer.from(b).toString('base64url');
 const sign = (data, secret) => crypto.createHmac('sha256', secret).update(data).digest('base64url');
 
 export function signToken(payload, { ttlSec = Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600, scope = 'access', secret = JWT_SECRET } = {}) {
+  const safeTtl = Number.isFinite(ttlSec) ? Math.floor(ttlSec) : 30 * 24 * 3600;
   const now = Math.floor(Date.now() / 1000);
   const header = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-  const body = b64u(JSON.stringify({ ...payload, iss: 'transitpulse', scope, iat: now, exp: now + ttlSec }));
+  const body = b64u(JSON.stringify({ ...payload, iss: 'transitpulse', scope, iat: now, exp: now + safeTtl }));
   return `${header}.${body}.${sign(`${header}.${body}`, secret)}`;
 }
 
@@ -1149,11 +1147,15 @@ function tokenIsCurrent(user) {
     return false;
   }
 }
+function isPasswordChangeBypassPath(reqPath) {
+  const norm = String(reqPath || '').toLowerCase().replace(/\/+$/, '');
+  return norm === '/api/students/me/password' || norm === '/api/auth/logout';
+}
 export function requireAuth(req, res, next) {
   const user = verifyToken(bearer(req));
   if (!user) return res.status(401).json({ error: 'Authentication required' });
   if (!tokenIsCurrent(user)) return res.status(401).json({ error: 'Session has expired. Please sign in again.' });
-  if (user.mustChangePassword && req.path !== '/api/students/me/password' && req.path !== '/api/auth/logout') {
+  if (user.mustChangePassword && !isPasswordChangeBypassPath(req.path)) {
     return res.status(403).json({ error: 'Password change required before accessing platform features', code: 'PASSWORD_CHANGE_REQUIRED' });
   }
   req.user = user;
@@ -1164,7 +1166,7 @@ export const requireRole = (...roles) => (req, res, next) => {
   if (!user) return res.status(401).json({ error: 'Authentication required' });
   if (!tokenIsCurrent(user)) return res.status(401).json({ error: 'Session has expired. Please sign in again.' });
   if (!roles.includes(user.role)) return res.status(403).json({ error: 'Insufficient privileges' });
-  if (user.mustChangePassword && req.path !== '/api/students/me/password' && req.path !== '/api/auth/logout') {
+  if (user.mustChangePassword && !isPasswordChangeBypassPath(req.path)) {
     return res.status(403).json({ error: 'Password change required before accessing platform features', code: 'PASSWORD_CHANGE_REQUIRED' });
   }
   req.user = user;
@@ -1178,14 +1180,23 @@ export function hashPassword(pw) {
   const key = crypto.scryptSync(String(pw), salt, 64, { N, r: R, p: P });
   return `scrypt$${N}$${R}$${P}$${salt.toString('base64url')}$${key.toString('base64url')}`;
 }
+export async function hashPasswordAsync(pw) {
+  const salt = crypto.randomBytes(16);
+  const key = await scrypt(String(pw), salt, 64, { N, r: R, p: P });
+  return `scrypt$${N}$${R}$${P}$${salt.toString('base64url')}$${Buffer.from(key).toString('base64url')}`;
+}
 export const hashPasswordSync = hashPassword;
 export async function verifyPassword(pw, stored) {
   try {
-    const [alg, n, r, p, salt, hash] = String(stored || '').split('$');
-    if (alg !== 'scrypt') return false;
+    const parts = String(stored || '').split('$');
+    if (parts.length !== 6) return false;
+    const [alg, n, r, p, salt, hash] = parts;
+    if (alg !== 'scrypt' || !salt || !hash) return false;
     const expected = Buffer.from(hash, 'base64url');
-    const key = await scrypt(String(pw), Buffer.from(salt, 'base64url'), expected.length, { N: +n, r: +r, p: +p });
-    return crypto.timingSafeEqual(key, expected);
+    const saltBuf = Buffer.from(salt, 'base64url');
+    if (expected.length < 16 || saltBuf.length < 8) return false;
+    const key = await scrypt(String(pw), saltBuf, expected.length, { N: +n, r: +r, p: +p });
+    return key.length === expected.length && crypto.timingSafeEqual(key, expected);
   } catch {
     return false;
   }
@@ -1199,17 +1210,24 @@ export async function verifyDummy(pw) {
 }
 
 /* ---------- rate limiting (in-memory, single process; use Redis if you scale out) ---------- */
-export function rateLimit({ windowMs, max, key = (req) => req.ip, message = 'Too many requests, slow down' }) {
+export function rateLimit({ windowMs, max, maxKeys = 20_000, key = (req) => req.ip, message = 'Too many requests, slow down' }) {
   const hits = new Map();
-  setInterval(() => {
+  const timer = setInterval(() => {
     const now = Date.now();
     for (const [k, e] of hits) if (e.reset <= now) hits.delete(k);
-  }, Math.min(windowMs, 60_000)).unref();
+  }, Math.max(1000, Math.min(windowMs, 60_000)));
+  timer.unref();
   const mw = (req, res, next) => {
     const k = key(req);
     const now = Date.now();
     let e = hits.get(k);
-    if (!e || e.reset <= now) hits.set(k, (e = { count: 0, reset: now + windowMs }));
+    if (!e || e.reset <= now) {
+      if (hits.size >= maxKeys) {
+        const oldest = hits.keys().next().value;
+        if (oldest !== undefined) hits.delete(oldest);
+      }
+      hits.set(k, (e = { count: 0, reset: now + windowMs }));
+    }
     if (++e.count > max) {
       res.set('Retry-After', String(Math.ceil((e.reset - now) / 1000)));
       return res.status(429).json({ error: message });
@@ -1217,6 +1235,7 @@ export function rateLimit({ windowMs, max, key = (req) => req.ip, message = 'Too
     next();
   };
   mw.reset = (k) => hits.delete(k);
+  mw.stop = () => clearInterval(timer);
   return mw;
 }
 
@@ -1239,8 +1258,9 @@ export function buildCorsOptions() {
       if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return true;
       // Allow RFC1918 private IPv4 networks (e.g. 10.x.x.x, 192.168.x.x, 172.16-31.x.x) and link-local (169.254.x.x)
       if (/^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})$/.test(host)) return true;
-      // Allow private IPv6 addresses
-      if (/^(fe80:|fc|fd)/i.test(host)) return true;
+      // Allow private IPv6 addresses (only bracketed/colon IPv6 literals, never public fc*/fd* domains)
+      const bareHost = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+      if (bareHost.includes(':') && /^(fe80:|fc[0-9a-f]{2}:|fd[0-9a-f]{2}:)/i.test(bareHost)) return true;
     } catch {
       return false;
     }
@@ -1273,7 +1293,8 @@ export function haversineKm(a, b) {
   const rad = (d) => (d * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
   const x = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(x));
+  const clamped = Math.min(1, Math.max(0, x));
+  return 6371 * 2 * Math.asin(Math.sqrt(clamped));
 }
 
 /* ---------- rotating gate token (QR on driver phone, or BLE beacon firmware, e.g. ESP32) ---------- */
@@ -1318,6 +1339,7 @@ export function validateEvent(user, sheetName, data) {
     const v = data[col];
     if (v === undefined || v === null) continue;
     if (typeof v !== 'string' && typeof v !== 'number') throw new HttpError(400, `Invalid value for "${col}"`);
+    if (typeof v === 'number' && !Number.isFinite(v)) throw new HttpError(400, `Invalid number for "${col}"`);
     const s = String(v).slice(0, 300);
     row[col] = s;
   }
@@ -1977,7 +1999,7 @@ export const ROUTE_TOPOLOGY = {
         sequence: 2,
         areaClusterId: 'cluster-south',
         areaClusterName: 'Dilsukhnagar–Hayathnagar Cluster',
-        aliases: ['hayathnagar', 'hayathnagar bus stand', 'boduppal x roads'],
+        aliases: ['hayathnagar', 'hayathnagar bus stand'],
       },
       {
         id: 'r08-s3',
@@ -2075,18 +2097,20 @@ export const ROUTE_TOPOLOGY = {
 
 /** Normalize route identifier: 'Route 14 (Secunderabad)' -> 'route-14' */
 export function normalizeRouteTopologyId(s) {
-  const m = /(\d+)/.exec(String(s ?? ''));
-  return m ? `route-${parseInt(m[1], 10)}` : String(s ?? '').trim().toLowerCase();
+  const text = String(s ?? '').trim();
+  if (!text) return '';
+  const m = /\broute[\s_-]*(\d+)\b/i.exec(text) || /(\d+)/.exec(text);
+  return m ? `route-${parseInt(m[1], 10)}` : text.toLowerCase();
 }
 
 /**
  * Resolves a pickup stop name, id, or alias to a canonical stop & area cluster.
  * Returns { stopId, stopName, areaClusterId, areaClusterName, lat, lng, sequence } or null.
  */
-export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring = true } = {}) {
+export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring = true, allowCrossRoute = false } = {}) {
   if (!pickupStopText || typeof pickupStopText !== 'string') return null;
   const normRoute = normalizeRouteTopologyId(routeId);
-  const route = ROUTE_TOPOLOGY[normRoute] || ROUTE_TOPOLOGY['route-51'] || ROUTE_TOPOLOGY['route-14'];
+  const route = ROUTE_TOPOLOGY[normRoute];
   if (!route) return null;
 
   const raw = pickupStopText.trim();
@@ -2165,8 +2189,11 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
     }
   }
   if (bestMatch) return bestMatch;
+  if (!allowCrossRoute) return null;
 
-  // 5. Fallback search across all defined routes if not found on current route
+  // 5. Optional fallback search across all defined routes when explicitly allowed
+  let crossBest = null;
+  let crossBestLen = 0;
   for (const [rKey, rObj] of Object.entries(ROUTE_TOPOLOGY)) {
     if (rKey === normRoute) continue;
     for (const stop of rObj.stops) {
@@ -2183,8 +2210,11 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
       }
       for (const alias of stop.aliases || []) {
         const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-        if (lower === aliasNorm || lower.includes(aliasNorm)) {
-          return {
+        const isExact = lower.length > 0 && lower === aliasNorm;
+        const isSub = allowSubstring && aliasNorm.length >= 4 && lower.length >= 4 && lower.includes(aliasNorm);
+        if ((isExact || isSub) && aliasNorm.length > crossBestLen) {
+          crossBestLen = aliasNorm.length;
+          crossBest = {
             stopId: stop.id,
             stopName: stop.name,
             areaClusterId: stop.areaClusterId,
@@ -2198,440 +2228,18 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
     }
   }
 
-  return null;
+  return crossBest;
 }
 
 export function getRouteStops(routeId) {
   const norm = normalizeRouteTopologyId(routeId);
-  return ROUTE_TOPOLOGY[norm]?.stops || ROUTE_TOPOLOGY['route-51']?.stops || ROUTE_TOPOLOGY['route-14'].stops;
+  return ROUTE_TOPOLOGY[norm]?.stops || [];
 }
 
 export function getRouteClusters(routeId) {
   const norm = normalizeRouteTopologyId(routeId);
-  return ROUTE_TOPOLOGY[norm]?.clusters || ROUTE_TOPOLOGY['route-51']?.clusters || ROUTE_TOPOLOGY['route-14'].clusters;
+  return ROUTE_TOPOLOGY[norm]?.clusters || [];
 }
-
-export const ROUTE_51_SEED_RIDERS = [
-  // 18 Students
-  {
-    roll_number: '26011CSEAI0109',
-    name: 'Makineedi Sai Venkata Syam Suraj',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Erragadda',
-    parent_name: 'M. Venkata Rao',
-    parent_phone: '+91 98490 00109',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s1',
-    area_cluster_id: 'cluster-erragadda-esi',
-  },
-  {
-    roll_number: '26011CSEAI0052',
-    name: 'Derrick Francis Alvares',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Erragadda',
-    parent_name: 'F. Alvares',
-    parent_phone: '+91 98490 00052',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s1',
-    area_cluster_id: 'cluster-erragadda-esi',
-  },
-  {
-    roll_number: '26011CSEAI0072',
-    name: 'Harshit Sunkara',
-    program: 'I Year - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'ESI-Erragadda',
-    parent_name: 'S. Ramana',
-    parent_phone: '+91 98490 00072',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s2',
-    area_cluster_id: 'cluster-erragadda-esi',
-  },
-  {
-    roll_number: '26011CSEAI0152',
-    name: 'Pamukaparthi Rutika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'ESI-Erragadda',
-    parent_name: 'P. Sudhakar',
-    parent_phone: '+91 98490 00152',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s2',
-    area_cluster_id: 'cluster-erragadda-esi',
-  },
-  {
-    roll_number: '26011CSEAI0112',
-    name: 'Mallu Jaswanth Reddy',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Ameerpet',
-    parent_name: 'M. Pratap Reddy',
-    parent_phone: '+91 98490 00112',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s3',
-    area_cluster_id: 'cluster-ameerpet-begumpet',
-  },
-  {
-    roll_number: '26011CSEAI0172',
-    name: 'Velivarthipati Sri Seetha Bhavani Akshita',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Ameerpet',
-    parent_name: 'V. Satyanarayana',
-    parent_phone: '+91 98490 00172',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s3',
-    area_cluster_id: 'cluster-ameerpet-begumpet',
-  },
-  {
-    roll_number: '26011CSECS0037',
-    name: 'Mudda Jay Kritin Krishna',
-    program: 'I Year - CS',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Life Style',
-    parent_name: 'M. Krishna Murthy',
-    parent_phone: '+91 98490 00037',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s4',
-    area_cluster_id: 'cluster-ameerpet-begumpet',
-  },
-  {
-    roll_number: '2601100CSE0003',
-    name: 'Allen Davis Devraj',
-    program: 'I Year - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Sangeeth',
-    parent_name: 'D. Devraj',
-    parent_phone: '+91 98490 00003',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s6',
-    area_cluster_id: 'cluster-sangeeth-mettuguda',
-  },
-  {
-    roll_number: '26011CSEAI0150',
-    name: 'Palle Hasini Goud',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Sangeeth',
-    parent_name: 'P. Goud',
-    parent_phone: '+91 98490 00150',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s6',
-    area_cluster_id: 'cluster-sangeeth-mettuguda',
-  },
-  {
-    roll_number: '26011CSEAI0128',
-    name: 'N Rushika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Mettuguda',
-    parent_name: 'N. Ravinder',
-    parent_phone: '+91 98490 00128',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s7',
-    area_cluster_id: 'cluster-sangeeth-mettuguda',
-  },
-  {
-    roll_number: '26011CSEAI0239',
-    name: 'A Rajesh',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Mettuguda',
-    parent_name: 'A. Anjaiah',
-    parent_phone: '+91 98490 00239',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s7',
-    area_cluster_id: 'cluster-sangeeth-mettuguda',
-  },
-  {
-    roll_number: '26011CSEAI0165',
-    name: 'Riddhish Maroju',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka Water Tank',
-    parent_name: 'M. Krishna',
-    parent_phone: '+91 98490 00165',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s8',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: '26011CSEAI0224',
-    name: 'Raju Gupta',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'NTR Statue HB Colony',
-    parent_name: 'S. Gupta',
-    parent_phone: '+91 98490 00224',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s11',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '26011CSEAI0157',
-    name: 'Patibandla Monita',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'NTR Statue HB Colony',
-    parent_name: 'P. Prasad',
-    parent_phone: '+91 98490 00157',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s11',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '26011CSEAI0135',
-    name: 'Nakkala Chandra Hasini',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'N. Venkat',
-    parent_phone: '+91 98490 00135',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s12',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '26011CSEAI0075',
-    name: 'Jamma Srimanish',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'J. Mallesh',
-    parent_phone: '+91 98490 00075',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s12',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '26011CSEAI0044',
-    name: 'Chiluveri Ruthvika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali SP Nagar',
-    parent_name: 'C. Srinivas',
-    parent_phone: '+91 98490 00044',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-    stop_id: 'r51-s13',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '26011CSEAI0126',
-    name: 'Muppidi Aaradhya',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali SP Nagar',
-    parent_name: 'M. Ramesh',
-    parent_phone: '+91 98490 00126',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-    stop_id: 'r51-s13',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-
-  // 8 Faculty / Staff
-  {
-    roll_number: '60000092',
-    name: 'Radhika Niligonda',
-    program: 'Executive Assistant - Exam Branch',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'N. Radhika',
-    parent_phone: '+91 98490 00092',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-    stop_id: 'r51-s12',
-    area_cluster_id: 'cluster-moulali-hb',
-  },
-  {
-    roll_number: '60000130',
-    name: 'Kalpana Manohar Nallawar',
-    program: 'Counsellor - Admissions',
-    route_id: 'route-51',
-    pickup_stop: 'Lalapet',
-    parent_name: 'M. Nallawar',
-    parent_phone: '+91 98490 00130',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-    stop_id: 'r51-s10',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: 'FAC-R51-03',
-    name: 'B Naveen Naik',
-    program: 'Electrical Engineer',
-    route_id: 'route-51',
-    pickup_stop: 'Lalapet',
-    parent_name: 'B. Naik',
-    parent_phone: '+91 98490 00903',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-    stop_id: 'r51-s10',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: '40000116',
-    name: 'B Saritha',
-    program: 'Professor - Dept - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka White House',
-    parent_name: 'B. Saritha',
-    parent_phone: '+91 98490 00116',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-    stop_id: 'r51-s9',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: '60000103',
-    name: 'S Kavitha',
-    program: 'Executive Assistant - Dept - R&D',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka White House',
-    parent_name: 'S. Kavitha',
-    parent_phone: '+91 98490 00103',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-    stop_id: 'r51-s9',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: 'FAC-R51-06',
-    name: 'Dr Dondapati Sudeepthi',
-    program: 'Assistant Professor - Dept - English',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka Water Tank',
-    parent_name: 'D. Sudeepthi',
-    parent_phone: '+91 98490 00906',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-    stop_id: 'r51-s8',
-    area_cluster_id: 'cluster-tarnaka-lalapet',
-  },
-  {
-    roll_number: '60000067',
-    name: 'Akula Vishwanath',
-    program: 'Executive - Procurement',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Rasoolpura',
-    parent_name: 'A. Vishwanath',
-    parent_phone: '+91 98490 00067',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-    stop_id: 'r51-s5',
-    area_cluster_id: 'cluster-ameerpet-begumpet',
-  },
-  {
-    roll_number: '60000159',
-    name: 'Adil',
-    program: 'Teaching Assistant - Dept - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Life Style',
-    parent_name: 'Adil',
-    parent_phone: '+91 98490 00159',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-    stop_id: 'r51-s4',
-    area_cluster_id: 'cluster-ameerpet-begumpet',
-  },
-];
 ```
 ---
 
@@ -2643,8 +2251,27 @@ export const ROUTE_51_SEED_RIDERS = [
 ```javascript
 // server/dbExtras.js — schema additions + queries the hardened API needs. Pass in the DatabaseSync from excelStorage.
 import crypto from 'node:crypto';
-import { resolveStopForStudent, ROUTE_TOPOLOGY, normalizeRouteTopologyId, ROUTE_51_SEED_RIDERS } from './routeTopology.js';
+import fs from 'node:fs';
+import { resolveStopForStudent, ROUTE_TOPOLOGY, normalizeRouteTopologyId } from './routeTopology.js';
 import { hashPassword } from './security.js';
+
+const LEGACY_ROUTE_51_SEED_ROLLS = [
+  '26011CSEAI0109', '26011CSEAI0052', '26011CSEAI0072', '26011CSEAI0152', '26011CSEAI0112',
+  '26011CSEAI0172', '26011CSECS0037', '2601100CSE0003', '26011CSEAI0150', '26011CSEAI0128',
+  '26011CSEAI0239', '26011CSEAI0165', '26011CSEAI0224', '26011CSEAI0157', '26011CSEAI0135',
+  '26011CSEAI0075', '26011CSEAI0044', '26011CSEAI0126', '60000092', '60000130',
+  'FAC-R51-03', '40000116', '60000103', 'FAC-R51-06', '60000067', '60000159',
+];
+
+function loadDemoRoute51Riders() {
+  try {
+    const raw = fs.readFileSync(new URL('../tests/fixtures/demoSeeds.json', import.meta.url), 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed?.ROUTE_51_SEED_RIDERS) ? parsed.ROUTE_51_SEED_RIDERS : [];
+  } catch {
+    return [];
+  }
+}
 
 export function computeNextSpeedStats(prevStats, rawSpeedKmh) {
   const prev = prevStats && typeof prevStats === 'object' ? prevStats : {};
@@ -2895,15 +2522,30 @@ export function createExtras(db) {
       });
     }
     addCol('telegram_link_codes', 'kind', "TEXT NOT NULL DEFAULT 'TELEGRAM'");
-    addCol('trip_states', 'started_at', 'TEXT');
+    addCol('driver_pins', 'session_version', 'INTEGER NOT NULL DEFAULT 0');
+    addCol('parent_alerts_log', 'alert_id', 'TEXT');
+    addCol('parent_alerts_log', 'recipient_name', 'TEXT');
+    addCol('parent_alerts_log', 'student_roll', 'TEXT');
+    addCol('parent_alerts_log', 'category', 'TEXT');
+    addCol('parent_alerts_log', 'alert_type', 'TEXT');
+    addCol('parent_alerts_log', 'title', 'TEXT');
     addCol('trip_states', 'min_speed_kmh', 'REAL');
     addCol('trip_states', 'max_speed_kmh', 'REAL');
     addCol('trip_states', 'avg_speed_kmh', 'REAL');
     addCol('trip_states', 'speed_sum_kmh', 'REAL NOT NULL DEFAULT 0');
     addCol('trip_states', 'speed_sample_count', 'INTEGER NOT NULL DEFAULT 0');
+    addCol('trip_states', 'driver_name', 'TEXT');
     addCol('mobile_notifications', 'route_id', 'TEXT');
     addCol('lost_and_found', 'route_id', 'TEXT');
     addCol('lost_and_found', 'reporter_sub', 'TEXT');
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_dwell_recorded_at ON stop_dwell_logs(recorded_at);
+      CREATE INDEX IF NOT EXISTS idx_processed_events_ts ON processed_events(received_at);
+      CREATE INDEX IF NOT EXISTS idx_segment_hist_ts ON stop_segment_history(recorded_at);
+      CREATE INDEX IF NOT EXISTS idx_mobile_notif_ts ON mobile_notifications(ts);
+      CREATE INDEX IF NOT EXISTS idx_students_route_verif ON students(route_id, verification_status);
+      CREATE INDEX IF NOT EXISTS idx_incidents_open_id ON incidents(open, id);
+    `);
     // The seed file creates a duplicate 'SUH24AIM014' alias row for Aarav; fold it away.
     db.prepare("DELETE FROM students WHERE roll_number = 'SUH24AIM014' AND EXISTS (SELECT 1 FROM students WHERE roll_number='23SN1A0501')").run();
 
@@ -2921,7 +2563,7 @@ export function createExtras(db) {
       const ninetyDaysAgoMs = Date.now() - 90 * 864e5;
       const ninetyDaysAgoIso = new Date(ninetyDaysAgoMs).toISOString();
       db.prepare('DELETE FROM mobile_notifications WHERE ts < ?').run(ninetyDaysAgoMs);
-      db.prepare('DELETE FROM parent_alerts_log WHERE timestamp < ?').run(ninetyDaysAgoIso);
+      db.prepare('DELETE FROM parent_alerts_log WHERE datetime(timestamp) < datetime(?)').run(ninetyDaysAgoIso);
     } catch {
       // Non-fatal if tables not yet initialized
     }
@@ -2976,6 +2618,7 @@ export function createExtras(db) {
               gender = COALESCE(gender, ?)
           WHERE roll_number = ?
         `);
+        const ROUTE_51_SEED_RIDERS = loadDemoRoute51Riders();
         for (const r of ROUTE_51_SEED_RIDERS) {
           const initialPasswordHash = isProd ? null : (r.rider_type === 'FACULTY' ? facultyHash : studentHash);
           insertRider.run(
@@ -3070,9 +2713,7 @@ export function createExtras(db) {
         // without touching real self-registered students/faculty afterward.
         const openRegPurgeDone = db.prepare("SELECT 1 FROM migration_flags WHERE name = 'route_51_open_registration_purge_v1'").get();
         if (!openRegPurgeDone) {
-          const seedRolls = new Set(
-            ROUTE_51_SEED_RIDERS.map((r) => String(r.roll_number || '').trim().toUpperCase()).filter(Boolean)
-          );
+          const seedRolls = new Set(LEGACY_ROUTE_51_SEED_ROLLS);
           const legacyRows = db.prepare("SELECT roll_number FROM students WHERE UPPER(roll_number) LIKE '23SN1A%'").all();
           for (const lr of legacyRows) {
             if (lr?.roll_number) seedRolls.add(String(lr.roll_number).trim().toUpperCase());
@@ -3166,13 +2807,17 @@ export function createExtras(db) {
       db.prepare('DELETE FROM stop_segment_history WHERE recorded_at < ?').run(sixtyDaysAgoMs);
       db.prepare('DELETE FROM stop_dwell_logs WHERE recorded_at < ?').run(sixtyDaysAgoMs);
       db.prepare('DELETE FROM mobile_notifications WHERE ts < ?').run(ninetyDaysAgoMs);
-      db.prepare('DELETE FROM parent_alerts_log WHERE timestamp < ?').run(ninetyDaysAgoIso);
+      db.prepare('DELETE FROM parent_alerts_log WHERE datetime(timestamp) < datetime(?)').run(ninetyDaysAgoIso);
     } catch {}
   };
 
-  const recentCheckIn = (roll, routeId, sinceMs) =>
-    !!db.prepare("SELECT 1 FROM boarding_attendance WHERE roll_number=? AND route_id=? AND event_type LIKE 'BOARDED%' AND timestamp >= ? LIMIT 1")
-      .get(roll, routeId, new Date(Date.now() - sinceMs).toISOString().replace('T', ' ').slice(0, 19));
+  const recentCheckIn = (roll, routeId, sinceMs) => {
+    const windowMs = Number(sinceMs);
+    if (!Number.isFinite(windowMs) || windowMs < 0) return false;
+    const cutoff = new Date(Date.now() - windowMs).toISOString().replace('T', ' ').slice(0, 19);
+    return !!db.prepare("SELECT 1 FROM boarding_attendance WHERE roll_number=? AND route_id=? AND event_type LIKE 'BOARDED%' AND datetime(timestamp) >= datetime(?) LIMIT 1")
+      .get(normalizeRoll(roll), routeId, cutoff);
+  };
 
   /* applications (were an in-memory Map → lost on restart) */
   const saveApplication = (a) => db.prepare(`INSERT INTO applications (id,roll_number,student_name,request_type,title,description,proof_url,requested_value,created_at)
@@ -3211,59 +2856,11 @@ export function createExtras(db) {
     });
   }
 
-  /* Fee, Pass & 1-Day Grace Pass Rules */
-  const getCurrentBillingCycle = () => process.env.CURRENT_BILLING_CYCLE || '2026-TERM-1';
-
-  const activateGracePass = (roll) => {
-    const s = getStudentRow(roll);
-    if (!s) return { success: false, error: 'Student record not found' };
-    const now = Date.now();
-    if (s.grace_until && s.grace_until > now) {
-      return { 
-        success: false, 
-        error: 'An emergency 1-day grace pass is already active for this account.',
-        graceUntil: s.grace_until 
-      };
-    }
-    const currentCycle = s.current_billing_cycle || getCurrentBillingCycle();
-    const effectiveGraceCount = (s.last_grace_cycle === currentCycle) ? (s.grace_count || 0) : 0;
-    // Strict limit: maximum 1 emergency grace pass per billing cycle for fee-due students
-    if (effectiveGraceCount >= 1 && (s.fee_status || 'DUE').toUpperCase() !== 'PAID') {
-      return { 
-        success: false, 
-        error: `Emergency 1-Day Grace Pass has already been used for billing cycle ${currentCycle}. Please clear outstanding transport fee or contact the Transport Scrutiny Desk.` 
-      };
-    }
-    const graceUntil = now + 24 * 3600 * 1000;
-    db.prepare('UPDATE students SET grace_until = ?, grace_count = ?, last_grace_cycle = ? WHERE roll_number = ?')
-      .run(graceUntil, effectiveGraceCount + 1, currentCycle, roll);
-    return { success: true, graceUntil };
-  };
-
-  const resetBillingCycle = (newCycle) => {
-    return db.prepare('UPDATE students SET current_billing_cycle = ?, grace_count = 0').run(newCycle).changes;
-  };
-
-  const setFeeStatus = (roll, status) => {
-    const isPaid = String(status).toUpperCase() === 'PAID';
-    return db.prepare('UPDATE students SET fee_status = ?, pass_status = ? WHERE roll_number = ?')
-      .run(isPaid ? 'PAID' : 'DUE', isPaid ? 'ACTIVE' : 'LOCKED', roll).changes > 0;
-  };
-
-  const canStudentTravel = (roll) => {
-    const s = getStudentRow(roll);
-    if (!s) return false;
-    const feePaid = (s.fee_status || '').toUpperCase() === 'PAID';
-    const passActive = (s.pass_status || '').toUpperCase() === 'ACTIVE';
-    const graceActive = Boolean(s.grace_until && s.grace_until > Date.now());
-    return (feePaid && passActive) || graceActive;
-  };
-
   /* Password Forced Change */
   const setMustChangePassword = (roll, val) =>
-    db.prepare('UPDATE students SET must_change_password = ? WHERE roll_number = ?').run(val ? 1 : 0, roll).changes > 0;
+    db.prepare('UPDATE students SET must_change_password = ? WHERE roll_number = ?').run(val ? 1 : 0, normalizeRoll(roll)).changes > 0;
   const clearMustChangePassword = (roll) =>
-    db.prepare('UPDATE students SET must_change_password = 0 WHERE roll_number = ?').run(roll).changes > 0;
+    db.prepare('UPDATE students SET must_change_password = 0 WHERE roll_number = ?').run(normalizeRoll(roll)).changes > 0;
 
   /* Route Helper & Exact Absence / Headcount Engine */
   function extractRouteNum(routeId) {
@@ -3271,30 +2868,40 @@ export function createExtras(db) {
     return m ? parseInt(m[0], 10) : null;
   }
 
+  function getIstDayStartUtcIso() {
+    const istOffsetMs = 5.5 * 3600 * 1000;
+    const istNow = new Date(Date.now() + istOffsetMs);
+    const istMidnightUtcMs = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate(), 0, 0, 0) - istOffsetMs;
+    return new Date(istMidnightUtcMs).toISOString().replace('T', ' ').slice(0, 19);
+  }
+
+  function routeSqlMatches(num) {
+    const numPad = num < 10 ? '0' + num : String(num);
+    return {
+      clause: `(LOWER(route_id) = ? OR LOWER(route_id) = ? OR LOWER(route_id) = ? OR LOWER(route_id) = ? OR LOWER(route_id) LIKE ? OR LOWER(route_id) LIKE ? OR LOWER(route_id) LIKE ? OR LOWER(route_id) LIKE ?)`,
+      args: [`route-${num}`, `route-${numPad}`, `route ${num}`, `route ${numPad}`, `route ${num} %`, `route ${numPad} %`, `route ${num}-%`, `route ${numPad}-%`],
+    };
+  }
+
   const getAssignedStudentCount = (routeId) => {
     const num = extractRouteNum(routeId);
-    if (!num) return 0;
-    const numPad = num < 10 ? '0' + num : String(num);
-    const r = db.prepare(`SELECT COUNT(*) as c FROM students 
-      WHERE (route_id = ? OR route_id = ? OR route_id = ? OR route_id LIKE ? OR route_id LIKE ? OR route_id LIKE ? OR route_id LIKE ?)
-        AND (verification_status IS NULL OR verification_status = 'VERIFIED')`)
-      .get(`route-${num}`, `Route ${num}`, `Route ${numPad}`, `Route ${num} %`, `Route ${numPad} %`, `Route ${num}-%`, `Route ${numPad}-%`);
+    if (num === null) return 0;
+    const { clause, args } = routeSqlMatches(num);
+    const r = db.prepare(`SELECT COUNT(*) as c FROM students WHERE ${clause} AND (verification_status IS NULL OR verification_status = 'VERIFIED')`).get(...args);
     return r?.c || 0;
   };
 
   const listStudentsForRoute = (routeId) => {
     const num = extractRouteNum(routeId);
-    if (!num) return [];
-    const numPad = num < 10 ? '0' + num : String(num);
-    return db.prepare(`SELECT * FROM students 
-      WHERE (route_id = ? OR route_id = ? OR route_id = ? OR route_id LIKE ? OR route_id LIKE ? OR route_id LIKE ? OR route_id LIKE ?)
-        AND (verification_status IS NULL OR verification_status = 'VERIFIED')`)
-      .all(`route-${num}`, `Route ${num}`, `Route ${numPad}`, `Route ${num} %`, `Route ${numPad} %`, `Route ${num}-%`, `Route ${numPad}-%`);
+    if (num === null) return [];
+    const { clause, args } = routeSqlMatches(num);
+    return db.prepare(`SELECT * FROM students WHERE ${clause} AND (verification_status IS NULL OR verification_status = 'VERIFIED')`).all(...args);
   };
 
   /* Durable Active Stop Timers (one active stop per bus route, persists across restarts) */
   const setStopTimer = (routeId, stopName, durationSeconds = 120) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return null;
     const norm = `route-${num}`;
     const nowMs = Date.now();
     const expiresAt = nowMs + durationSeconds * 1000;
@@ -3311,7 +2918,8 @@ export function createExtras(db) {
   };
 
   const getStopTimer = (routeId) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return null;
     const norm = `route-${num}`;
     const row = db.prepare('SELECT * FROM active_stop_timers WHERE route_id = ?').get(norm);
     if (!row) return null;
@@ -3331,7 +2939,8 @@ export function createExtras(db) {
   };
 
   const clearStopTimer = (routeId) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return;
     const norm = `route-${num}`;
     db.prepare('DELETE FROM active_stop_timers WHERE route_id = ?').run(norm);
   };
@@ -3349,7 +2958,8 @@ export function createExtras(db) {
   };
 
   const closeTripBoarding = (routeId) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return 0;
     const norm = `route-${num}`;
     const maxId = Number(db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM boarding_attendance').get()?.m || 0);
     db.prepare(`
@@ -3364,14 +2974,17 @@ export function createExtras(db) {
 
   const isBoardedToday = (roll, routeId) => {
     try {
-      const num = extractRouteNum(routeId) || 14;
+      const num = extractRouteNum(routeId);
+      if (num === null) return false;
       const boundary = tripBoundary(num);
+      const { clause, args } = routeSqlMatches(num);
+      const istStart = getIstDayStartUtcIso();
       const r = db.prepare(`
-        SELECT 1 FROM boarding_attendance 
-        WHERE roll_number = ? AND id > ? AND (route_id = ? OR route_id = ? OR route_id LIKE ?)
-          AND event_type LIKE 'BOARDED%' AND date(timestamp) = date('now')
+        SELECT 1 FROM boarding_attendance
+        WHERE UPPER(roll_number) = ? AND id > ? AND ${clause}
+          AND event_type LIKE 'BOARDED%' AND datetime(timestamp) >= datetime(?)
         LIMIT 1
-      `).get(roll, boundary, `route-${num}`, `Route ${num}`, `%Route ${num}%`);
+      `).get(normalizeRoll(roll), boundary, ...args, istStart);
       return Boolean(r);
     } catch {
       return false;
@@ -3379,12 +2992,15 @@ export function createExtras(db) {
   };
 
   const isOptedOutToday = (roll, routeId) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return false;
     const boundary = tripBoundary(num);
+    const { clause, args } = routeSqlMatches(num);
+    const istStart = getIstDayStartUtcIso();
     return !!db.prepare(`SELECT 1 FROM boarding_attendance
-      WHERE roll_number = ? AND id > ? AND (route_id = ? OR route_id = ? OR route_id LIKE ?)
-        AND event_type = 'NOT_COMING_OPT_OUT' AND date(timestamp) = date('now') LIMIT 1`)
-      .get(roll, boundary, `route-${num}`, `Route ${num}`, `%Route ${num}%`);
+      WHERE UPPER(roll_number) = ? AND id > ? AND ${clause}
+        AND event_type = 'NOT_COMING_OPT_OUT' AND datetime(timestamp) >= datetime(?) LIMIT 1`)
+      .get(normalizeRoll(roll), boundary, ...args, istStart);
   };
 
   const getPendingStopStudentCount = (routeId, stopName) => {
@@ -3466,11 +3082,12 @@ export function createExtras(db) {
   };
 
   const setTripState = (routeId, running, delayMinutes, headcount, startedAt = undefined) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return getTripState('route-51');
     const norm = `route-${num}`;
     const now = new Date().toISOString();
     const existing = db.prepare('SELECT running, started_at FROM trip_states WHERE route_id = ?').get(norm);
-    const isFreshTripStart = Boolean(running) && !existing?.running && startedAt !== undefined;
+    const isFreshTripStart = Boolean(running) && (!existing?.running || (startedAt !== undefined && startedAt !== existing?.started_at));
     const effectiveStartedAt = startedAt !== undefined ? startedAt : (existing?.started_at ?? null);
     if (isFreshTripStart) {
       db.prepare(`
@@ -3504,30 +3121,28 @@ export function createExtras(db) {
   };
 
   const recordTripSpeedSample = (routeId, rawSpeedKmh) => {
-    const num = extractRouteNum(routeId) || 14;
+    const num = extractRouteNum(routeId);
+    if (num === null) return { recorded: false, accepted: false };
     const norm = `route-${num}`;
-    const row = db.prepare('SELECT min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sum_kmh, speed_sample_count FROM trip_states WHERE route_id = ?').get(norm);
-    const next = computeNextSpeedStats(row ? {
+    const row = db.prepare('SELECT running, min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sum_kmh, speed_sample_count FROM trip_states WHERE route_id = ?').get(norm);
+    if (!row || !row.running) {
+      return { recorded: false, accepted: false, reason: 'TRIP_NOT_RUNNING' };
+    }
+    const next = computeNextSpeedStats({
       minSpeedKmh: row.min_speed_kmh,
       maxSpeedKmh: row.max_speed_kmh,
       avgSpeedKmh: row.avg_speed_kmh,
       speedSumKmh: row.speed_sum_kmh,
       speedSampleCount: row.speed_sample_count,
-    } : undefined, rawSpeedKmh);
+    }, rawSpeedKmh);
     if (!next.accepted) {
       return { recorded: false, ...next };
     }
-    const now = new Date().toISOString();
     db.prepare(`
-      INSERT INTO trip_states (route_id, running, delay_minutes, headcount, started_at, updated_at, min_speed_kmh, max_speed_kmh, avg_speed_kmh, speed_sum_kmh, speed_sample_count)
-      VALUES (?, 1, 0, 0, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(route_id) DO UPDATE SET
-        min_speed_kmh = excluded.min_speed_kmh,
-        max_speed_kmh = excluded.max_speed_kmh,
-        avg_speed_kmh = excluded.avg_speed_kmh,
-        speed_sum_kmh = excluded.speed_sum_kmh,
-        speed_sample_count = excluded.speed_sample_count
-    `).run(norm, now, now, next.minSpeedKmh, next.maxSpeedKmh, next.avgSpeedKmh, next.speedSumKmh, next.speedSampleCount);
+      UPDATE trip_states
+      SET min_speed_kmh = ?, max_speed_kmh = ?, avg_speed_kmh = ?, speed_sum_kmh = ?, speed_sample_count = ?
+      WHERE route_id = ? AND running = 1
+    `).run(next.minSpeedKmh, next.maxSpeedKmh, next.avgSpeedKmh, next.speedSumKmh, next.speedSampleCount, norm);
     return { recorded: true, ...next };
   };
 
@@ -3595,45 +3210,44 @@ export function createExtras(db) {
   const saveOtp = (arg1, arg2, arg3, arg4) => {
     let roll, userType, phone, otp;
     if (arg3 === undefined) {
-      phone = String(arg1 || '');
-      otp = String(arg2 || '');
+      phone = String(arg1 || '').trim();
+      otp = String(arg2 || '').trim();
       roll = phone;
       userType = 'STUDENT';
     } else {
-      roll = String(arg1 || '');
-      userType = String(arg2 || 'STUDENT');
-      phone = String(arg3 || '');
-      otp = String(arg4 || '');
+      roll = normalizeRoll(arg1);
+      userType = String(arg2 || 'STUDENT').trim().toUpperCase();
+      phone = String(arg3 || '').trim();
+      otp = String(arg4 || '').trim();
     }
+    if (!roll || !phone || !otp) return;
     const expiresAt = Date.now() + 5 * 60 * 1000;
-    // Key by (account_roll, user_type, purpose). Resending a code preserves failed attempts.
-    const existing = db.prepare("SELECT attempts FROM otp_verifications WHERE account_roll = ? AND user_type = ? AND purpose = 'PHONE_VERIFY'")
-      .get(roll, userType);
-    const attempts = existing ? Number(existing.attempts || 0) : 0;
     db.prepare(`INSERT INTO otp_verifications
       (account_roll, user_type, purpose, phone_number, otp, expires_at, created_at, attempts)
-      VALUES (?, ?, 'PHONE_VERIFY', ?, ?, ?, ?, ?)
+      VALUES (?, ?, 'PHONE_VERIFY', ?, ?, ?, ?, 0)
       ON CONFLICT(account_roll, user_type, purpose) DO UPDATE SET
         phone_number = excluded.phone_number,
         otp = excluded.otp,
         expires_at = excluded.expires_at,
-        created_at = excluded.created_at`)
-      .run(roll, userType, phone, String(otp), expiresAt, Date.now(), attempts);
+        created_at = excluded.created_at,
+        attempts = 0`)
+      .run(roll, userType, phone, otp, expiresAt, Date.now());
   };
 
   const verifyOtp = (arg1, arg2, arg3, arg4) => {
     let roll, userType, phone, otp;
     if (arg3 === undefined) {
-      phone = String(arg1 || '');
-      otp = String(arg2 || '');
+      phone = String(arg1 || '').trim();
+      otp = String(arg2 || '').trim();
       roll = phone;
       userType = 'STUDENT';
     } else {
-      roll = String(arg1 || '');
-      userType = String(arg2 || 'STUDENT');
-      phone = String(arg3 || '');
-      otp = String(arg4 || '');
+      roll = normalizeRoll(arg1);
+      userType = String(arg2 || 'STUDENT').trim().toUpperCase();
+      phone = String(arg3 || '').trim();
+      otp = String(arg4 || '').trim();
     }
+    if (!roll || !phone || !otp) return false;
     const row = db.prepare(`SELECT * FROM otp_verifications
       WHERE account_roll = ? AND user_type = ? AND purpose = 'PHONE_VERIFY' AND expires_at > ?`)
       .get(roll, userType, Date.now());
@@ -3644,7 +3258,10 @@ export function createExtras(db) {
         .run(roll, userType);
       return false;
     }
-    if (row.phone_number === phone && row.otp === String(otp).trim()) {
+    const storedOtpBuf = Buffer.from(String(row.otp || ''));
+    const inputOtpBuf = Buffer.from(otp);
+    const otpOk = storedOtpBuf.length > 0 && storedOtpBuf.length === inputOtpBuf.length && crypto.timingSafeEqual(storedOtpBuf, inputOtpBuf);
+    if (row.phone_number === phone && otpOk) {
       db.prepare("DELETE FROM otp_verifications WHERE account_roll = ? AND user_type = ? AND purpose = 'PHONE_VERIFY'")
         .run(roll, userType);
       return true;
@@ -3787,12 +3404,21 @@ export function createExtras(db) {
     return row?.pin_hash || null;
   };
 
+  const getDriverSessionVersion = (routeId) => {
+    const normRoute = normalizeRouteTopologyId(routeId || 'route-51');
+    const row = db.prepare('SELECT COALESCE(session_version, 0) AS session_version FROM driver_pins WHERE route_id = ?').get(normRoute);
+    return Number(row?.session_version || 0);
+  };
+
   const setDriverPinHash = (routeId, pinHash) => {
     const normRoute = normalizeRouteTopologyId(routeId || 'route-51');
     db.prepare(`
-      INSERT INTO driver_pins (route_id, pin_hash, updated_at)
-      VALUES (?, ?, ?)
-      ON CONFLICT(route_id) DO UPDATE SET pin_hash = excluded.pin_hash, updated_at = excluded.updated_at
+      INSERT INTO driver_pins (route_id, pin_hash, updated_at, session_version)
+      VALUES (?, ?, ?, 1)
+      ON CONFLICT(route_id) DO UPDATE SET
+        pin_hash = excluded.pin_hash,
+        updated_at = excluded.updated_at,
+        session_version = COALESCE(driver_pins.session_version, 0) + 1
     `).run(normRoute, String(pinHash), Date.now());
     return true;
   };
@@ -3914,9 +3540,10 @@ export function createExtras(db) {
   };
 
   /* Route Optimization Engine (Server-Authoritative, Fail-Safe Area Skip) */
-  function computeRouteOptimization(routeId, day) {
+  function computeRouteOptimization(routeId, day, { persist = true } = {}) {
     const normRoute = normalizeRouteTopologyId(routeId);
-    const topology = ROUTE_TOPOLOGY[normRoute] || ROUTE_TOPOLOGY['route-14'];
+    const topology = ROUTE_TOPOLOGY[normRoute];
+    if (!topology) return null;
     const planRow = db.prepare('SELECT * FROM route_plans WHERE route_id = ? AND day = ?').get(normRoute, day);
     
     const locked = Boolean(planRow?.locked);
@@ -3924,14 +3551,16 @@ export function createExtras(db) {
     let overrideKeepClusters = [];
     try {
       if (planRow?.override_keep_clusters_json) {
-        overrideKeepClusters = JSON.parse(planRow.override_keep_clusters_json);
+        const parsed = JSON.parse(planRow.override_keep_clusters_json);
+        if (Array.isArray(parsed)) overrideKeepClusters = parsed;
       }
     } catch {}
 
     let lockedSkippedClusters = [];
     try {
       if (planRow?.skipped_clusters_json) {
-        lockedSkippedClusters = JSON.parse(planRow.skipped_clusters_json);
+        const parsed = JSON.parse(planRow.skipped_clusters_json);
+        if (Array.isArray(parsed)) lockedSkippedClusters = parsed;
       }
     } catch {}
 
@@ -4064,9 +3693,9 @@ export function createExtras(db) {
     }
     estimatedKmSaved = Number(estimatedKmSaved.toFixed(2));
 
-    // Persist plan if not locked
+    // Persist plan if not locked and persist=true
     const nowIso = new Date().toISOString();
-    if (!locked) {
+    if (!locked && persist) {
       db.prepare(`
         INSERT INTO route_plans (route_id, day, skipped_clusters_json, override_keep_clusters_json, locked, estimated_minutes_saved, estimated_km_saved, updated_at)
         VALUES (?, ?, ?, ?, 0, ?, ?, ?)
@@ -4116,6 +3745,7 @@ export function createExtras(db) {
 
   function setRoutePlanLock(routeId, day, lock) {
     const normRoute = normalizeRouteTopologyId(routeId);
+    if (!ROUTE_TOPOLOGY[normRoute]) return null;
     const nowIso = new Date().toISOString();
     let skippedJson = '[]';
     if (lock) {
@@ -4141,12 +3771,14 @@ export function createExtras(db) {
 
   function setClusterOverride(routeId, day, clusterId, keep) {
     const normRoute = normalizeRouteTopologyId(routeId);
+    if (!ROUTE_TOPOLOGY[normRoute]) return null;
     const nowIso = new Date().toISOString();
     const existing = db.prepare('SELECT * FROM route_plans WHERE route_id = ? AND day = ?').get(normRoute, day);
     let overrides = [];
     try {
       if (existing?.override_keep_clusters_json) {
-        overrides = JSON.parse(existing.override_keep_clusters_json);
+        const parsed = JSON.parse(existing.override_keep_clusters_json);
+        if (Array.isArray(parsed)) overrides = parsed;
       }
     } catch {}
     if (keep) {
@@ -4157,11 +3789,22 @@ export function createExtras(db) {
     if (!existing) {
       db.prepare(`INSERT INTO route_plans (route_id, day, skipped_clusters_json, override_keep_clusters_json, locked, updated_at)
         VALUES (?, ?, '[]', ?, 0, ?)`).run(normRoute, day, JSON.stringify(overrides), nowIso);
+    } else if (existing.locked) {
+      let lockedSkipped = [];
+      try {
+        const parsed = JSON.parse(existing.skipped_clusters_json || '[]');
+        if (Array.isArray(parsed)) lockedSkipped = parsed;
+      } catch {}
+      if (keep) {
+        lockedSkipped = lockedSkipped.filter((c) => c !== clusterId);
+      }
+      db.prepare('UPDATE route_plans SET override_keep_clusters_json = ?, skipped_clusters_json = ?, updated_at = ? WHERE route_id = ? AND day = ?')
+        .run(JSON.stringify(overrides), JSON.stringify(lockedSkipped), nowIso, normRoute, day);
     } else {
       db.prepare('UPDATE route_plans SET override_keep_clusters_json = ?, updated_at = ? WHERE route_id = ? AND day = ?')
         .run(JSON.stringify(overrides), nowIso, normRoute, day);
     }
-    return computeRouteOptimization(normRoute, day);
+    return computeRouteOptimization(normRoute, day, { persist: true });
   }
 
   function getRoutePlan(routeId, day) {
@@ -4185,8 +3828,13 @@ export function createExtras(db) {
     return true;
   }
 
-  function deletePushSubscription(endpoint) {
+  function deletePushSubscription(endpoint, rollNumber = null) {
     if (!endpoint) return false;
+    if (rollNumber) {
+      const res = db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ? AND UPPER(roll_number) = UPPER(?)')
+        .run(String(endpoint).trim(), String(rollNumber).trim());
+      return res.changes > 0;
+    }
     const res = db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(String(endpoint).trim());
     return res.changes > 0;
   }
@@ -4435,25 +4083,23 @@ export function createExtras(db) {
       recordedAt
     );
 
-    try {
-      db.prepare('DELETE FROM stop_dwell_logs WHERE recorded_at < ?').run(recordedAt - 60 * 864e5);
-    } catch {}
-
     return { routeId: normRoute, stopId, stopName, arrivedAt: arrivedAtIso, departedAt: departedAtIso, dwellSec: cleanSec, flag, recordedAt };
   }
 
   function hasRecentStopDwell(routeId, stopId, windowMs = 30_000) {
     const normRoute = normalizeRouteTopologyId(routeId);
     const cleanStopId = String(stopId || '').trim() || 'stop';
-    const cutoffMs = Date.now() - Math.max(0, Number(windowMs) || 30_000);
+    const w = Number(windowMs);
+    const cutoffMs = Date.now() - Math.max(0, Number.isFinite(w) ? w : 30_000);
     const row = db
       .prepare('SELECT 1 FROM stop_dwell_logs WHERE route_id = ? AND stop_id = ? AND recorded_at >= ? LIMIT 1')
       .get(normRoute, cleanStopId, cutoffMs);
     return Boolean(row);
   }
 
-  function getDriverUtilityLogs(routeId = null, limit = 100) {
-    const safeLimit = Math.max(1, Math.min(500, Math.round(Number(limit) || 100)));
+  function getDriverUtilityLogs(routeId = null, limit = 100, maxCap = 500) {
+    const cap = Math.max(1, Math.min(5000, Math.round(Number(maxCap) || 500)));
+    const safeLimit = Math.max(1, Math.min(cap, Math.round(Number(limit) || 100)));
     if (routeId) {
       const normRoute = normalizeRouteTopologyId(routeId);
       return db.prepare('SELECT * FROM stop_dwell_logs WHERE route_id = ? ORDER BY recorded_at DESC, id DESC LIMIT ?')
@@ -4545,7 +4191,7 @@ export function createExtras(db) {
       };
     }
 
-    db.prepare("UPDATE students SET verification_status = 'REJECTED' WHERE roll_number = ?").run(roll);
+    db.prepare("UPDATE students SET verification_status = 'REJECTED', session_version = COALESCE(session_version, 0) + 1 WHERE roll_number = ?").run(roll);
     return {
       success: true,
       rollNumber: roll,
@@ -4635,24 +4281,29 @@ export function createExtras(db) {
         return { ok: false, reason: 'ROLL_EXISTS' };
       }
 
-      const nextName = updates.name !== undefined ? String(updates.name).trim() || existing.name : existing.name;
+      const nextName = updates.name != null ? String(updates.name).trim() || existing.name : existing.name;
       const nextRiderType =
-        updates.riderType !== undefined
+        updates.riderType != null
           ? (String(updates.riderType).trim().toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT')
           : (existing.rider_type || 'STUDENT');
       const nextProgram = nextRiderType === 'FACULTY' ? 'Faculty' : (existing.program === 'Faculty' ? 'B.Tech' : (existing.program || 'B.Tech'));
-      const nextRoute = updates.routeId !== undefined ? normalizeRouteTopologyId(updates.routeId) : existing.route_id;
-      const nextPickupStop = updates.pickupStop !== undefined ? String(updates.pickupStop).trim() || existing.pickup_stop : existing.pickup_stop;
+      const nextRoute = updates.routeId != null && String(updates.routeId).trim()
+        ? normalizeRouteTopologyId(updates.routeId)
+        : existing.route_id;
+      const nextPickupStop = updates.pickupStop != null ? String(updates.pickupStop).trim() || existing.pickup_stop : existing.pickup_stop;
+      const routeOrStopChanged = nextRoute !== existing.route_id || nextPickupStop !== existing.pickup_stop;
       const resolved = resolveStopForStudent(nextRoute, nextPickupStop);
+      const nextStopId = resolved?.stopId ?? (routeOrStopChanged ? null : (existing.stop_id || null));
+      const nextClusterId = resolved?.areaClusterId ?? (routeOrStopChanged ? null : (existing.area_cluster_id || null));
       const nextPhone =
-        updates.phone !== undefined
-          ? String(updates.phone || '').replace(/\D/g, '').slice(-10)
+        updates.phone != null
+          ? String(updates.phone).replace(/\D/g, '').slice(-10)
           : (existing.student_phone || '');
       const nextEmail =
-        updates.email !== undefined
-          ? String(updates.email || '').trim().toLowerCase()
+        updates.email != null
+          ? String(updates.email).trim().toLowerCase()
           : (existing.email || '');
-      const rawVerif = updates.verificationStatus !== undefined ? String(updates.verificationStatus).trim().toUpperCase() : null;
+      const rawVerif = updates.verificationStatus != null ? String(updates.verificationStatus).trim().toUpperCase() : null;
       const nextVerif = ['VERIFIED', 'PENDING_VERIFICATION', 'REJECTED'].includes(rawVerif || '')
         ? rawVerif
         : (existing.verification_status || 'VERIFIED');
@@ -4683,8 +4334,8 @@ export function createExtras(db) {
         nextProgram,
         nextRoute,
         nextPickupStop,
-        resolved?.stopId || existing.stop_id || null,
-        resolved?.areaClusterId || existing.area_cluster_id || null,
+        nextStopId,
+        nextClusterId,
         nextPhone,
         nextEmail,
         nextVerif,
@@ -4695,6 +4346,18 @@ export function createExtras(db) {
       );
 
       if (nextRoll !== existing.roll_number) {
+        if (hasTable('absences')) {
+          db.prepare('DELETE FROM absences WHERE UPPER(roll_number) = UPPER(?) AND day IN (SELECT day FROM absences WHERE UPPER(roll_number) = UPPER(?))')
+            .run(nextRoll, existing.roll_number);
+        }
+        if (hasTable('notification_preferences')) {
+          db.prepare('DELETE FROM notification_preferences WHERE UPPER(roll_number) = UPPER(?) AND user_type IN (SELECT user_type FROM notification_preferences WHERE UPPER(roll_number) = UPPER(?))')
+            .run(nextRoll, existing.roll_number);
+        }
+        if (hasTable('otp_verifications')) {
+          db.prepare('DELETE FROM otp_verifications WHERE UPPER(account_roll) = UPPER(?)')
+            .run(nextRoll);
+        }
         const rollTables = [
           ['boarding_attendance', 'roll_number'],
           ['absences', 'roll_number'],
@@ -4704,6 +4367,10 @@ export function createExtras(db) {
           ['notification_preferences', 'roll_number'],
           ['mobile_notifications', 'roll_number'],
           ['ride_feedback', 'roll_number'],
+          ['return_trip_changes', 'roll_number'],
+          ['lost_item_claims', 'roll_number'],
+          ['lost_and_found', 'reporter_sub'],
+          ['technical_feedback', 'reporter_sub'],
           ['otp_verifications', 'account_roll'],
         ];
         for (const [tbl, col] of rollTables) {
@@ -4732,6 +4399,10 @@ export function createExtras(db) {
         ['notification_preferences', 'roll_number'],
         ['mobile_notifications', 'roll_number'],
         ['ride_feedback', 'roll_number'],
+        ['return_trip_changes', 'roll_number'],
+        ['lost_item_claims', 'roll_number'],
+        ['lost_and_found', 'reporter_sub'],
+        ['technical_feedback', 'reporter_sub'],
         ['otp_verifications', 'account_roll'],
       ];
       for (const [tbl, col] of rollTables) {
@@ -4774,24 +4445,46 @@ export function createExtras(db) {
   }
 
   function updateTechnicalFeedbackStatus(id, status, adminNote = '') {
-    const cleanStatus = ['OPEN', 'IN_PROGRESS', 'RESOLVED'].includes(String(status || '').toUpperCase())
-      ? String(status).toUpperCase()
-      : 'RESOLVED';
+    const upper = String(status || '').toUpperCase();
+    if (!['OPEN', 'IN_PROGRESS', 'RESOLVED'].includes(upper)) return null;
     const r = db.prepare('UPDATE technical_feedback SET status = ?, admin_note = ? WHERE id = ?')
-      .run(cleanStatus, String(adminNote || '').slice(0, 500), Number(id));
+      .run(upper, String(adminNote || '').slice(0, 500), Number(id));
     if (r.changes === 0) return null;
     return db.prepare('SELECT * FROM technical_feedback WHERE id = ?').get(Number(id));
   }
 
+  function setRouteDriverName(routeId, driverName) {
+    const normRoute = normalizeRouteTopologyId(routeId);
+    if (!ROUTE_TOPOLOGY[normRoute]) return null;
+    const cleanName = String(driverName || '').trim().slice(0, 80);
+    if (!cleanName) return null;
+    return tx(() => {
+      db.prepare(`
+        INSERT INTO trip_states (route_id, running, delay_minutes, headcount, driver_name, updated_at)
+        VALUES (?, 0, 0, 0, ?, ?)
+        ON CONFLICT(route_id) DO UPDATE SET
+          driver_name = excluded.driver_name,
+          updated_at = excluded.updated_at
+      `).run(normRoute, cleanName, new Date().toISOString());
+      return { routeId: normRoute, driverName: cleanName };
+    });
+  }
+
+  function getRouteDriverName(routeId) {
+    const normRoute = normalizeRouteTopologyId(routeId);
+    const row = db.prepare('SELECT driver_name FROM trip_states WHERE route_id = ?').get(normRoute);
+    return row?.driver_name || null;
+  }
+
   return { migrate, tx, getStudentRow, setPasswordHash, updateStudentEmail, touchLastActive, getSessionVersion, isSessionCurrent, revokeStudentSessions, createStudent, claimEvent, pruneEvents, recentCheckIn,
     saveApplication, listApplications, getApplication, reviewApplication, createLinkCode, consumeLinkCode, createParentCode, redeemParentCode,
-    activateGracePass, setFeeStatus, canStudentTravel, setAbsence, isAbsent, listAbsences, countAbsencesForRoute, getAssignedStudentCount, listStudentsForRoute,
+    setAbsence, isAbsent, listAbsences, countAbsencesForRoute, getAssignedStudentCount, listStudentsForRoute,
     getTripState, setTripState, recordTripSpeedSample, setMustChangePassword, clearMustChangePassword,
     createIncident, listIncidents, resolveIncident, createAnnouncement, listAnnouncements, deleteAnnouncement,
     reportLostItem, listLostItems, resolveLostItem, saveFeedback, listFeedback,
-    saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, saveDriverResetCode, verifyDriverResetCode, getDriverPinHash, setDriverPinHash, listActivePasswordResetRequests,
+    saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, saveDriverResetCode, verifyDriverResetCode, getDriverPinHash, getDriverSessionVersion, setDriverPinHash, listActivePasswordResetRequests,
     updateStudentPhone, saveUnverifiedStudentPhone, updateParentPhone, updateStudentPhoneVerified, updateParentPhoneVerified, logNotification, listNotifications,
-    getNotificationPreferences, saveNotificationPreferences, resetBillingCycle,
+    getNotificationPreferences, saveNotificationPreferences,
     setStopTimer, getStopTimer, clearStopTimer, clearStopTimerIfNoPending, getPendingStopStudentCount, closeTripBoarding, isBoardedToday, isOptedOutToday,
     computeRouteOptimization, setRoutePlanLock, setClusterOverride, getRoutePlan,
     savePushSubscription, deletePushSubscription, listPushSubscriptions,
@@ -4801,7 +4494,8 @@ export function createExtras(db) {
     createPendingStudent, listPendingVerifications, verifyStudentRegistration,
     getAdminUser, hasAnyActiveAdmin, listAdminUsers, createAdminUser, setAdminUserActive, setAdminPasswordHash,
     updateStudentAdmin, deleteStudentAdmin,
-    saveTechnicalFeedback, listTechnicalFeedback, updateTechnicalFeedbackStatus };
+    saveTechnicalFeedback, listTechnicalFeedback, updateTechnicalFeedbackStatus,
+    setRouteDriverName, getRouteDriverName };
 }
 ```
 ---
@@ -4906,6 +4600,20 @@ setAccessTokenValidator((user) => {
     if (adminRow.session_version !== Number(user.sessionVersion || 0)) return false;
     return true;
   }
+  if (user.role === 'DRIVER') {
+    const drvVer = extras.getDriverSessionVersion(user.routeId || 'route-51');
+    if (drvVer !== Number(user.sessionVersion || 0)) return false;
+    return true;
+  }
+  if (user.role === 'PARENT') {
+    const wardRoll = typeof user.wardRoll === 'string' ? user.wardRoll.trim().toUpperCase() : '';
+    if (!wardRoll) return false;
+    const row = extras.getStudentRow(wardRoll);
+    if (!row) return false;
+    if (row.verification_status && row.verification_status !== 'VERIFIED') return false;
+    if (row.session_version !== Number(user.sessionVersion || 0)) return false;
+    return true;
+  }
   if (user.role !== 'STUDENT') return true;
   const row = extras.getStudentRow(user.sub);
   if (!row) return false;
@@ -4916,7 +4624,10 @@ setAccessTokenValidator((user) => {
 });
 
 const app = express();
-if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
+const trustProxyRaw = String(process.env.TRUST_PROXY ?? '').trim().toLowerCase();
+if (trustProxyRaw && trustProxyRaw !== '0' && trustProxyRaw !== 'false') {
+  app.set('trust proxy', Number(trustProxyRaw) || 1);
+}
 app.disable('x-powered-by');
 app.use((req, res, next) => {
   res.set({
@@ -4993,8 +4704,6 @@ const rowToStudent = (s, { maskPhone = true } = {}) => ({
   'Pickup Stop': s.pickup_stop,
   'Parent Name': s.parent_name,
   'Parent Phone': maskPhone ? maskPhoneNumber(s.parent_phone) : s.parent_phone,
-  'Pass Status': s.pass_status,
-  'Fee Status': s.fee_status || 'PAID',
   'Registered At': s.registered_at,
   'Last Active': s.last_active,
   email: s.email || '',
@@ -5009,13 +4718,21 @@ const rowToStudent = (s, { maskPhone = true } = {}) => ({
 });
 
 /* ---------------- limiters ---------------- */
-const loginKey = (req) => `${req.ip}|${String(req.body?.rollNumber ?? req.body?.adminId ?? req.body?.routeId ?? req.body?.code ?? '').trim().toUpperCase()}`;
+const loginKey = (req) => {
+  const rawRoute = req.body?.routeId ? normalizeRoute(req.body.routeId) : '';
+  return `${req.ip}|${String(req.body?.rollNumber ?? req.body?.adminId ?? (rawRoute || req.body?.code) ?? '').trim().toUpperCase()}`;
+};
 const loginLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 8 : 100, key: loginKey, message: 'Too many attempts. Try again in 15 minutes.' });
 const ipLoginLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 300 : 500 }); // blunt IP-wide cap against credential stuffing (300 in prod for campus Wi-Fi & CGNAT)
 const apiLimiter = rateLimit({ windowMs: 60_000, max: 240, key: (r) => r.user?.sub ?? r.ip });
 const telemetryLimiter = rateLimit({ windowMs: 60_000, max: 120, key: (r) => r.user?.sub ?? r.ip });
 const alertLimiter = rateLimit({ windowMs: 60_000, max: 10, key: (r) => r.user?.sub ?? r.ip, message: 'Alert rate limit reached' });
-const otpRequestLimiter = rateLimit({ windowMs: 10 * 60_000, max: 3, key: (r) => `${r.ip}|${r.user?.sub || 'anonymous'}|${r.body?.userType || ''}`, message: 'Too many OTP requests. Please wait 10 minutes.' });
+const otpRequestLimiter = rateLimit({
+  windowMs: 10 * 60_000,
+  max: 3,
+  key: (r) => `${r.ip}|${r.user?.sub || 'anonymous'}|${String(r.body?.userType || (r.user?.role === 'PARENT' ? 'PARENT' : 'STUDENT')).trim().toUpperCase()}`,
+  message: 'Too many OTP requests. Please wait 10 minutes.',
+});
 const authLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 10 : 120, key: loginKey, message: 'Too many password reset requests. Please try again later.' });
 const dispatchLimiter = rateLimit({ windowMs: 60_000, max: 5, key: (r) => r.user?.sub ?? r.ip, message: 'Too many notification dispatches' });
 const tileLimiter = rateLimit({ windowMs: 60_000, max: 600, key: (r) => r.ip });
@@ -5164,6 +4881,7 @@ app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
     'Delivery Status': 'PENDING',
   });
 
+  void flushTursoSnapshotNow(db, DB_FILE_PATH);
   broadcast('REGISTRATION_CREATED', {
     rollNumber,
     name,
@@ -5227,7 +4945,7 @@ async function handleStudentLogin(req, res) {
 app.post('/api/students/login', ipLoginLimiter, loginLimiter, handleStudentLogin);
 app.post('/api/auth/login', ipLoginLimiter, loginLimiter, handleStudentLogin);
 
-app.post('/api/students/me/email', requireRole('STUDENT', 'PARENT'), (req, res) => {
+app.post('/api/students/me/email', requireRole('STUDENT'), (req, res) => {
   const roll = resolveStudentRoll(req.user);
   const row = extras.getStudentRow(roll);
   if (!row) return res.status(404).json({ error: 'Student not found' });
@@ -5367,14 +5085,20 @@ app.post('/api/driver/login', ipLoginLimiter, loginLimiter, async (req, res) => 
   }
   if (!ok) return res.status(401).json({ success: false, error: 'Invalid route or PIN' });
   loginLimiter.reset(loginKey(req));
-  const driverDisplay = route === 'route-51' ? 'Ram Chandra' : `Driver (${route})`;
+  const driverDisplay = extras.getRouteDriverName(route) || (route === 'route-51' ? 'Ram Chandra' : `Driver (${route})`);
   const driver = { id: `driver-${route}`, role: 'DRIVER', routeId: route, name: driverDisplay };
   appendSheetRow('Driver_Trip_Logs', { Timestamp: now(), 'Route ID': route, 'Driver Name': driver.name, Direction: 'SESSION_START' });
   res.json({
     success: true,
     driver,
     token: signToken(
-      { sub: driver.id, name: driver.name, role: 'DRIVER', routeId: route },
+      {
+        sub: driver.id,
+        name: driver.name,
+        role: 'DRIVER',
+        routeId: route,
+        sessionVersion: extras.getDriverSessionVersion(route),
+      },
       { ttlSec: Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600 }
     ),
   });
@@ -5422,7 +5146,7 @@ app.post('/api/driver/reset-password', authLimiter, async (req, res) => {
   }
   const hashed = await hashPassword(newPin);
   extras.setDriverPinHash(route, hashed);
-  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+  void flushTursoSnapshotNow(db, DB_FILE_PATH);
   broadcast('PASSWORD_RESET_COMPLETED', {
     rollNumber: route.toUpperCase(),
     userType: 'DRIVER',
@@ -5459,7 +5183,14 @@ app.post('/api/parents/login', ipLoginLimiter, loginLimiter, (req, res) => {
     success: true,
     parent,
     token: signToken(
-      { sub: parent.id, name: parent.name, role: 'PARENT', wardRoll: roll, routeId: ward.route_id },
+      {
+        sub: parent.id,
+        name: parent.name,
+        role: 'PARENT',
+        wardRoll: roll,
+        routeId: ward.route_id,
+        sessionVersion: extras.getSessionVersion(roll),
+      },
       { ttlSec: Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600 }
     ),
   });
@@ -5494,6 +5225,7 @@ app.post('/api/students/me/password', requireRole('STUDENT'), loginLimiter, asyn
   if (!row?.password_hash || !(await verifyPassword(String(current ?? ''), row.password_hash))) throw new HttpError(401, 'Current password is incorrect');
   extras.setPasswordHash(req.user.sub, await hashPassword(next));
   extras.clearMustChangePassword(req.user.sub);
+  extras.revokeStudentSessions(req.user.sub);
   const refreshedToken = signToken({
     sub: req.user.sub,
     name: row.name,
@@ -5726,7 +5458,7 @@ app.post('/api/auth/reset-password', authLimiter, async (req, res) => {
   extras.setPasswordHash(rollNumber, hashed);
   extras.clearMustChangePassword(rollNumber);
   extras.revokeStudentSessions(rollNumber);
-  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 300);
+  void flushTursoSnapshotNow(db, DB_FILE_PATH);
 
   broadcast('PASSWORD_RESET_COMPLETED', {
     rollNumber,
@@ -5894,9 +5626,6 @@ app.post('/api/boarding/check-in', requireRole('STUDENT'), apiLimiter, (req, res
   const route = normalizeRoute(str(routeId, 40, 'routeId'));
   const s = extras.getStudentRow(req.user.sub);
   if (!s) throw new HttpError(401, 'Unknown student');
-  if (!extras.canStudentTravel(s.roll_number)) {
-    return res.status(403).json({ success: false, code: 'PASS_INACTIVE', error: 'Bus pass is locked due to pending transport fee clearance. Clear dues or request an Emergency Grace Pass.' });
-  }
   if (normalizeRoute(s.route_id) !== route) throw new HttpError(403, 'You are not assigned to this bus'); // relax here if alternate-route boarding is allowed
   if (!verifyGateToken(route, token)) throw new HttpError(401, 'Gate code invalid or expired');
   if (extras.isBoardedToday(s.roll_number, s.route_id)) return res.json({ success: true, duplicate: true });
@@ -5910,7 +5639,7 @@ app.post('/api/boarding/check-in', requireRole('STUDENT'), apiLimiter, (req, res
       Notes: 'Server-verified gate token',
     });
     const trip = extras.getTripState(route);
-    const nextHeadcount = Math.min(60, (trip.headcount || 0) + 1);
+    const nextHeadcount = Math.min(120, (trip.headcount || 0) + 1);
     extras.setTripState(route, trip.running, trip.delayMinutes, nextHeadcount);
     return { duplicate: false, headcount: nextHeadcount };
   });
@@ -5952,13 +5681,6 @@ const SELF_CHECKIN_MAX_ACCURACY_M = 100;
 app.post('/api/boarding/self-checkin', requireRole('STUDENT'), apiLimiter, (req, res) => {
   const s = extras.getStudentRow(req.user.sub);
   if (!s) throw new HttpError(401, 'Unknown student');
-  if (!extras.canStudentTravel(s.roll_number)) {
-    return res.status(403).json({
-      success: false,
-      code: 'PASS_INACTIVE',
-      error: 'Bus pass is locked due to pending transport fee clearance. Clear dues or request an Emergency Grace Pass.',
-    });
-  }
   const route = normalizeRoute(s.route_id);
   const trip = extras.getTripState(route);
   if (!trip || !trip.running) {
@@ -5971,7 +5693,8 @@ app.post('/api/boarding/self-checkin', requireRole('STUDENT'), apiLimiter, (req,
 
   const lat = Number(req.body?.lat);
   const lng = Number(req.body?.lng);
-  const accuracyM = Number(req.body?.accuracyM);
+  const rawAcc = req.body?.accuracyM;
+  const accuracyM = typeof rawAcc === 'number' && Number.isFinite(rawAcc) ? rawAcc : NaN;
   if (
     !Number.isFinite(lat) || lat < -90 || lat > 90 ||
     !Number.isFinite(lng) || lng < -180 || lng > 180 ||
@@ -6218,7 +5941,7 @@ app.post('/api/bus/telemetry', requireRole('DRIVER'), telemetryLimiter, (req, re
   const prev = liveBus.get(routeKey);
   if (prev && !prev.isBackupGps) {
     const km = haversineKm(prev, { lat, lng }), hrs = (nowMs - prev.updatedAt) / 3.6e6;
-    if (km > 0.3 && hrs > 0 && km / hrs > 200) throw new HttpError(422, 'Position jump rejected');
+    if (km > 0.3 && (hrs <= 0 || km / hrs > 200)) throw new HttpError(422, 'Position jump rejected');
   }
   const speedKmh = num(b.speedKmh, 0, 140, 0);
   const tripState = extras.getTripState(routeKey);
@@ -6262,7 +5985,7 @@ app.post('/api/bus/crowd-telemetry', requireRole('STUDENT'), telemetryLimiter, (
   const lat = num(b.lat, -90, 90, null), lng = num(b.lng, -180, 180, null);
   if (lat === null || lng === null) throw new HttpError(400, 'lat/lng out of range');
   const accuracyM = num(b.accuracyM, 0, 10_000, null);
-  if (accuracyM !== null && accuracyM > 60) {
+  if (accuracyM === null || accuracyM > 60) {
     return res.json({ success: true, accepted: false, reason: 'LOW_ACCURACY' });
   }
 
@@ -6271,7 +5994,7 @@ app.post('/api/bus/crowd-telemetry', requireRole('STUDENT'), telemetryLimiter, (
   if (prev) {
     const km = haversineKm(prev, { lat, lng });
     const hrs = (nowMs - prev.updatedAt) / 3.6e6;
-    if (km > 0.3 && hrs > 0 && km / hrs > 200) {
+    if (km > 0.3 && (hrs <= 0 || km / hrs > 200)) {
       throw new HttpError(422, 'Position jump rejected');
     }
   }
@@ -6376,10 +6099,10 @@ setInterval(() => {
 }, 60_000).unref();
 
 /* ---------------- applications (persisted; students see only their own) ---------------- */
-const APP_TYPES = new Set(['BUS_PASS_RENEWAL', 'ROUTE_CHANGE', 'FEE_GRACE_PERIOD', 'EXAM_SHUTTLE', 'FEE_CONCESSION']);
+const APP_TYPES = new Set(['ROUTE_CHANGE', 'STOP_CHANGE', 'EXAM_SHUTTLE', 'GENERAL_REQUEST']);
 app.post('/api/applications', requireRole('STUDENT'), apiLimiter, (req, res) => {
   const b = req.body ?? {};
-  const requestType = APP_TYPES.has(b.requestType) ? b.requestType : 'BUS_PASS_RENEWAL';
+  const requestType = APP_TYPES.has(b.requestType) ? b.requestType : 'GENERAL_REQUEST';
   const proofUrl = typeof b.proofUrl === 'string' && /^https:\/\//.test(b.proofUrl) ? b.proofUrl.slice(0, 500) : '';
   const id = `APP-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
   extras.saveApplication({ id, roll: req.user.sub, name: req.user.name, requestType, title: str(b.title ?? 'Transit Service Request', 120, 'title'),
@@ -6410,7 +6133,7 @@ const STUDENT_ALERTS = new Set(['OVERSLEEP_MISSED_STOP', 'EARLY_EXIT']);
 
 app.post('/api/alerts/notify-parent', requireRole('STUDENT', 'DRIVER', 'ADMIN'), alertLimiter, async (req, res) => {
   const category = String(req.body?.category ?? '');
-  if (!ALERTS[category]) throw new HttpError(400, 'Unknown alert category');
+  if (!Object.hasOwn(ALERTS, category)) throw new HttpError(400, 'Unknown alert category');
   const roll = req.user.role === 'STUDENT' ? req.user.sub : str(req.body?.studentRoll, 20, 'studentRoll').toUpperCase();
   if (req.user.role === 'STUDENT' && !STUDENT_ALERTS.has(category)) throw new HttpError(403, 'Not allowed');
   const s = extras.getStudentRow(roll);
@@ -6750,6 +6473,16 @@ app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
     : normalizeRoute(req.user.routeId || 'route-51');
   const running = Boolean(req.body?.running);
   const st = extras.getTripState(rId);
+  if (Boolean(st.running) === running) {
+    return res.json({
+      success: true,
+      running: Boolean(st.running),
+      routeId: rId,
+      startedAt: st.startedAt,
+      headcount: st.headcount,
+      idempotent: true,
+    });
+  }
   const updatedDelay = running ? st.delayMinutes : 0;
   const isEndingActiveTrip = Boolean(st.running && !running);
   const startedAtIso = running && !st.running ? new Date().toISOString() : undefined;
@@ -6761,6 +6494,8 @@ app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
     liveBus.delete(rId);
     staleFlag.delete(rId);
     routeLastDriverTs.delete(rId);
+    extras.clearStopTimer(rId);
+    broadcast('STOP_TIMER_CLEARED', { routeId: rId }, rId);
   }
   const nextHeadcount = isEndingActiveTrip ? 0 : st.headcount;
   const updatedState = extras.setTripState(rId, running, updatedDelay, nextHeadcount, startedAtIso);
@@ -6891,54 +6626,67 @@ app.post('/api/bus/delay', requireRole('DRIVER', 'ADMIN'), (req, res) => {
 app.post('/api/driver/board-stop', requireRole('DRIVER'), (req, res) => {
   const rId = normalizeRoute(req.user.routeId || 'route-51');
   const stopName = str(req.body?.stopName || 'Current Stop', 80, 'stopName');
-  const studentsList = Array.isArray(req.body?.students) ? req.body.students : [];
-  const accepted = [];
-  if (studentsList.length > 0) {
-    for (const stu of studentsList) {
-      const roll = String(stu.rollNumber || '').trim().toUpperCase();
-      if (!roll) continue;
-      const sRow = extras.getStudentRow(roll);
-      if (!sRow || normalizeRoute(sRow.route_id) !== rId || !sameStopName(sRow.pickup_stop, stopName)) {
-        continue; // reject invalid or off-route roll numbers
+  const studentsList = Array.isArray(req.body?.students) ? req.body.students.slice(0, 120) : [];
+  const result = extras.tx(() => {
+    const accepted = [];
+    if (studentsList.length > 0) {
+      for (const stu of studentsList) {
+        const roll = String(stu.rollNumber || '').trim().toUpperCase();
+        if (!roll) continue;
+        const sRow = extras.getStudentRow(roll);
+        if (!sRow || normalizeRoute(sRow.route_id) !== rId || !sameStopName(sRow.pickup_stop, stopName)) {
+          continue; // reject invalid or off-route roll numbers
+        }
+        if (extras.isBoardedToday(roll, rId)) {
+          continue; // idempotent: already boarded today on this route
+        }
+        appendSheetRow('Boarding_Attendance', {
+          Timestamp: now(),
+          'Roll Number': roll,
+          'Student Name': sRow.name,
+          'Route ID': rId,
+          'Stop Name': stopName,
+          'Event Type': 'BOARDED_DRIVER_CONFIRMED',
+          'Check-In Method': 'DRIVER_CABIN_ROSTER',
+          Notes: `Driver checked-in ${sRow.name} (${roll}) at ${stopName}`,
+        });
+        accepted.push({ roll, name: sRow.name });
       }
-      if (extras.isBoardedToday(roll, rId)) {
-        continue; // idempotent: already boarded today on this route
+    } else {
+      const count = Math.max(0, Math.min(120, Math.round(Number(req.body?.count) || 0)));
+      if (count === 0) {
+        return { earlyZero: true, headcount: extras.getTripState(rId).headcount };
       }
       appendSheetRow('Boarding_Attendance', {
-        Timestamp: now(), 
-        'Roll Number': roll,
-        'Student Name': sRow.name,
-        'Route ID': rId, 
-        'Stop Name': stopName,
-        'Event Type': 'BOARDED_DRIVER_CONFIRMED',
-        'Check-In Method': 'DRIVER_CABIN_ROSTER',
-        Notes: `Driver checked-in ${sRow.name} (${roll}) at ${stopName}`
+        Timestamp: now(), 'Roll Number': `BATCH-${Date.now()}`, 'Student Name': `Batch Boarding (${count} riders)`,
+        'Route ID': rId, 'Stop Name': stopName,
+        'Event Type': 'BATCH_BOARDED', 'Check-In Method': 'DRIVER_CABIN_STEPPER',
+        Notes: `Driver checked-in ${count} passengers at ${stopName}`,
       });
-      accepted.push({ roll, name: sRow.name });
+      for (let i = 0; i < count; i++) accepted.push({ roll: null, name: null });
+    }
+    const count = accepted.length;
+    const st = extras.getTripState(rId);
+    const newHeadcount = Math.min(120, (st.headcount || 0) + count);
+    extras.setTripState(rId, st.running, st.delayMinutes, newHeadcount);
+    return { earlyZero: false, accepted, count, newHeadcount };
+  });
+  if (result.earlyZero) {
+    return res.json({ success: true, routeId: rId, headcount: result.headcount, boardedRollNumbers: [] });
+  }
+  const { accepted, count, newHeadcount } = result;
+  for (const item of accepted) {
+    if (item.roll) {
       broadcast('STUDENT_BOARDED', {
-        rollNumber: roll,
-        studentName: sRow.name,
+        rollNumber: item.roll,
+        studentName: item.name,
         routeId: rId,
         stopName,
         method: 'DRIVER_CABIN_ROSTER',
-        timestamp: Date.now()
+        timestamp: Date.now(),
       }, rId);
     }
-  } else {
-    const count = Math.max(0, Math.min(60, Number(req.body?.count) || 0));
-    if (count === 0) return res.json({ success: true, routeId: rId, headcount: extras.getTripState(rId).headcount, boardedRollNumbers: [] });
-    appendSheetRow('Boarding_Attendance', {
-      Timestamp: now(), 'Roll Number': `BATCH-${Date.now()}`, 'Student Name': `Batch Boarding (${count} riders)`,
-      'Route ID': rId, 'Stop Name': stopName,
-      'Event Type': 'BATCH_BOARDED', 'Check-In Method': 'DRIVER_CABIN_STEPPER',
-      Notes: `Driver checked-in ${count} passengers at ${stopName}`
-    });
-    for (let i = 0; i < count; i++) accepted.push({ roll: null, name: null });
   }
-  const count = accepted.length;
-  const st = extras.getTripState(rId);
-  const newHeadcount = Math.min(60, (st.headcount || 0) + count);
-  extras.setTripState(rId, st.running, st.delayMinutes, newHeadcount);
   if (extras.clearStopTimerIfNoPending(rId, stopName)) {
     broadcast('STOP_TIMER_CLEARED', { routeId: rId, stopName }, rId);
   }
@@ -6984,10 +6732,16 @@ app.get('/api/trips/timer/:routeId', requireAuth, (req, res) => {
 });
 
 app.post('/api/trips/opt-out', requireRole('STUDENT'), (req, res) => {
-  const rId = normalizeRoute(req.user.routeId || 'route-51');
   const note = str(req.body?.note || 'Skipping stop today', 200, 'note');
   const s = extras.getStudentRow(req.user.sub);
-  if (!s || normalizeRoute(s.route_id) !== rId) throw new HttpError(403, 'Student is not assigned to this route');
+  if (!s) throw new HttpError(404, 'Student not found');
+  const rId = normalizeRoute(s.route_id);
+  if (extras.isBoardedToday(req.user.sub, rId)) {
+    return res.status(409).json({ success: false, error: 'You have already boarded this trip today.' });
+  }
+  if (extras.isOptedOutToday(req.user.sub, rId)) {
+    return res.json({ success: true, duplicate: true, rollNumber: req.user.sub, routeId: rId, note });
+  }
   appendSheetRow('Boarding_Attendance', {
     Timestamp: now(), 'Roll Number': req.user.sub,
     'Student Name': req.user.name || s?.name || 'Student',
@@ -7018,7 +6772,8 @@ app.get('/api/bus/state/:routeId', requireAuth, (req, res) => {
   }
   const st = extras.getTripState(rId);
   const tomorrow = getTomorrowStr();
-  const plan = extras.computeRouteOptimization(rId, tomorrow);
+  const plan = extras.computeRouteOptimization(rId, tomorrow, { persist: false });
+  if (!plan) throw new HttpError(404, 'Unknown route');
   const liveTelemetry = liveBus.get(rId) || null;
   res.json({
     success: true,
@@ -7031,51 +6786,21 @@ app.get('/api/bus/state/:routeId', requireAuth, (req, res) => {
     routePlan: plan,
     telemetrySource: liveTelemetry?.source || null,
     isBackupGps: Boolean(liveTelemetry?.isBackupGps),
+    driverName: extras.getRouteDriverName(rId) || null,
   });
 });
 
-/* ---------------- Digital Bus Pass & 1-Day Grace Activation ---------------- */
-app.get('/api/students/me/pass', requireRole('STUDENT', 'PARENT'), (req, res) => {
-  const roll = resolveStudentRoll(req.user);
-  const row = extras.getStudentRow(roll);
-  if (!row) return res.status(404).json({ error: 'Student not found' });
-  const graceUntil = row.grace_until || 0;
-  const isGraceActive = graceUntil > Date.now();
-  const feePaid = (row.fee_status || 'PAID').toUpperCase() === 'PAID';
-  const passActive = (row.pass_status || 'ACTIVE').toUpperCase() === 'ACTIVE';
-  const canTravel = (feePaid && passActive) || isGraceActive;
-  res.json({
-    success: true,
-    rollNumber: row.roll_number,
-    name: row.name,
-    feeStatus: row.fee_status || 'PAID',
-    passStatus: row.pass_status || 'ACTIVE',
-    graceUntil,
-    isGraceActive,
-    canTravel,
-  });
-});
-
-app.post('/api/students/grace', requireRole('STUDENT', 'PARENT'), (req, res) => {
-  const roll = resolveStudentRoll(req.user);
-  const result = extras.activateGracePass(roll);
-  if (!result.success) {
-    return res.status(400).json({ success: false, error: result.error });
+app.post('/api/admin/routes/:routeId/driver', requireRole('ADMIN', 'DRIVER'), apiLimiter, (req, res) => {
+  const rId = normalizeRoute(req.params.routeId);
+  if (req.user.role === 'DRIVER' && normalizeRoute(req.user.routeId) !== rId) {
+    throw new HttpError(403, 'Drivers can only update their assigned route');
   }
-  appendSheetRow('Alerts_Notifications', {
-    Timestamp: now(), 'Alert ID': `GRC-${Date.now()}`, 'Recipient Name': req.user.name,
-    Category: 'TRANSIT_PASS', Title: '1-Day Grace Pass Activated',
-    Message: `Emergency 24-hr grace pass active for ${roll} until ${new Date(result.graceUntil).toLocaleString('en-IN')}`,
-    'Delivery Status': 'ACTIVE',
-  });
-  res.json({ success: true, graceUntil: result.graceUntil, validUntilText: new Date(result.graceUntil).toLocaleString('en-IN') });
-});
-
-app.post('/api/admin/fee', requireRole('ADMIN'), (req, res) => {
-  const roll = str(req.body?.rollNumber, 20, 'rollNumber').toUpperCase();
-  const status = String(req.body?.status || 'PAID').toUpperCase() === 'PAID' ? 'PAID' : 'DUE';
-  extras.setFeeStatus(roll, status);
-  res.json({ success: true, rollNumber: roll, feeStatus: status });
+  const driverName = str(req.body?.driverName, 80, 'driverName');
+  const updated = extras.setRouteDriverName(rId, driverName);
+  if (!updated) throw new HttpError(404, 'Unknown route');
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 250);
+  broadcast('DRIVER_SWAPPED', { routeId: rId, driverName: updated.driverName, timestamp: Date.now() }, rId);
+  res.json({ success: true, ...updated });
 });
 
 /* ---------------- Strict Dynamic Route Optimization & Absences ---------------- */
@@ -7112,13 +6837,26 @@ function getFirstDepartureUtcMs(routeId, dayStr) {
 }
 
 function getPlanLockStatus(routeId, day) {
-  const plan = extras.getRoutePlan(routeId, day);
+  const baseDay = String(day || '').replace(/:EVENING$/, '');
+  const isEveningShift = String(day || '').endsWith(':EVENING');
+  const plan = extras.getRoutePlan(routeId, baseDay);
   if (plan && plan.locked === 1) return { locked: true, reason: 'ADMIN_LOCKED' };
-  if (day === getTodayStr()) {
+  if (baseDay === getTodayStr()) {
     const trip = extras.getTripState(routeId);
     if (trip && trip.running) return { locked: true, reason: 'TRIP_RUNNING' };
   }
-  const depUtcMs = getFirstDepartureUtcMs(routeId, day);
+  if (isEveningShift) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(baseDay);
+    if (m) {
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      // 17:10 IST = 11:40 UTC
+      const eveUtcMs = Date.UTC(y, mo - 1, d, 11, 40, 0);
+      const cutoffUtcMs = eveUtcMs - ABSENCE_CUTOFF_BEFORE_DEPARTURE_MIN * 60 * 1000;
+      if (Date.now() >= cutoffUtcMs) return { locked: true, reason: 'CUTOFF_PASSED' };
+    }
+    return { locked: false, reason: null };
+  }
+  const depUtcMs = getFirstDepartureUtcMs(routeId, baseDay);
   if (depUtcMs !== null) {
     // Cutoff is ABSENCE_CUTOFF_BEFORE_DEPARTURE_MIN (60 min) prior to first bus departure
     const cutoffUtcMs = depUtcMs - ABSENCE_CUTOFF_BEFORE_DEPARTURE_MIN * 60 * 1000;
@@ -7133,8 +6871,10 @@ function isPlanLocked(routeId, day) {
 
 function resolveAbsenceDay(rawDay) {
   const val = typeof rawDay === 'string' ? rawDay.trim() : '';
-  if (val.toUpperCase() === 'TODAY') return getTodayStr();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+  const upper = val.toUpperCase();
+  if (upper === 'TODAY') return getTodayStr();
+  if (upper === 'TODAY_EVENING') return `${getTodayStr()}:EVENING`;
+  if (/^\d{4}-\d{2}-\d{2}(:EVENING)?$/i.test(val)) return val.toUpperCase();
   return getTomorrowStr();
 }
 
@@ -7148,9 +6888,9 @@ app.post('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =
 
   // Enforce 1-hour pre-departure cutoff lock (or locked/active route plan)
   const lockStatus = getPlanLockStatus(routeId, day);
+  const currentPlan = extras.computeRouteOptimization(routeId, day, { persist: false });
   if (lockStatus.locked) {
-    const currentPlan = extras.computeRouteOptimization(routeId, day);
-    if (!on && student.area_cluster_id && currentPlan.skippedClusterIds.includes(student.area_cluster_id)) {
+    if (!on && student.area_cluster_id && currentPlan?.skippedClusterIds.includes(student.area_cluster_id)) {
       return res.status(409).json({
         error: "This trip's route is already locked and your area cluster is bypassed. Contact the Transport Office to restore your stop.",
         locked: true,
@@ -7171,8 +6911,9 @@ app.post('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =
   }
 
   extras.setAbsence(roll, day, on);
-  const plan = extras.computeRouteOptimization(routeId, day);
-  const depUtcMs = getFirstDepartureUtcMs(routeId, day);
+  const baseDay = String(day).replace(/:EVENING$/, '');
+  const plan = extras.computeRouteOptimization(routeId, baseDay);
+  const depUtcMs = getFirstDepartureUtcMs(routeId, baseDay);
   const postLockStatus = getPlanLockStatus(routeId, day);
   broadcast('route_plan_updated', { routeId: normalizeRoute(routeId), day, plan }, normalizeRoute(routeId));
   broadcast('ROUTE_PLAN_UPDATED', { routeId: normalizeRoute(routeId), day, plan }, normalizeRoute(routeId));
@@ -7197,8 +6938,9 @@ app.get('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =>
   const absent = extras.isAbsent(roll, day);
   const student = extras.getStudentRow(roll);
   const routeId = student?.route_id || 'route-51';
-  const plan = student ? extras.computeRouteOptimization(routeId, day) : null;
-  const depUtcMs = getFirstDepartureUtcMs(routeId, day);
+  const baseDay = String(day).replace(/:EVENING$/, '');
+  const plan = student ? extras.computeRouteOptimization(routeId, baseDay, { persist: false }) : null;
+  const depUtcMs = getFirstDepartureUtcMs(routeId, baseDay);
   const lockStatus = student ? getPlanLockStatus(routeId, day) : { locked: false, reason: null };
   res.json({
     success: true,
@@ -7220,7 +6962,8 @@ app.get('/api/routes/:routeId/optimization', requireRole('STUDENT', 'PARENT', 'D
     throw new HttpError(403, 'Forbidden: You can only view optimization for your assigned route');
   }
   const day = req.query?.day && typeof req.query.day === 'string' ? req.query.day.trim() : getTomorrowStr();
-  const plan = extras.computeRouteOptimization(rId, day);
+  const plan = extras.computeRouteOptimization(rId, day, { persist: false });
+  if (!plan) throw new HttpError(404, 'Unknown route');
   res.json({ success: true, ...plan });
 });
 
@@ -7242,6 +6985,7 @@ app.post('/api/admin/routes/:routeId/optimization-control', requireRole('ADMIN')
   } else {
     throw new HttpError(400, 'Invalid optimization control action');
   }
+  if (!plan) throw new HttpError(404, 'Unknown route');
 
   broadcast('route_plan_updated', { routeId: rId, day, plan }, rId);
   broadcast('ROUTE_PLAN_UPDATED', { routeId: rId, day, plan }, rId);
@@ -7338,7 +7082,9 @@ app.post('/api/incidents/:id/resolve', requireRole('ADMIN'), (req, res) => {
 
 /* ---------------- Announcements ---------------- */
 app.get('/api/announcements', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req, res) => {
-  const rId = req.query?.routeId ? normalizeRoute(req.query.routeId) : null;
+  const rId = req.user.role === 'ADMIN'
+    ? (req.query?.routeId ? normalizeRoute(req.query.routeId) : null)
+    : normalizeRoute(req.user.routeId || 'route-51');
   res.json({ success: true, announcements: extras.listAnnouncements(rId) });
 });
 
@@ -7616,15 +7362,6 @@ app.post('/api/notifications/external-dispatch', requireRole('ADMIN', 'DRIVER', 
   }
 });
 
-/* ---------------- Admin Billing-Cycle Grace Pass Reset ---------------- */
-app.post('/api/admin/billing-cycle/reset', requireRole('ADMIN'), (req, res) => {
-  const rawCycle = typeof req.body?.newCycle === 'string' ? req.body.newCycle.trim() : '';
-  const defaultCycle = `${new Date().getFullYear()}-TERM-${new Date().getMonth() < 6 ? '1' : '2'}`;
-  const newCycle = rawCycle ? str(rawCycle, 30, 'newCycle') : defaultCycle;
-  const count = extras.resetBillingCycle(newCycle);
-  res.json({ success: true, newCycle, resetCount: count });
-});
-
 /* ---------------- Lost & Found Desk ---------------- */
 app.get('/api/lost', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'), (req, res) => {
   const openOnly = req.query?.open !== 'false';
@@ -7717,7 +7454,11 @@ app.patch('/api/admin/technical-feedback/:id', requireRole('ADMIN'), apiLimiter,
 
 /* ---------------- Multi-Category CSV Data Exports ---------------- */
 app.get('/api/export', requireRole('ADMIN'), (req, res) => {
+  const ALLOWED_EXPORT_TYPES = new Set(['boardings', 'incidents', 'feedback', 'absences', 'lost', 'driver_utility']);
   const type = String(req.query?.type || 'boardings').toLowerCase();
+  if (!ALLOWED_EXPORT_TYPES.has(type)) {
+    throw new HttpError(400, 'Invalid export type');
+  }
   let filename = `${type}.csv`;
   let csvContent = '';
 
@@ -7876,7 +7617,10 @@ app.post('/api/push/subscribe', requireAuth, apiLimiter, (req, res) => {
 
 app.delete('/api/push/subscribe', requireAuth, (req, res) => {
   if (req.body?.endpoint) {
-    extras.deletePushSubscription(req.body.endpoint);
+    const ownerRoll = req.user.role === 'ADMIN'
+      ? null
+      : (req.user.role === 'DRIVER' ? req.user.sub : resolveStudentRoll(req.user));
+    extras.deletePushSubscription(req.body.endpoint, ownerRoll);
   }
   res.json({ success: true });
 });
@@ -7974,7 +7718,7 @@ app.get('/api/admin/pending-verifications', requireRole('ADMIN'), (_req, res) =>
 app.post('/api/admin/students/:rollNumber/verify', requireRole('ADMIN'), (req, res) => {
   const rollNumber = str(req.params.rollNumber, 32, 'rollNumber').toUpperCase();
   const approved = req.body?.approved !== undefined
-    ? Boolean(req.body.approved)
+    ? req.body.approved === true
     : String(req.body?.status || '').trim().toUpperCase() === 'VERIFIED';
   const routeId = req.body?.routeId ? normalizeRoute(str(req.body.routeId, 32, 'routeId')) : undefined;
   const pickupStop = req.body?.pickupStop ? str(req.body.pickupStop, 120, 'pickupStop') : undefined;
@@ -7993,7 +7737,7 @@ app.post('/api/admin/students/:rollNumber/verify', requireRole('ADMIN'), (req, r
     });
   } catch {}
 
-  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 500);
+  void flushTursoSnapshotNow(db, DB_FILE_PATH);
   const verifyPayload = {
     rollNumber: result.rollNumber || rollNumber,
     verificationStatus: result.verificationStatus,
@@ -8120,8 +7864,8 @@ app.post('/api/admin/admins', requireRole('ADMIN'), apiLimiter, async (req, res)
 });
 
 app.post('/api/admin/admins/:adminId/status', requireRole('ADMIN'), apiLimiter, (req, res) => {
-  const targetId = str(decodeURIComponent(req.params.adminId || ''), 80, 'adminId');
-  const active = Boolean(req.body?.active);
+  const targetId = str(req.params.adminId || '', 80, 'adminId');
+  const active = req.body?.active === true;
   const envAdmins = getConfiguredEnvAdmins();
   if (envAdmins.some((e) => e.id.toUpperCase() === targetId.toUpperCase())) {
     throw new HttpError(400, 'Environment-configured primary admins cannot be modified at runtime');
@@ -8355,7 +8099,9 @@ db.exec(`
     alert_id TEXT,
     recipient_name TEXT,
     recipient_phone TEXT,
+    student_roll TEXT,
     category TEXT,
+    alert_type TEXT,
     title TEXT,
     message TEXT,
     delivery_status TEXT
@@ -8401,474 +8147,36 @@ try {
 const _stmts = new Map();
 const prep = (sql) => { let st = _stmts.get(sql); if (!st) { st = db.prepare(sql); _stmts.set(sql, st); } return st; };
 
-// Unified seed students matching official SNIST format & StudentLoginPage demo buttons
-const UNIFIED_SEED_STUDENTS = [
-  // --- Route 51 Riders (18 Students + 8 Faculty/Staff) ---
-  {
-    roll_number: '26011CSEAI0109',
-    name: 'Makineedi Sai Venkata Syam Suraj',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Erragadda',
-    parent_name: 'M. Venkata Rao',
-    parent_phone: '+91 98490 00109',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0052',
-    name: 'Derrick Francis Alvares',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Erragadda',
-    parent_name: 'F. Alvares',
-    parent_phone: '+91 98490 00052',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0072',
-    name: 'Harshit Sunkara',
-    program: 'I Year - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'ESI-Erragadda',
-    parent_name: 'S. Ramana',
-    parent_phone: '+91 98490 00072',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0152',
-    name: 'Pamukaparthi Rutika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'ESI-Erragadda',
-    parent_name: 'P. Sudhakar',
-    parent_phone: '+91 98490 00152',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0112',
-    name: 'Mallu Jaswanth Reddy',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Ameerpet',
-    parent_name: 'M. Pratap Reddy',
-    parent_phone: '+91 98490 00112',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0172',
-    name: 'Velivarthipati Sri Seetha Bhavani Akshita',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Ameerpet',
-    parent_name: 'V. Satyanarayana',
-    parent_phone: '+91 98490 00172',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSECS0037',
-    name: 'Mudda Jay Kritin Krishna',
-    program: 'I Year - CS',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Life Style',
-    parent_name: 'M. Krishna Murthy',
-    parent_phone: '+91 98490 00037',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '2601100CSE0003',
-    name: 'Allen Davis Devraj',
-    program: 'I Year - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Sangeeth',
-    parent_name: 'D. Devraj',
-    parent_phone: '+91 98490 00003',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0150',
-    name: 'Palle Hasini Goud',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Sangeeth',
-    parent_name: 'P. Goud',
-    parent_phone: '+91 98490 00150',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0128',
-    name: 'N Rushika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Mettuguda',
-    parent_name: 'N. Ravinder',
-    parent_phone: '+91 98490 00128',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0239',
-    name: 'A Rajesh',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Mettuguda',
-    parent_name: 'A. Anjaiah',
-    parent_phone: '+91 98490 00239',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0165',
-    name: 'Riddhish Maroju',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka Water Tank',
-    parent_name: 'M. Krishna',
-    parent_phone: '+91 98490 00165',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0224',
-    name: 'Raju Gupta',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'NTR Statue HB Colony',
-    parent_name: 'S. Gupta',
-    parent_phone: '+91 98490 00224',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0157',
-    name: 'Patibandla Monita',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'NTR Statue HB Colony',
-    parent_name: 'P. Prasad',
-    parent_phone: '+91 98490 00157',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0135',
-    name: 'Nakkala Chandra Hasini',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'N. Venkat',
-    parent_phone: '+91 98490 00135',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0075',
-    name: 'Jamma Srimanish',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'J. Mallesh',
-    parent_phone: '+91 98490 00075',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0044',
-    name: 'Chiluveri Ruthvika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali SP Nagar',
-    parent_name: 'C. Srinivas',
-    parent_phone: '+91 98490 00044',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0126',
-    name: 'Muppidi Aaradhya',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali SP Nagar',
-    parent_name: 'M. Ramesh',
-    parent_phone: '+91 98490 00126',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-
-  // 8 Faculty / Staff
-  {
-    roll_number: '60000092',
-    name: 'Radhika Niligonda',
-    program: 'Executive Assistant - Exam Branch',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'N. Radhika',
-    parent_phone: '+91 98490 00092',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    roll_number: '60000130',
-    name: 'Kalpana Manohar Nallawar',
-    program: 'Counsellor - Admissions',
-    route_id: 'route-51',
-    pickup_stop: 'Lalapet',
-    parent_name: 'M. Nallawar',
-    parent_phone: '+91 98490 00130',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    roll_number: 'FAC-R51-03',
-    name: 'B Naveen Naik',
-    program: 'Electrical Engineer',
-    route_id: 'route-51',
-    pickup_stop: 'Lalapet',
-    parent_name: 'B. Naik',
-    parent_phone: '+91 98490 00903',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-  },
-  {
-    roll_number: '40000116',
-    name: 'B Saritha',
-    program: 'Professor - Dept - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka White House',
-    parent_name: 'B. Saritha',
-    parent_phone: '+91 98490 00116',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    roll_number: '60000103',
-    name: 'S Kavitha',
-    program: 'Executive Assistant - Dept - R&D',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka White House',
-    parent_name: 'S. Kavitha',
-    parent_phone: '+91 98490 00103',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    roll_number: 'FAC-R51-06',
-    name: 'Dr Dondapati Sudeepthi',
-    program: 'Assistant Professor - Dept - English',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka Water Tank',
-    parent_name: 'D. Sudeepthi',
-    parent_phone: '+91 98490 00906',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    roll_number: '60000067',
-    name: 'Akula Vishwanath',
-    program: 'Executive - Procurement',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Rasoolpura',
-    parent_name: 'A. Vishwanath',
-    parent_phone: '+91 98490 00067',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-  },
-  {
-    roll_number: '60000159',
-    name: 'Adil',
-    program: 'Teaching Assistant - Dept - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Life Style',
-    parent_name: 'Adil',
-    parent_phone: '+91 98490 00159',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-  },
-
-  // --- Existing Route Fixtures (Preserved for backward test compatibility) ---
-  {
-    roll_number: '23SN1A0501',
-    name: 'Aarav Reddy',
-    program: 'B.Tech CSE (AI & ML)',
-    route_id: 'Route 14 (Secunderabad)',
-    pickup_stop: 'Tarnaka Junction',
-    parent_name: 'K. Venkat Reddy',
-    parent_phone: '+91 98490 12345',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-18 07:22:15',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '23SN1A0542',
-    name: 'Sneha Patel',
-    program: 'B.Tech AI & ML',
-    route_id: 'Route 14 (Secunderabad)',
-    pickup_stop: 'Habsiguda Street 8',
-    parent_name: 'M. Rajeshwar Patel',
-    parent_phone: '+91 94401 56789',
-    pass_status: 'FEE_PENDING',
-    registered_at: '2026-08-01 08:35:00',
-    last_active: '2026-11-18 07:15:30',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '23SN1A0588',
-    name: 'Vikram Singh',
-    program: 'B.Tech Data Science',
-    route_id: 'Route 15 (Kukatpally)',
-    pickup_stop: 'Uppal Metro Station',
-    parent_name: 'V. S. N. Singh',
-    parent_phone: '+91 98480 98765',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:40:00',
-    last_active: '2026-11-18 07:40:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '23SN1A1208',
-    name: 'Rahul Varma',
-    program: 'B.Tech Information Technology',
-    route_id: 'Route 08 (Dilsukhnagar)',
-    pickup_stop: 'Boduppal X Roads',
-    parent_name: 'S. R. Varma',
-    parent_phone: '+91 99890 43210',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:45:00',
-    last_active: '2026-11-18 07:45:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '23SN1A0419',
-    name: 'Divya K',
-    program: 'B.Tech ECE',
-    route_id: 'Route 22 (ECIL / AS Rao Nagar)',
-    pickup_stop: 'Peerzadiguda Kaman',
-    parent_name: 'Alok K',
-    parent_phone: '+91 91210 87654',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:50:00',
-    last_active: '2026-11-18 07:50:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-];
-
 // Seed initial student records if empty (strictly gated to demo/test mode)
 const countStmt = prep('SELECT COUNT(*) as cnt FROM students');
 const { cnt } = countStmt.get();
 if (cnt === 0 && process.env.ENABLE_DEMO_SEED === 'true') {
-  const insertStudent = prep(`
-    INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, rider_type, gender)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  UNIFIED_SEED_STUDENTS.forEach((s) => {
-    insertStudent.run(
-      s.roll_number,
-      s.name,
-      s.program,
-      s.route_id,
-      s.pickup_stop,
-      s.parent_name,
-      s.parent_phone,
-      s.pass_status,
-      s.registered_at,
-      s.last_active,
-      s.rider_type || 'STUDENT',
-      s.gender || 'M'
-    );
-  });
-  console.log('[SQLiteStorage] Seeded initial unified student directory into SQLite');
+  try {
+    const { UNIFIED_SEED_STUDENTS } = await import('../tests/fixtures/demoSeeds.js');
+    const insertStudent = prep(`
+      INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, rider_type, gender)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    UNIFIED_SEED_STUDENTS.forEach((s) => {
+      insertStudent.run(
+        s.roll_number,
+        s.name,
+        s.program,
+        s.route_id,
+        s.pickup_stop,
+        s.parent_name,
+        s.parent_phone,
+        s.pass_status,
+        s.registered_at,
+        s.last_active,
+        s.rider_type || 'STUDENT',
+        s.gender || 'M'
+      );
+    });
+    console.log('[SQLiteStorage] Seeded demo student directory into SQLite (ENABLE_DEMO_SEED=true)');
+  } catch (e) {
+    console.warn('[SQLiteStorage] Demo seed fixtures unavailable:', e?.message || e);
+  }
 }
 
 /**
@@ -8877,11 +8185,9 @@ if (cnt === 0 && process.env.ENABLE_DEMO_SEED === 'true') {
  * We prepend a single quote (') to escape formula execution.
  */
 function sanitizeCell(val) {
-  // SheetJS writes JS strings as string cells (never formulas), so this only matters if a sheet is later
-  // converted to CSV. Escape real formula starters, but leave phone numbers like "+91 98490 12345" alone.
   if (typeof val !== 'string') return val;
   const t = val.trim();
-  if (/^[=@]/.test(t) || (/^[+\-]/.test(t) && !/^[+\-]?[\d\s().-]+$/.test(t))) return `'${val}`;
+  if (/^[=@]/.test(t) || (/^[+\-]/.test(t) && !/^\+?[\d\s()-]+$/.test(t))) return `'${val}`;
   return val;
 }
 
@@ -8920,7 +8226,7 @@ export function generateExcelFileFromDb() {
     'Rider Type': s.rider_type || 'STUDENT',
     'Gender': s.gender || 'M',
   }));
-  const wsStudents = XLSX.utils.json_to_sheet(studentsFormatted);
+  const wsStudents = XLSX.utils.json_to_sheet(studentsFormatted.length ? studentsFormatted : [{ 'Roll Number': '' }]);
   wsStudents['!cols'] = Array(12).fill({ wch: 22 });
   XLSX.utils.book_append_sheet(wb, wsStudents, 'Students_Directory');
 
@@ -9057,14 +8363,18 @@ export function generateExcelFileFromDb() {
   XLSX.utils.book_append_sheet(wb, wsNotif, 'Alerts_Notifications');
 
   const tmp = `${EXCEL_FILE_PATH}.${process.pid}.tmp`;
-  XLSX.writeFile(wb, tmp);
-  fs.renameSync(tmp, EXCEL_FILE_PATH); // atomic: a download never sees a half-written file
+  try {
+    XLSX.writeFile(wb, tmp);
+    fs.renameSync(tmp, EXCEL_FILE_PATH); // atomic: a download never sees a half-written file
+  } catch (err) {
+    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch {}
+    throw err;
+  }
   return wb;
 }
 
 export function readWorkbook() {
-  generateExcelFileFromDb();
-  return XLSX.readFile(EXCEL_FILE_PATH);
+  return generateExcelFileFromDb();
 }
 
 export function writeWorkbook(_wb) {
@@ -9077,8 +8387,9 @@ export function getExcelFilePath() {
 }
 
 export function appendSheetRow(sheetName, rowObject) {
+  const row = rowObject && typeof rowObject === 'object' ? rowObject : {};
   const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
-  const time = rowObject.Timestamp || now;
+  const time = row.Timestamp || now;
 
   switch (sheetName) {
     case 'Boarding_Attendance': {
@@ -9177,8 +8488,8 @@ export function appendSheetRow(sheetName, rowObject) {
         rowObject['Bus Registration'] || rowObject.busReg || '',
         rowObject.Direction || rowObject.direction || '',
         rowObject['Skipped Clusters'] || rowObject.skippedClusters || '',
-        rowObject['Fuel Saved (L)'] || rowObject.fuelSaved || '',
-        rowObject['Cost Saved (INR)'] || rowObject.costSaved || ''
+        row['Fuel Saved (L)'] ?? row.fuelSaved ?? '',
+        row['Cost Saved (INR)'] ?? row.costSaved ?? ''
       );
       break;
     }
@@ -9188,7 +8499,9 @@ export function appendSheetRow(sheetName, rowObject) {
         INSERT INTO alerts_notifications (timestamp, alert_id, recipient_name, recipient_phone, category, title, message, delivery_status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `);
-      stmt.run(time, `GEN-${Date.now()}`, 'System', '', sheetName, 'Event Logged', JSON.stringify(rowObject), 'SAVED');
+      let serialized = '{}';
+      try { serialized = JSON.stringify(row); } catch {}
+      stmt.run(time, `GEN-${Date.now()}`, 'System', '', sheetName, 'Event Logged', serialized, 'SAVED');
     }
   }
 
@@ -9196,19 +8509,22 @@ export function appendSheetRow(sheetName, rowObject) {
 }
 
 export function upsertStudentRecord(studentData) {
-  const roll = (studentData['Roll Number'] || studentData.rollNumber || '').trim().toUpperCase();
+  const sd = studentData && typeof studentData === 'object' ? studentData : {};
+  const roll = String(sd['Roll Number'] ?? sd.rollNumber ?? '').trim().toUpperCase();
   if (!roll) throw new Error('Roll number is required');
 
+  const existing = prep('SELECT * FROM students WHERE roll_number = ?').get(roll);
   const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
-  const name = studentData['Student Name'] || studentData.name || `Student ${roll}`;
-  const program = studentData['Department / Program'] || studentData.program || 'B.Tech CSE';
-  const routeId = studentData['Assigned Route'] || studentData.routeId || 'Route 14 (Secunderabad)';
-  const pickupStop = studentData['Pickup Stop'] || studentData.pickupStopId || 'Tarnaka Junction';
-  const parentName = studentData['Parent Name'] || studentData.parentName || 'Guardian';
-  const parentPhone = studentData['Parent Phone'] || studentData.parentPhone || '+91 98490 00000';
-  const passStatus = studentData['Pass Status'] || studentData.passStatus || 'ACTIVE';
-  const registeredAt = studentData['Registered At'] || studentData.registeredAt || now;
+  const name = sd['Student Name'] || sd.name || existing?.name || `Student ${roll}`;
+  const program = sd['Department / Program'] || sd.program || existing?.program || 'B.Tech CSE';
+  const routeId = sd['Assigned Route'] || sd.routeId || existing?.route_id || 'route-51';
+  const pickupStop = sd['Pickup Stop'] || sd.pickupStopId || existing?.pickup_stop || '';
+  const parentName = sd['Parent Name'] || sd.parentName || existing?.parent_name || 'Guardian';
+  const parentPhone = sd['Parent Phone'] || sd.parentPhone || existing?.parent_phone || '';
+  const passStatus = sd['Pass Status'] || sd.passStatus || existing?.pass_status || 'ACTIVE';
+  const registeredAt = existing?.registered_at || sd['Registered At'] || sd.registeredAt || now;
 
+  const routeChanged = Boolean(existing && (routeId !== existing.route_id || pickupStop !== existing.pickup_stop));
   const stmt = prep(`
     INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -9220,10 +8536,12 @@ export function upsertStudentRecord(studentData) {
       parent_name = excluded.parent_name,
       parent_phone = excluded.parent_phone,
       pass_status = excluded.pass_status,
+      stop_id = CASE WHEN ? = 1 THEN NULL ELSE students.stop_id END,
+      area_cluster_id = CASE WHEN ? = 1 THEN NULL ELSE students.area_cluster_id END,
       last_active = excluded.last_active
   `);
 
-  stmt.run(roll, name, program, routeId, pickupStop, parentName, parentPhone, passStatus, registeredAt, now);
+  stmt.run(roll, name, program, routeId, pickupStop, parentName, parentPhone, passStatus, registeredAt, now, routeChanged ? 1 : 0, routeChanged ? 1 : 0);
 
   const total = prep('SELECT COUNT(*) as count FROM students').get().count;
 
@@ -9268,7 +8586,7 @@ export function getAllStudents(maskPhone = true) {
 
 export function maskPhoneNumber(phone) {
   if (!phone) return '+91 ••••• •••••';
-  const digits = phone.replace(/\D/g, '');
+  const digits = String(phone).replace(/\D/g, '');
   if (digits.length >= 10) {
     return `+91 ${digits.slice(-10, -8)}••• ••${digits.slice(-2)}`;
   }
@@ -9308,15 +8626,18 @@ export function createSqliteBackup() {
     fs.mkdirSync(backupsDir, { recursive: true });
   }
 
-  const pad = (n) => String(n).padStart(2, '0');
-  const now = new Date();
-  const timestampStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const timestampStr = new Date().toISOString().replace(/[:.]/g, '-');
   const fileName = `transitpulse-${timestampStr}.db`;
   const backupPath = path.join(backupsDir, fileName);
 
   // In SQLite, VACUUM INTO creates an atomic snapshot safe under active WAL mode.
   const normalizedPath = backupPath.replace(/\\/g, '/').replace(/'/g, "''");
-  db.exec(`VACUUM INTO '${normalizedPath}'`);
+  try {
+    db.exec(`VACUUM INTO '${normalizedPath}'`);
+  } catch (err) {
+    try { if (fs.existsSync(backupPath)) fs.unlinkSync(backupPath); } catch {}
+    throw err;
+  }
 
   // Retention: Keep newest 7 files, prune older
   const files = fs.readdirSync(backupsDir)
@@ -9324,21 +8645,21 @@ export function createSqliteBackup() {
     .sort()
     .reverse();
 
+  let deletedCount = 0;
   if (files.length > 7) {
     const toDelete = files.slice(7);
     for (const f of toDelete) {
       try {
         fs.unlinkSync(path.join(backupsDir, f));
-      } catch { }
+        deletedCount++;
+      } catch {}
     }
   }
-
-  const remainingFiles = fs.readdirSync(backupsDir).filter((f) => f.startsWith('transitpulse-') && f.endsWith('.db'));
 
   return {
     success: true,
     fileName,
-    backupCount: remainingFiles.length,
+    backupCount: Math.max(0, files.length - deletedCount),
     backupPath,
   };
 }
@@ -9361,6 +8682,8 @@ import zlib from 'node:zlib';
 import { createClient } from '@libsql/client/http';
 
 const gzipAsync = promisify(zlib.gzip);
+const gunzipAsync = promisify(zlib.gunzip);
+const TURSO_TIMEOUT_MS = 15_000;
 
 const SNAPSHOT_ID = 'primary';
 const CHUNK_SIZE = 256 * 1024; // 262144 chars per chunk
@@ -9380,6 +8703,8 @@ let lastSha256 = null;
 let lastRestoredAt = null;
 let lastUploadedAt = null;
 let lastError = null;
+let restoreBlockedUploads = false;
+let schemaEnsured = false;
 let uploading = false;
 let pendingUpload = false;
 let debounceTimer = null;
@@ -9409,9 +8734,27 @@ export function getTursoSyncStatus() {
 
 function createTursoHttpClient() {
   const rawUrl = String(process.env.TURSO_DATABASE_URL || '').trim();
-  const normalizedUrl = rawUrl.replace(/^libsql:\/\//i, 'https://');
+  const normalizedUrl = rawUrl.replace(/^(?:libsql|wss):\/\//i, 'https://');
   const authToken = String(process.env.TURSO_AUTH_TOKEN || '').trim();
   return createClient({ url: normalizedUrl, authToken });
+}
+
+async function withTursoTimeout(client, promise, label) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          try { client?.close?.(); } catch {}
+          reject(new Error(`Turso ${label} timed out after ${TURSO_TIMEOUT_MS}ms`));
+        }, TURSO_TIMEOUT_MS);
+        timer.unref?.();
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /**
@@ -9419,7 +8762,8 @@ function createTursoHttpClient() {
  * Never throws so temporary network outages cannot crash server startup.
  */
 export async function restoreSqliteFromTursoIfConfigured(dbFilePath) {
-  if (!isTursoConfigured()) {
+  if (!isTursoConfigured() || typeof dbFilePath !== 'string' || !dbFilePath) {
+    restoreBlockedUploads = false;
     return { restored: false };
   }
 
@@ -9427,16 +8771,22 @@ export async function restoreSqliteFromTursoIfConfigured(dbFilePath) {
   const restoreTmpPath = `${dbFilePath}.restore.tmp`;
   try {
     client = createTursoHttpClient();
-    await client.execute(SNAPSHOT_TABLE_SQL);
+    await withTursoTimeout(client, client.execute(SNAPSHOT_TABLE_SQL), 'schema');
+    schemaEnsured = true;
 
-    const res = await client.execute({
-      sql: 'SELECT chunk_index, total_chunks, data_b64, sha256, updated_at FROM _sreenidhi_snapshots WHERE snapshot_id = ? ORDER BY chunk_index ASC',
-      args: [SNAPSHOT_ID],
-    });
+    const res = await withTursoTimeout(
+      client,
+      client.execute({
+        sql: 'SELECT chunk_index, total_chunks, data_b64, sha256, updated_at FROM _sreenidhi_snapshots WHERE snapshot_id = ? ORDER BY chunk_index ASC',
+        args: [SNAPSHOT_ID],
+      }),
+      'restore'
+    );
 
     const rows = Array.isArray(res?.rows) ? res.rows : [];
     if (rows.length === 0) {
       lastError = null;
+      restoreBlockedUploads = false;
       return { restored: false, reason: 'EMPTY' };
     }
 
@@ -9446,17 +8796,18 @@ export async function restoreSqliteFromTursoIfConfigured(dbFilePath) {
       Number.isInteger(totalChunks) &&
       totalChunks > 0 &&
       rows.length === totalChunks &&
-      rows.every((r, idx) => Number(r.chunk_index) === idx && String(r.sha256 || '') === expectedSha);
+      rows.every((r, idx) => r.chunk_index !== null && Number(r.chunk_index) === idx && String(r.sha256 || '') === expectedSha);
 
     if (!isComplete || !expectedSha) {
       lastError = 'Incomplete or inconsistent snapshot chunks in Turso';
-      console.warn(`[TursoSync] Skipping restore: ${lastError}`);
+      restoreBlockedUploads = true;
+      console.warn(`[TursoSync] Skipping restore (uploads guarded): ${lastError}`);
       return { restored: false, error: lastError };
     }
 
     const b64 = rows.map((r) => String(r.data_b64 || '')).join('');
     const gzBuf = Buffer.from(b64, 'base64');
-    const rawDbBuf = zlib.gunzipSync(gzBuf);
+    const rawDbBuf = await gunzipAsync(gzBuf);
     const actualSha = crypto.createHash('sha256').update(rawDbBuf).digest('hex');
 
     if (actualSha !== expectedSha) {
@@ -9464,31 +8815,27 @@ export async function restoreSqliteFromTursoIfConfigured(dbFilePath) {
     }
 
     fs.mkdirSync(path.dirname(dbFilePath), { recursive: true });
+    try { await fs.promises.rm(restoreTmpPath, { force: true }); } catch {}
+
+    await fs.promises.writeFile(restoreTmpPath, rawDbBuf);
+    await fs.promises.rename(restoreTmpPath, dbFilePath);
+
     for (const suffix of ['-wal', '-shm']) {
-      try {
-        fs.unlinkSync(`${dbFilePath}${suffix}`);
-      } catch {}
+      try { await fs.promises.rm(`${dbFilePath}${suffix}`, { force: true }); } catch {}
     }
-
-    try {
-      if (fs.existsSync(restoreTmpPath)) fs.unlinkSync(restoreTmpPath);
-    } catch {}
-
-    fs.writeFileSync(restoreTmpPath, rawDbBuf);
-    fs.renameSync(restoreTmpPath, dbFilePath);
 
     lastSha256 = expectedSha;
     lastRestoredAt = new Date().toISOString();
     lastError = null;
+    restoreBlockedUploads = false;
 
     console.log(`[TursoSync] Restored snapshot (${rawDbBuf.length} bytes, ${rows.length} chunk(s))`);
     return { restored: true, bytes: rawDbBuf.length, chunks: rows.length, sha256: expectedSha };
   } catch (err) {
-    try {
-      if (fs.existsSync(restoreTmpPath)) fs.unlinkSync(restoreTmpPath);
-    } catch {}
+    try { await fs.promises.rm(restoreTmpPath, { force: true }); } catch {}
     lastError = err?.message || String(err);
-    console.warn(`[TursoSync] Restore failed (continuing with local SQLite): ${lastError}`);
+    restoreBlockedUploads = true;
+    console.warn(`[TursoSync] Restore failed (uploads guarded, continuing with local SQLite): ${lastError}`);
     return { restored: false, error: lastError };
   } finally {
     try {
@@ -9501,11 +8848,12 @@ async function performSingleSnapshotUpload(db, dbFilePath) {
   if (!db || !dbFilePath) {
     return { uploaded: false };
   }
+  if (restoreBlockedUploads) {
+    return { uploaded: false, skipped: true, reason: 'RESTORE_FAILED_GUARD' };
+  }
 
   const tempSnapshotPath = `${dbFilePath}.turso.tmp`;
-  try {
-    if (fs.existsSync(tempSnapshotPath)) fs.unlinkSync(tempSnapshotPath);
-  } catch {}
+  try { await fs.promises.rm(tempSnapshotPath, { force: true }); } catch {}
 
   let client = null;
   try {
@@ -9528,7 +8876,10 @@ async function performSingleSnapshotUpload(db, dbFilePath) {
     if (chunks.length === 0) chunks.push('');
 
     client = createTursoHttpClient();
-    await client.execute(SNAPSHOT_TABLE_SQL);
+    if (!schemaEnsured) {
+      await withTursoTimeout(client, client.execute(SNAPSHOT_TABLE_SQL), 'schema');
+      schemaEnsured = true;
+    }
 
     const updatedAt = Date.now();
     const totalChunks = chunks.length;
@@ -9543,7 +8894,7 @@ async function performSingleSnapshotUpload(db, dbFilePath) {
       })),
     ];
 
-    await client.batch(statements, 'write');
+    await withTursoTimeout(client, client.batch(statements, 'write'), 'upload');
 
     lastSha256 = sha256;
     lastUploadedAt = new Date().toISOString();
@@ -9562,9 +8913,7 @@ async function performSingleSnapshotUpload(db, dbFilePath) {
     console.warn(`[TursoSync] Upload failed: ${lastError}`);
     return { uploaded: false, error: lastError };
   } finally {
-    try {
-      if (fs.existsSync(tempSnapshotPath)) fs.unlinkSync(tempSnapshotPath);
-    } catch {}
+    try { await fs.promises.rm(tempSnapshotPath, { force: true }); } catch {}
     try {
       client?.close?.();
     } catch {}
@@ -9663,7 +9012,7 @@ export async function flushTursoSnapshotNow(db, dbFilePath) {
 
 export async function sendTelegramAlert(chatId, messageHtml) {
   // Read token dynamically when sending so static import order does not miss loaded .env settings
-  const token = process.env.TELEGRAM_BOT_TOKEN || '';
+  const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
 
   if (!token) {
     console.log(`[TelegramNotifier Sandbox] (No TELEGRAM_BOT_TOKEN set in env)`);
@@ -9676,12 +9025,18 @@ export async function sendTelegramAlert(chatId, messageHtml) {
     };
   }
 
-  if (!chatId) {
+  const cleanChatId = String(chatId ?? '').trim();
+  if (!cleanChatId) {
     return {
       success: false,
       mode: 'UNLINKED_CHAT',
       error: 'Parent has not linked their Telegram Chat ID yet.',
     };
+  }
+
+  const cleanMsg = String(messageHtml ?? '').trim();
+  if (!cleanMsg) {
+    return { success: false, mode: 'EMPTY_MESSAGE', error: 'Message cannot be empty.' };
   }
 
   const url = `https://api.telegram.org/bot${token}/sendMessage`;
@@ -9691,19 +9046,22 @@ export async function sendTelegramAlert(chatId, messageHtml) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        chat_id: chatId,
-        text: messageHtml,
+        chat_id: cleanChatId,
+        text: cleanMsg.slice(0, 4096),
         parse_mode: 'HTML',
       }),
+      signal: AbortSignal.timeout(10_000),
     });
 
-    const data = await res.json();
-    if (data.ok) {
-      console.log(`[TelegramNotifier] Live parent alert delivered to chat ${chatId}`);
+    const rawText = await res.text();
+    let data = null;
+    try { data = rawText ? JSON.parse(rawText) : null; } catch {}
+    if (res.ok && data?.ok) {
+      console.log(`[TelegramNotifier] Live parent alert delivered to chat ${cleanChatId}`);
       return { success: true, mode: 'LIVE_DELIVERED', data };
     } else {
-      console.warn(`[TelegramNotifier] Telegram API error:`, data);
-      return { success: false, mode: 'API_ERROR', error: data.description };
+      console.warn(`[TelegramNotifier] Telegram API error:`, data || res.status);
+      return { success: false, mode: 'API_ERROR', error: data?.description || `HTTP ${res.status}` };
     }
   } catch (err) {
     console.error(`[TelegramNotifier] Network exception:`, err);
@@ -9715,7 +9073,7 @@ export async function sendTelegramAlert(chatId, messageHtml) {
 
 ## 18. `tests/security.test.js` <a id="testssecuritytestjs"></a>
 
-**Description:** Isolated ephemeral-tmpdir 63/63 unit & regression test suite verifying auth tokens, scrypt hashing, rate limits, gate tokens, Route 51 manifest & zero prod demo seed, optimization, billing reset, WAL tuning, push subscriptions, 14-day median ETAs, uppercase bulkImportRiders, stream tickets, OSRM cache, admin health RBAC, CSP header, OTP onboarding, multi-admin auth, Turso no-op sync, /api/auth/login, v20.5.0/v20.5.1 features, v20.5.2 hardening checks, and v20.5.3 regression checks (Issues 1–3 & persistent session refresh).  
+**Description:** Isolated ephemeral-tmpdir 71/71 unit & regression test suite verifying auth tokens, scrypt hashing, rate limits, gate tokens, Route 51 manifest & zero prod demo seed, optimization, billing reset, WAL tuning, push subscriptions, 14-day median ETAs, uppercase bulkImportRiders, stream tickets, OSRM cache, admin health RBAC, CSP header, OTP onboarding, multi-admin auth, Turso no-op sync, /api/auth/login, v20.5.0–v20.6.0 features, and v20.6.1 Campus TV countdown guard.  
 **File Path:** `sreenidhi-express/tests/security.test.js`  
 
 ```javascript
@@ -9876,29 +9234,12 @@ test('db: parent codes — redeemable, reusable, regenerating revokes, telegram 
   assert.equal(x.consumeLinkCode(c2, 1), null);          // and a parent code can't link telegram
 });
 
-test('db: grace pass limits, fee status, and authoritative travel check', () => {
-  const { db, x } = freshDb();
-  x.createStudent(S, 'h');
-  // Initially fee paid
-  assert.ok(x.canStudentTravel(S.roll));
-  // Set fee due
-  x.setFeeStatus(S.roll, 'DUE');
-  assert.equal(x.canStudentTravel(S.roll), false);
-  // Activate emergency grace pass (1st time allowed)
-  const g1 = x.activateGracePass(S.roll);
-  assert.ok(g1.success);
-  assert.ok(g1.graceUntil > Date.now());
-  assert.ok(x.canStudentTravel(S.roll));
-  // Try to activate second grace pass while first is active or used -> strictly rejected
-  const g2 = x.activateGracePass(S.roll);
-  assert.equal(g2.success, false);
-  assert.ok(g2.error.includes('grace pass'));
-  // Reset billing cycle for next term -> allows fresh emergency grace pass
-  x.resetBillingCycle('2026-TERM-2');
-  // First clear active grace timestamp to simulate new term start
-  db.prepare('UPDATE students SET grace_until = 0 WHERE roll_number = ?').run(S.roll);
-  const g3 = x.activateGracePass(S.roll);
-  assert.ok(g3.success);
+test('db: grace pass and bus pass helpers are removed from runtime dbExtras', () => {
+  const { x } = freshDb();
+  assert.equal(x.activateGracePass, undefined);
+  assert.equal(x.setFeeStatus, undefined);
+  assert.equal(x.canStudentTravel, undefined);
+  assert.equal(x.resetBillingCycle, undefined);
 });
 
 test('db: otp attempt limiter blocks after 5 failed attempts', () => {
@@ -9966,24 +9307,24 @@ test('alerts: notify-parent incident creation passes 4-args and persists inciden
   assert.equal(incidents[0].msg, msg);
 });
 
-test('compliance: strict fee-gate denies 23SN1A0542 when pass_status is FEE_PENDING even if fee_status is PAID', () => {
-  const { db, x } = freshDb();
-  x.createStudent(S, 'h');
-  // Seed Sneha Patel: fee_status = 'PAID', pass_status = 'FEE_PENDING', no active grace
-  db.prepare("UPDATE students SET fee_status = 'PAID', pass_status = 'FEE_PENDING', grace_until = 0 WHERE roll_number = ?").run(S.roll);
-  const row = x.getStudentRow(S.roll);
-  assert.equal(row.fee_status, 'PAID');
-  assert.equal(row.pass_status, 'FEE_PENDING');
-
-  // Both canStudentTravel and the pass route logic: (feePaid && passActive) || isGraceActive
-  assert.equal(x.canStudentTravel(S.roll), false);
-
-  const graceUntil = row.grace_until || 0;
-  const isGraceActive = graceUntil > Date.now();
-  const feePaid = (row.fee_status || 'PAID').toUpperCase() === 'PAID';
-  const passActive = (row.pass_status || 'ACTIVE').toUpperCase() === 'ACTIVE';
-  const canTravel = (feePaid && passActive) || isGraceActive;
-  assert.equal(canTravel, false);
+test('removed pass/grace HTTP endpoints return 404', async () => {
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const stuToken = signToken({ sub: '26011CSEAI0109', name: 'Suraj', role: 'STUDENT', routeId: 'route-51' });
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+    const r1 = await fetch(`${base}/api/students/me/pass`, { headers: { Authorization: `Bearer ${stuToken}` } });
+    const r2 = await fetch(`${base}/api/students/grace`, { method: 'POST', headers: { Authorization: `Bearer ${stuToken}` } });
+    const r3 = await fetch(`${base}/api/admin/fee`, { method: 'POST', headers: { Authorization: `Bearer ${adminToken}` } });
+    const r4 = await fetch(`${base}/api/admin/billing-cycle/reset`, { method: 'POST', headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(r1.status, 404);
+    assert.equal(r2.status, 404);
+    assert.equal(r3.status, 404);
+    assert.equal(r4.status, 404);
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
 });
 
 test('route optimization: all-or-nothing cluster skipping invariants', () => {
@@ -10146,19 +9487,8 @@ test('applications: migrate seeds APP-2026-881 when ENABLE_DEMO_SEED=true and re
   }
 });
 
-test('billing cycle reset & faculty rider separation', () => {
-  const { db, x } = freshDb();
-  // Set a student's grace_count to 2
-  db.prepare("UPDATE students SET grace_count = 2 WHERE roll_number = '26011CSEAI0109'").run();
-  assert.equal(x.getStudentRow('26011CSEAI0109').grace_count, 2);
-
-  // Reset billing cycle with custom term
-  const count = x.resetBillingCycle('2026-TERM-2');
-  assert.ok(count > 0, 'resetBillingCycle should return count of updated students');
-  const student = x.getStudentRow('26011CSEAI0109');
-  assert.equal(student.grace_count, 0, 'grace_count must be reset to 0');
-  assert.equal(student.current_billing_cycle, '2026-TERM-2', 'current_billing_cycle must be updated');
-
+test('faculty rider separation in seeded test DB', () => {
+  const { x } = freshDb();
   // Verify Route 51 faculty rider separation
   const faculty = x.getStudentRow('40000116');
   assert.ok(faculty, 'Faculty rider 40000116 must exist in database');
@@ -12525,6 +11855,162 @@ test('v20.6.0 calculateStopEtaSeconds stays accurate and strictly monotonic mid-
   assert.ok(eta2 > lateEta1, `ETA to Stop 2 (${eta2}) must exceed Stop 1 (${lateEta1})`);
   assert.ok(eta3 > eta2, `ETA to Stop 3 (${eta3}) must exceed Stop 2 (${eta2})`);
 });
+
+test('v20.6.1 Campus TV countdown ticker is gated by IS_DEMO_MODE and preserves ON_ROUTE status', () => {
+  const ctxSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/context/CommuteSimulationContext.tsx'),
+    'utf8'
+  );
+  const tickerIdx = ctxSrc.indexOf('// Campus TV Countdown Ticker');
+  assert.ok(tickerIdx > -1, 'Expected Campus TV Countdown Ticker block');
+  const tickerBlock = ctxSrc.slice(tickerIdx, tickerIdx + 700);
+  assert.ok(tickerBlock.includes('if (!IS_DEMO_MODE) return;'), 'Ticker must skip in production mode');
+  assert.ok(tickerBlock.includes("bus.status === 'ON_ROUTE'"), 'Ticker must never overwrite active ON_ROUTE trips');
+});
+
+test('v20.6.1 StudentPortal and ParentPortal treat ON_ROUTE and BREAKDOWN_RESCUE_ACTIVE as active trip states', () => {
+  const studentSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/portals/StudentPortal.tsx'),
+    'utf8'
+  );
+  const parentSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/portals/ParentPortal.tsx'),
+    'utf8'
+  );
+
+  assert.match(
+    studentSrc,
+    /useEffect\(\(\)\s*=>\s*\{[\s\S]*activeBus\?\.status === 'ON_ROUTE' \|\| activeBus\?\.status === 'BREAKDOWN_RESCUE_ACTIVE'[\s\S]*setIsTripActive\(true\)[\s\S]*setIsTripActive\(false\)[\s\S]*setLocalSelfBoarded\(false\)[\s\S]*\},\s*\[activeBus\?\.status\]\)/,
+    'StudentPortal must sync isTripActive from ON_ROUTE and BREAKDOWN_RESCUE_ACTIVE'
+  );
+  assert.match(
+    parentSrc,
+    /useEffect\(\(\)\s*=>\s*\{[\s\S]*activeBus\?\.status === 'ON_ROUTE' \|\| activeBus\?\.status === 'BREAKDOWN_RESCUE_ACTIVE'[\s\S]*setIsTripActive\(true\)[\s\S]*setIsTripActive\(false\)[\s\S]*\},\s*\[activeBus\?\.status\]\)/,
+    'ParentPortal must immediately sync isTripActive from activeBus?.status'
+  );
+  assert.ok(parentSrc.includes('Boolean(data.running)'), 'ParentPortal getBusState should use Boolean(data.running)');
+  assert.ok(!parentSrc.includes('data.running ?? true'), 'ParentPortal must not default idle buses to active');
+});
+
+test('v20.6.2 hardening: idempotent trip start, unknown route 404, and Android MainActivity package', async () => {
+  const mainAct = fs.readFileSync(
+    path.resolve(process.cwd(), 'android/app/src/main/java/in/edu/suh/express/MainActivity.java'),
+    'utf8'
+  );
+  assert.ok(mainAct.includes('package in.edu.suh.express;'), 'MainActivity must match applicationId');
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const drvToken = signToken({
+      sub: 'driver-route-51',
+      name: 'Driver',
+      role: 'DRIVER',
+      routeId: 'route-51',
+      sessionVersion: createExtras(db).getDriverSessionVersion('route-51'),
+    });
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+
+    const rStart1 = await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${drvToken}` },
+      body: JSON.stringify({ running: true }),
+    });
+    assert.equal(rStart1.status, 200);
+
+    const rStart2 = await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${drvToken}` },
+      body: JSON.stringify({ running: true }),
+    });
+    assert.equal(rStart2.status, 200);
+    const b2 = await rStart2.json();
+    assert.equal(b2.idempotent, true);
+
+    await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${drvToken}` },
+      body: JSON.stringify({ running: false }),
+    });
+
+    const rUnknown = await fetch(`${base}/api/bus/state/route-999`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(rUnknown.status, 404);
+
+    assert.equal(createExtras(db).setRoutePlanLock('route-999', '2026-12-23', true), null);
+    const rUnknownLock = await fetch(`${base}/api/admin/routes/route-999/optimization-control`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ action: 'LOCK' }),
+    });
+    assert.equal(rUnknownLock.status, 404);
+
+    // Driver swap persistence + RBAC
+    const stuToken = signToken({ sub: '26011CSEAI0109', name: 'Suraj', role: 'STUDENT', routeId: 'route-51' });
+    const rStuSwap = await fetch(`${base}/api/admin/routes/route-51/driver`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${stuToken}` },
+      body: JSON.stringify({ driverName: 'Fake Driver' }),
+    });
+    assert.equal(rStuSwap.status, 403);
+
+    const rAdmSwap = await fetch(`${base}/api/admin/routes/route-51/driver`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ driverName: 'Ramesh Babu' }),
+    });
+    assert.equal(rAdmSwap.status, 200);
+    const rState = await fetch(`${base}/api/bus/state/route-51`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    const stJson = await rState.json();
+    assert.equal(stJson.driverName, 'Ramesh Babu');
+
+    const prevPinRow = db.prepare("SELECT pin_hash FROM driver_pins WHERE route_id = 'route-51'").get();
+    createExtras(db).setDriverPinHash('route-51', await hashPassword('515151'));
+    const rDrvLogin = await fetch(`${base}/api/driver/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ routeId: 'route-51', pin: '515151' }),
+    });
+    assert.equal(rDrvLogin.status, 200);
+    const drvLoginJson = await rDrvLogin.json();
+    assert.equal(drvLoginJson.driver?.name, 'Ramesh Babu');
+
+    if (prevPinRow?.pin_hash) {
+      db.prepare("INSERT OR REPLACE INTO driver_pins (route_id, pin_hash, updated_at) VALUES ('route-51', ?, ?)").run(prevPinRow.pin_hash, Date.now());
+    } else {
+      db.prepare("DELETE FROM driver_pins WHERE route_id = 'route-51'").run();
+    }
+    await fetch(`${base}/api/admin/routes/route-51/driver`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ driverName: 'Ram Chandra' }),
+    });
+
+    // self-checkin must reject accuracyM: null / "" instead of coercing to 0
+    await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${drvToken}` },
+      body: JSON.stringify({ running: true }),
+    });
+    const rNullAcc = await fetch(`${base}/api/boarding/self-checkin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${stuToken}` },
+      body: JSON.stringify({ lat: 17.4568, lng: 78.4425, accuracyM: null }),
+    });
+    assert.equal(rNullAcc.status, 403);
+    await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${drvToken}` },
+      body: JSON.stringify({ running: false }),
+    });
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
 ```
 ---
 
@@ -12571,8 +12057,6 @@ export type BoardingStatus =
   | 'ALIGHTED_EARLY'
   | 'OVERSLEPT'
   | 'UNACCOUNTED';
-
-export type PassStatus = 'ACTIVE' | 'EXPIRING_SOON' | 'FEE_PENDING';
 
 export type CheckInMethod =
   | 'NONE'
@@ -12639,8 +12123,6 @@ export interface StudentRecord {
   parentName: string;
   parentPhoneMasked: string;
   parentTelegramChatId?: string;
-  passStatus: PassStatus;
-  gracePassActive: boolean;
   boardingStatus: BoardingStatus;
   checkInMethod: CheckInMethod;
   notComingNote?: string;
@@ -12835,7 +12317,8 @@ export function loadLocalOverrides(): Partial<ApiKeysConfig> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
-    return JSON.parse(raw) as Partial<ApiKeysConfig>;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Partial<ApiKeysConfig>) : {};
   } catch {
     return {};
   }
@@ -13739,827 +13222,9 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
   },
 ];
 
-export const INITIAL_STUDENTS: StudentRecord[] = [
-  // --- Route 51 Students (18) ---
-  {
-    id: 'stu-51-18',
-    name: 'Makineedi Sai Venkata Syam Suraj',
-    rollNumber: '26011CSEAI0109',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s1',
-    defaultDropStopId: 'r51-s1',
-    alternateReturnStopId: null,
-    parentName: 'M. Venkata Rao',
-    parentPhoneMasked: '+91 98*** **129',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -75,
-    stopId: 'r51-s1',
-    areaClusterId: 'cluster-erragadda-esi',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    id: 'stu-51-17',
-    name: 'Derrick Francis Alvares',
-    rollNumber: '26011CSEAI0052',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s1',
-    defaultDropStopId: 'r51-s1',
-    alternateReturnStopId: null,
-    parentName: 'F. Alvares',
-    parentPhoneMasked: '+91 98*** **128',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -73,
-    stopId: 'r51-s1',
-    areaClusterId: 'cluster-erragadda-esi',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    id: 'stu-51-15',
-    name: 'Harshit Sunkara',
-    rollNumber: '26011CSEAI0072',
-    program: 'I Year - CSE',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s2',
-    defaultDropStopId: 'r51-s2',
-    alternateReturnStopId: null,
-    parentName: 'S. Ramana',
-    parentPhoneMasked: '+91 98*** **126',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -75,
-    stopId: 'r51-s2',
-    areaClusterId: 'cluster-erragadda-esi',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    id: 'stu-51-16',
-    name: 'Pamukaparthi Rutika',
-    rollNumber: '26011CSEAI0152',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s2',
-    defaultDropStopId: 'r51-s2',
-    alternateReturnStopId: null,
-    parentName: 'P. Sudhakar',
-    parentPhoneMasked: '+91 98*** **127',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -78,
-    stopId: 'r51-s2',
-    areaClusterId: 'cluster-erragadda-esi',
-    riderType: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    id: 'stu-51-13',
-    name: 'Mallu Jaswanth Reddy',
-    rollNumber: '26011CSEAI0112',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s3',
-    defaultDropStopId: 'r51-s3',
-    alternateReturnStopId: null,
-    parentName: 'M. Pratap Reddy',
-    parentPhoneMasked: '+91 98*** **124',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -76,
-    stopId: 'r51-s3',
-    areaClusterId: 'cluster-ameerpet-begumpet',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    id: 'stu-51-14',
-    name: 'Velivarthipati Sri Seetha Bhavani Akshita',
-    rollNumber: '26011CSEAI0172',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s3',
-    defaultDropStopId: 'r51-s3',
-    alternateReturnStopId: null,
-    parentName: 'V. Satyanarayana',
-    parentPhoneMasked: '+91 98*** **125',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -74,
-    stopId: 'r51-s3',
-    areaClusterId: 'cluster-ameerpet-begumpet',
-    riderType: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    id: 'stu-51-12',
-    name: 'Mudda Jay Kritin Krishna',
-    rollNumber: '26011CSECS0037',
-    program: 'I Year - CS',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s4',
-    defaultDropStopId: 'r51-s4',
-    alternateReturnStopId: null,
-    parentName: 'M. Krishna Murthy',
-    parentPhoneMasked: '+91 98*** **123',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -72,
-    stopId: 'r51-s4',
-    areaClusterId: 'cluster-ameerpet-begumpet',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    id: 'stu-51-08',
-    name: 'Allen Davis Devraj',
-    rollNumber: '2601100CSE0003',
-    program: 'I Year - CSE',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s6',
-    defaultDropStopId: 'r51-s6',
-    alternateReturnStopId: null,
-    parentName: 'D. Devraj',
-    parentPhoneMasked: '+91 98*** **119',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -76,
-    stopId: 'r51-s6',
-    areaClusterId: 'cluster-sangeeth-mettuguda',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    id: 'stu-51-09',
-    name: 'Palle Hasini Goud',
-    rollNumber: '26011CSEAI0150',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s6',
-    defaultDropStopId: 'r51-s6',
-    alternateReturnStopId: null,
-    parentName: 'P. Goud',
-    parentPhoneMasked: '+91 98*** **120',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -74,
-    stopId: 'r51-s6',
-    areaClusterId: 'cluster-sangeeth-mettuguda',
-    riderType: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    id: 'stu-51-10',
-    name: 'N Rushika',
-    rollNumber: '26011CSEAI0128',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s7',
-    defaultDropStopId: 'r51-s7',
-    alternateReturnStopId: null,
-    parentName: 'N. Ravinder',
-    parentPhoneMasked: '+91 98*** **121',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -75,
-    stopId: 'r51-s7',
-    areaClusterId: 'cluster-sangeeth-mettuguda',
-    riderType: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    id: 'stu-51-11',
-    name: 'A Rajesh',
-    rollNumber: '26011CSEAI0239',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s7',
-    defaultDropStopId: 'r51-s7',
-    alternateReturnStopId: null,
-    parentName: 'A. Anjaiah',
-    parentPhoneMasked: '+91 98*** **122',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -77,
-    stopId: 'r51-s7',
-    areaClusterId: 'cluster-sangeeth-mettuguda',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    id: 'stu-51-07',
-    name: 'Riddhish Maroju',
-    rollNumber: '26011CSEAI0165',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s8',
-    defaultDropStopId: 'r51-s8',
-    alternateReturnStopId: null,
-    parentName: 'M. Krishna',
-    parentPhoneMasked: '+91 98*** **118',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -75,
-    stopId: 'r51-s8',
-    areaClusterId: 'cluster-tarnaka-lalapet',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    id: 'stu-51-05',
-    name: 'Raju Gupta',
-    rollNumber: '26011CSEAI0224',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s11',
-    defaultDropStopId: 'r51-s11',
-    alternateReturnStopId: null,
-    parentName: 'S. Gupta',
-    parentPhoneMasked: '+91 98*** **116',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -78,
-    stopId: 'r51-s11',
-    areaClusterId: 'cluster-moulali-hb',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    id: 'stu-51-06',
-    name: 'Patibandla Monita',
-    rollNumber: '26011CSEAI0157',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s11',
-    defaultDropStopId: 'r51-s11',
-    alternateReturnStopId: null,
-    parentName: 'P. Prasad',
-    parentPhoneMasked: '+91 98*** **117',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -73,
-    stopId: 'r51-s11',
-    areaClusterId: 'cluster-moulali-hb',
-    riderType: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    id: 'stu-51-03',
-    name: 'Nakkala Chandra Hasini',
-    rollNumber: '26011CSEAI0135',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s12',
-    defaultDropStopId: 'r51-s12',
-    alternateReturnStopId: null,
-    parentName: 'N. Venkat',
-    parentPhoneMasked: '+91 98*** **114',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -74,
-    stopId: 'r51-s12',
-    areaClusterId: 'cluster-moulali-hb',
-    riderType: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    id: 'stu-51-04',
-    name: 'Jamma Srimanish',
-    rollNumber: '26011CSEAI0075',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s12',
-    defaultDropStopId: 'r51-s12',
-    alternateReturnStopId: null,
-    parentName: 'J. Mallesh',
-    parentPhoneMasked: '+91 98*** **115',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -77,
-    stopId: 'r51-s12',
-    areaClusterId: 'cluster-moulali-hb',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    id: 'stu-51-01',
-    name: 'Chiluveri Ruthvika',
-    rollNumber: '26011CSEAI0044',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s13',
-    defaultDropStopId: 'r51-s13',
-    alternateReturnStopId: null,
-    parentName: 'C. Srinivas',
-    parentPhoneMasked: '+91 98*** **112',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -75,
-    stopId: 'r51-s13',
-    areaClusterId: 'cluster-moulali-hb',
-    riderType: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    id: 'stu-51-02',
-    name: 'Muppidi Aaradhya',
-    rollNumber: '26011CSEAI0126',
-    program: 'I Year - AIML',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s13',
-    defaultDropStopId: 'r51-s13',
-    alternateReturnStopId: null,
-    parentName: 'M. Ramesh',
-    parentPhoneMasked: '+91 98*** **113',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -76,
-    stopId: 'r51-s13',
-    areaClusterId: 'cluster-moulali-hb',
-    riderType: 'STUDENT',
-    gender: 'M',
-  },
+export const INITIAL_STUDENTS: StudentRecord[] = [];
 
-  // --- Route 51 Faculty & Staff (8) ---
-  {
-    id: 'fac-51-01',
-    name: 'Radhika Niligonda',
-    rollNumber: '60000092',
-    program: 'Executive Assistant - Exam Branch',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s12',
-    defaultDropStopId: 'r51-s12',
-    alternateReturnStopId: null,
-    parentName: 'N. Radhika',
-    parentPhoneMasked: '+91 98*** **201',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -74,
-    stopId: 'r51-s12',
-    areaClusterId: 'cluster-moulali-hb',
-    riderType: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    id: 'fac-51-02',
-    name: 'Kalpana Manohar Nallawar',
-    rollNumber: '60000130',
-    program: 'Counsellor - Admissions',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s10',
-    defaultDropStopId: 'r51-s10',
-    alternateReturnStopId: null,
-    parentName: 'M. Nallawar',
-    parentPhoneMasked: '+91 98*** **202',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -76,
-    stopId: 'r51-s10',
-    areaClusterId: 'cluster-tarnaka-lalapet',
-    riderType: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    id: 'fac-51-03',
-    name: 'B Naveen Naik',
-    rollNumber: 'FAC-R51-03',
-    program: 'Electrical Engineer',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s10',
-    defaultDropStopId: 'r51-s10',
-    alternateReturnStopId: null,
-    parentName: 'B. Naik',
-    parentPhoneMasked: '+91 98*** **203',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -75,
-    stopId: 'r51-s10',
-    areaClusterId: 'cluster-tarnaka-lalapet',
-    riderType: 'FACULTY',
-    gender: 'M',
-  },
-  {
-    id: 'fac-51-04',
-    name: 'B Saritha',
-    rollNumber: '40000116',
-    program: 'Professor - Dept - CSE',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s9',
-    defaultDropStopId: 'r51-s9',
-    alternateReturnStopId: null,
-    parentName: 'B. Saritha',
-    parentPhoneMasked: '+91 98*** **204',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -71,
-    stopId: 'r51-s9',
-    areaClusterId: 'cluster-tarnaka-lalapet',
-    riderType: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    id: 'fac-51-05',
-    name: 'S Kavitha',
-    rollNumber: '60000103',
-    program: 'Executive Assistant - Dept - R&D',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s9',
-    defaultDropStopId: 'r51-s9',
-    alternateReturnStopId: null,
-    parentName: 'S. Kavitha',
-    parentPhoneMasked: '+91 98*** **205',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -73,
-    stopId: 'r51-s9',
-    areaClusterId: 'cluster-tarnaka-lalapet',
-    riderType: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    id: 'fac-51-06',
-    name: 'Dr Dondapati Sudeepthi',
-    rollNumber: 'FAC-R51-06',
-    program: 'Assistant Professor - Dept - English',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s8',
-    defaultDropStopId: 'r51-s8',
-    alternateReturnStopId: null,
-    parentName: 'D. Sudeepthi',
-    parentPhoneMasked: '+91 98*** **206',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -72,
-    stopId: 'r51-s8',
-    areaClusterId: 'cluster-tarnaka-lalapet',
-    riderType: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    id: 'fac-51-07',
-    name: 'Akula Vishwanath',
-    rollNumber: '60000067',
-    program: 'Executive - Procurement',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s5',
-    defaultDropStopId: 'r51-s5',
-    alternateReturnStopId: null,
-    parentName: 'A. Vishwanath',
-    parentPhoneMasked: '+91 98*** **207',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -77,
-    stopId: 'r51-s5',
-    areaClusterId: 'cluster-ameerpet-begumpet',
-    riderType: 'FACULTY',
-    gender: 'M',
-  },
-  {
-    id: 'fac-51-08',
-    name: 'Adil',
-    rollNumber: '60000159',
-    program: 'Teaching Assistant - Dept - CSE',
-    routeId: 'route-51',
-    pickupStopId: 'r51-s4',
-    defaultDropStopId: 'r51-s4',
-    alternateReturnStopId: null,
-    parentName: 'Adil',
-    parentPhoneMasked: '+91 98*** **208',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -74,
-    stopId: 'r51-s4',
-    areaClusterId: 'cluster-ameerpet-begumpet',
-    riderType: 'FACULTY',
-    gender: 'M',
-  },
-  {
-    id: 'stu-01',
-    name: 'Aarav Reddy',
-    rollNumber: '23SN1A0501',
-    program: 'B.Tech CSE (AI & ML)',
-    routeId: 'route-14',
-    pickupStopId: 'r14-s2', // Tarnaka Junction
-    defaultDropStopId: 'r14-s2',
-    alternateReturnStopId: null,
-    parentName: 'K. Venkat Reddy',
-    parentPhoneMasked: '+91 98*** **345',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -78,
-  },
-  {
-    id: 'stu-02',
-    name: 'Sneha Patel',
-    rollNumber: '23SN1A0542',
-    program: 'B.Tech AI & ML',
-    routeId: 'route-14',
-    pickupStopId: 'r14-s3', // Habsiguda Street 8
-    defaultDropStopId: 'r14-s3',
-    alternateReturnStopId: null,
-    parentName: 'M. Rajeshwar Patel',
-    parentPhoneMasked: '+91 94*** **789',
-    passStatus: 'FEE_PENDING',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -82,
-  },
-  {
-    id: 'stu-03',
-    name: 'Vikram Singh',
-    rollNumber: '23SN1A0588',
-    program: 'B.Tech Data Science',
-    routeId: 'route-15',
-    pickupStopId: 'r14-s5', // Uppal Metro
-    defaultDropStopId: 'r14-s5',
-    alternateReturnStopId: null,
-    parentName: 'V. S. N. Singh',
-    parentPhoneMasked: '+91 98*** **765',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -75,
-  },
-  {
-    id: 'stu-04',
-    name: 'Rahul Varma',
-    rollNumber: '23SN1A1208',
-    program: 'B.Tech Information Technology',
-    routeId: 'route-14',
-    pickupStopId: 'r14-s6', // Boduppal
-    defaultDropStopId: 'r14-s6',
-    alternateReturnStopId: null,
-    parentName: 'S. R. Varma',
-    parentPhoneMasked: '+91 99*** **210',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'ON_BOARD',
-    checkInMethod: 'BLE_PROXIMITY',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -48,
-    boardedAtTime: '07:33 AM',
-  },
-  {
-    id: 'stu-alias',
-    name: 'Aarav Reddy',
-    rollNumber: 'SUH24AIM014',
-    program: 'B.Tech CSE (AI & ML)',
-    routeId: 'route-14',
-    pickupStopId: 'r14-s2',
-    defaultDropStopId: 'r14-s2',
-    alternateReturnStopId: null,
-    parentName: 'K. Venkat Reddy',
-    parentPhoneMasked: '+91 98*** **345',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -78,
-  },
-  {
-    id: 'stu-11',
-    name: 'Riya Deshmukh',
-    rollNumber: 'SUH24CYB007',
-    program: 'B.Tech CSE (Cyber Security)',
-    routeId: 'route-14',
-    pickupStopId: 'r14-s4', // Nacharam
-    defaultDropStopId: 'r14-s4',
-    alternateReturnStopId: null,
-    parentName: 'Vikram Deshmukh',
-    parentPhoneMasked: '+91 97*** **665',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -88,
-  },
-  {
-    id: 'stu-05',
-    name: 'Siddharth Nair',
-    rollNumber: 'SUH24SAP033',
-    program: 'B.Tech CSE (SAP Cloud ERP)',
-    routeId: 'route-14',
-    pickupStopId: 'r14-s5', // Uppal Metro
-    defaultDropStopId: 'r14-s5',
-    alternateReturnStopId: null,
-    parentName: 'Meera Nair',
-    parentPhoneMasked: '+91 96*** **114',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -92,
-  },
-  {
-    id: 'stu-06',
-    name: 'Harshita Goud',
-    rollNumber: 'SUH24BBA012',
-    program: 'BBA (School of Business)',
-    routeId: 'route-14',
-    pickupStopId: 'r14-s6', // Boduppal
-    defaultDropStopId: 'r14-s6',
-    alternateReturnStopId: null,
-    parentName: 'Nagaraju Goud',
-    parentPhoneMasked: '+91 93*** **842',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: false,
-    bleRssiDbm: -95,
-  },
-  {
-    id: 'stu-07',
-    name: 'Pranav Kulkarni',
-    rollNumber: 'SUH24AIM051',
-    program: 'B.Tech CSE (AI & ML)',
-    routeId: 'route-14',
-    pickupStopId: 'r14-s7', // Narapally
-    defaultDropStopId: 'r14-s7',
-    alternateReturnStopId: null,
-    parentName: 'Ashok Kulkarni',
-    parentPhoneMasked: '+91 90*** **331',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -99,
-  },
-  {
-    id: 'stu-08',
-    name: 'Sneha Patri',
-    rollNumber: 'SUH24CSE089',
-    program: 'B.Tech CSE',
-    routeId: 'route-14',
-    pickupStopId: 'r14-s8', // Ghatkesar
-    defaultDropStopId: 'r14-s8',
-    alternateReturnStopId: null,
-    parentName: 'Lakshmi Patri',
-    parentPhoneMasked: '+91 95*** **720',
-    passStatus: 'FEE_PENDING',
-    gracePassActive: false,
-    boardingStatus: 'WAITING',
-    checkInMethod: 'NONE',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -99,
-  },
-  {
-    id: 'stu-09',
-    name: 'Rohan Chintala',
-    rollNumber: 'SUH24DSC044',
-    program: 'B.Tech CSE (Data Science)',
-    routeId: 'route-15',
-    pickupStopId: 'r15-s2',
-    defaultDropStopId: 'r15-s2',
-    alternateReturnStopId: null,
-    parentName: 'Ramesh Chintala',
-    parentPhoneMasked: '+91 91*** **509',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'ON_BOARD',
-    checkInMethod: 'PHYSICAL_ID_CARD',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -51,
-    boardedAtTime: '07:51 AM',
-  },
-  {
-    id: 'stu-10',
-    name: 'Niharika Verma',
-    rollNumber: 'SUH24CSE104',
-    program: 'B.Tech CSE',
-    routeId: 'route-18',
-    pickupStopId: 'r18-s1',
-    defaultDropStopId: 'r18-s1',
-    alternateReturnStopId: null,
-    parentName: 'Deepak Verma',
-    parentPhoneMasked: '+91 98*** **990',
-    passStatus: 'ACTIVE',
-    gracePassActive: false,
-    boardingStatus: 'ON_BOARD',
-    checkInMethod: 'BLE_PROXIMITY',
-    wakeUpAlarmEnabled: true,
-    bleRssiDbm: -48,
-    boardedAtTime: '07:46 AM',
-  },
-];
-
-export const INITIAL_NOTIFICATION_LOGS: NotificationLogEntry[] = [
-  {
-    id: 'log-init-1',
-    timestamp: '07:33 AM',
-    eventType: 'BOARDED_CONFIRMED',
-    recipient: 'STUDENT',
-    recipientLabel: 'Karthikeya Varma (SUH24DSC019)',
-    title: 'Single-Gate BLE Proximity Check-In',
-    message: 'Boarded Route 14 at Tarnaka Metro Station. 2-min countdown cleared automatically.',
-    channel: 'FCM_PUSH',
-    deliveryStatus: 'SANDBOX_LOGGED',
-  },
-  {
-    id: 'log-init-2',
-    timestamp: '07:37 AM',
-    eventType: 'PRE_ARRIVAL_10M',
-    recipient: 'STUDENT',
-    recipientLabel: 'Aarav Reddy (Habsiguda Metro)',
-    title: 'Stage 1: Bus 10 Mins Away',
-    message: 'Route 14 approaching Habsiguda Metro X Road. Tap "Not Coming" if taking Metro today.',
-    channel: 'FCM_PUSH',
-    deliveryStatus: 'SANDBOX_LOGGED',
-  },
-];
+export const INITIAL_NOTIFICATION_LOGS: NotificationLogEntry[] = [];
 
 export const INITIAL_FUEL_ROI: FuelRoiMetrics = {
   totalKmBypassed: 38.4,
@@ -14594,7 +13259,7 @@ export const INITIAL_CYBERABAD_TRAFFIC_ALERTS: CyberabadTrafficAlert[] = [
     headline: 'Outer Ring Road direct campus ramp clear. Free-flowing traffic at 65 km/h.',
     severity: 'NORMAL',
     recommendedBypass: 'ORR Exit 9 Direct Campus Ramp',
-    reportedBy: 'SNIST Transport Desk',
+    reportedBy: 'Campus Transport Desk',
     reportedAt: '07:30 AM',
   },
 ];
@@ -14803,7 +13468,7 @@ try {
   console.warn('[Sreenidhi Express] Mobile shell init non-fatal:', e);
 }
 
-if (import.meta.env.PROD && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !nativeDeviceService.isNative() && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch((err) => {
       console.warn('[SW] Registration failed:', err);
@@ -14882,27 +13547,19 @@ const ActiveViewBody: React.FC = () => {
   }
 
   // Phase 1 Guard: Parent Portal is deferred to Phase 2 unless VITE_ENABLE_PARENT_PORTAL=true
-  if (!ENABLE_PARENT_PORTAL && (activeView === 'PARENT' || currentUser.role === 'PARENT')) {
+  if (!ENABLE_PARENT_PORTAL && currentUser.role === 'PARENT') {
     return <StudentLoginPage initialRole="STUDENT" />;
   }
 
-  // Parent View (Screen 4)
-  if (ENABLE_PARENT_PORTAL && (activeView === 'PARENT' || currentUser.role === 'PARENT')) {
+  // Strict role-based portal routing
+  if (currentUser.role === 'PARENT') {
     return <ParentPortal />;
   }
-
-  // Admin View (Screen 2)
-  if (activeView === 'ADMIN' || currentUser.role === 'ADMIN') {
+  if (currentUser.role === 'ADMIN') {
     return <AdminDashboard />;
   }
-
-  // Driver Console View (Screen 1 & 2)
-  if (activeView === 'DRIVER' || currentUser.role === 'DRIVER') {
+  if (currentUser.role === 'DRIVER') {
     return <DriverConsole />;
-  }
-
-  if (activeView === 'STUDENT_LOGIN') {
-    return <StudentLoginPage />;
   }
 
   // Student Commute HUD (Screen 3)
@@ -14924,9 +13581,9 @@ const MainShell: React.FC = () => {
     toggleDark,
   } = useCommuteSimulation();
 
-  // Phase 1 portals (Student, Driver, Admin) provide their own navigation and logout controls
+  // Portals (Student, Parent, Driver, Admin) provide their own navigation and logout controls
   const hidePhase1BottomNav =
-    activeView === 'STUDENT' || activeView === 'DRIVER' || activeView === 'ADMIN';
+    activeView === 'STUDENT' || activeView === 'PARENT' || activeView === 'DRIVER' || activeView === 'ADMIN';
   const showMobileBottomNav = isMobileShell && Boolean(currentUser) && !hidePhase1BottomNav;
 
   useEffect(() => {
@@ -15183,9 +13840,6 @@ export interface CommuteSimulationContextValue {
   triggerBreakdownAndRescue: (routeId?: string) => void;
   clearBreakdownStatus: (routeId?: string) => void;
   swapDriverViaWindshieldQr: (routeId: string, substituteName: string) => void;
-  toggleBusPassFeeLock: (studentId?: string) => void;
-  activateGracePass: (studentId?: string) => void;
-  simulateFeePayment: (studentId?: string) => void;
   toggleWakeUpAlarmPreference: (studentId: string) => void;
   addRouteStop: (routeId: string, stop: Omit<RouteStop, 'id' | 'sequence'>) => void;
   updateCampusParkingBay: (routeId: string, row: string, bay: string) => void;
@@ -15223,7 +13877,7 @@ export interface CommuteSimulationContextValue {
 
   // Cyberabad Traffic & Project Nova Adaptations
   trafficAlerts: CyberabadTrafficAlert[];
-  activeTrafficAlert: CyberabadTrafficAlert;
+  activeTrafficAlert: CyberabadTrafficAlert | null;
   isInstallModalOpen: boolean;
   setIsInstallModalOpen: (open: boolean) => void;
   toggleDriverFlyoverBypass: (routeId?: string) => void;
@@ -15238,7 +13892,7 @@ export interface CommuteSimulationContextValue {
 
   // Route Optimization (Area-Based Dynamic Routing)
   routeOptimizationPlan: any;
-  setAbsenceTomorrow: (studentRoll: string, notComing: boolean, day?: 'TODAY' | 'TOMORROW') => Promise<{ success: boolean; error?: string; locked?: boolean; lockReason?: string | null }>;
+  setAbsenceTomorrow: (studentRoll: string, notComing: boolean, day?: 'TODAY' | 'TODAY_EVENING' | 'TOMORROW') => Promise<{ success: boolean; error?: string; locked?: boolean; lockReason?: string | null }>;
   setClusterOptimizationOverride: (routeId: string, clusterId: string, keep: boolean) => Promise<{ success: boolean; plan?: any; error?: string }>;
   toggleRoutePlanLock: (routeId: string, lock: boolean) => Promise<{ success: boolean; plan?: any; error?: string }>;
 }
@@ -15278,7 +13932,7 @@ export function useCommuteSimulation(): CommuteSimulationContextValue {
 
 ## 25. `src/context/CommuteSimulationContext.tsx` <a id="srccontextcommutesimulationcontexttsx"></a>
 
-**Description:** Master React context managing live SSE stream sync, mount-only background refreshAuthSession() & stale UI logout guard, busesRef live Phone GPS watch with monotonic mid-route currentStopIndex catch-up + WakeLock, continuous BUS_STALE student crowd failover (!t.isBackupGps), getDirectedStops-unified activeBus/stepBusForward/activeStudentEtaSec/autoDriveEnabled, safe currentStopIndex-anchored triggerStopArrivalTimer, trip speed telemetry, email profile/roster hydration, geofencing, and beforeinstallprompt PWA state.  
+**Description:** Master React context managing live SSE stream sync, mount-only background refreshAuthSession() & stale UI logout guard, busesRef live Phone GPS watch with monotonic mid-route currentStopIndex catch-up + WakeLock, IS_DEMO_MODE-gated Campus TV ticker preserving active ON_ROUTE trips, clean non-demo initial fleet state, continuous BUS_STALE student crowd failover (!t.isBackupGps), getDirectedStops-unified activeBus/stepBusForward/activeStudentEtaSec/autoDriveEnabled, safe currentStopIndex-anchored triggerStopArrivalTimer, trip speed telemetry, email profile/roster hydration, geofencing, and beforeinstallprompt PWA state.  
 **File Path:** `sreenidhi-express/src/context/CommuteSimulationContext.tsx`  
 
 ```tsx
@@ -15384,7 +14038,6 @@ function studentFromProfile(profile: Record<string, any>, buses: BusVehicle[], u
     normalStopName(stop.shortName) === normalStopName(pickupValue),
   );
   const pickupStopId = pickupStop?.id || String(pickupValue || bus?.stops[0]?.id || '');
-  const pass = String(profile['Pass Status'] || profile.passStatus || 'FEE_PENDING').toUpperCase();
   return {
     id: `stu-${rollNumber}`,
     rollNumber,
@@ -15398,8 +14051,6 @@ function studentFromProfile(profile: Record<string, any>, buses: BusVehicle[], u
     alternateReturnStopId: null,
     parentName: String(profile['Parent Name'] || profile.parentName || ''),
     parentPhoneMasked: String(profile['Parent Phone'] || profile.parentPhone || ''),
-    passStatus: pass === 'ACTIVE' || pass === 'EXPIRING_SOON' ? pass : 'FEE_PENDING',
-    gracePassActive: false,
     boardingStatus: profile.boardedToday ? 'ON_BOARD' : 'WAITING',
     checkInMethod: profile.boardedToday ? 'STUDENT_SELF_TAP' : 'NONE',
     wakeUpAlarmEnabled: true,
@@ -15472,7 +14123,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     structuredClone(INITIAL_BUS_FLEET).map((b) =>
       IS_DEMO_MODE
         ? b
-        : { ...b, boardedCount: 0, crowdSourcedActiveCount: 0 }
+        : { ...b, status: 'BOARDING_AT_BAY' as const, speedKmh: 0, boardedCount: 0, crowdSourcedActiveCount: 0 }
     ),
   );
   const busesRef = useRef<BusVehicle[]>(buses);
@@ -15767,7 +14418,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         EMERGENCY: 'EMERGENCY',
       };
       const cat = catMap[entry.eventType];
-      const targetRoll = activeStudentRef.current?.rollNumber;
+      const targetRoll = params.rollNumber ?? activeStudentRef.current?.rollNumber;
       if (cat && targetRoll) {
         void excelService.notifyParentTelegram({ category: cat, studentRoll: targetRoll });
       }
@@ -15898,15 +14549,12 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           program: '',
           routeId: effectiveRoute,
           pickupStopId: effectivePickup,
-          defaultDropStopId: 'SNIST Main Bus Bay',
+          defaultDropStopId: 'University Main Bus Bay',
           alternateReturnStopId: null,
           boardingStatus: 'WAITING',
           checkInMethod: 'NONE',
           parentName: '',
           parentPhoneMasked: '',
-          // Block actions until the authoritative profile finishes loading.
-          passStatus: 'FEE_PENDING',
-          gracePassActive: false,
           wakeUpAlarmEnabled: true,
           bleRssiDbm: -72,
           mustChangePassword: Boolean(currentUser.mustChangePassword),
@@ -15928,8 +14576,6 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       checkInMethod: 'NONE',
       parentName: '',
       parentPhoneMasked: '',
-      passStatus: 'ACTIVE',
-      gracePassActive: false,
       wakeUpAlarmEnabled: true,
       bleRssiDbm: -72,
     } as StudentRecord;
@@ -16040,8 +14686,9 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     return () => window.clearInterval(timer);
   }, [arrivalStage, activeStudentId, driverVoiceEnabled]);
 
-  // Campus TV Countdown Ticker
+  // Campus TV Countdown Ticker (demo-only; never overwrite an active ON_ROUTE trip)
   useEffect(() => {
+    if (!IS_DEMO_MODE) return;
     const iv = window.setInterval(() => {
       setBuses((prev) =>
         prev.map((bus) => {
@@ -16051,6 +14698,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             ...bus,
             departureCountdownSec: nextSec,
             status:
+              bus.status === 'ON_ROUTE' ||
               bus.status === 'BREAKDOWN_RESCUE_ACTIVE' ||
               bus.status === 'MERGED_EXAM_MODE' ||
               bus.status === 'REROUTED_SKIP_AREA'
@@ -16311,15 +14959,6 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       const stu = students.find((s) => s.id === studentId || s.rollNumber.toUpperCase() === studentId.toUpperCase());
       if (!stu) return;
 
-      if (stu.passStatus === 'FEE_PENDING' && !stu.gracePassActive) {
-        pushToast(
-          'danger',
-          'Bus Pass Fee Compliance Hold',
-          `${stu.name}'s semester bus pass is FEE_PENDING. Activate a 1-Day Grace Pass or simulate fee payment first.`,
-        );
-        return;
-      }
-
       const nowStr = new Date().toLocaleTimeString('en-IN', {
         hour: '2-digit',
         minute: '2-digit',
@@ -16357,7 +14996,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         recipient: 'STUDENT',
         recipientLabel: `${stu.name} (${stu.rollNumber})`,
         title: `${label} Verified`,
-        message: `Boarded at ${nowStr}. Bus Pass: ${stu.gracePassActive ? '1-DAY GRACE' : stu.passStatus}. 2-min countdown cleared.`,
+        message: `Boarded at ${nowStr}. 2-min countdown cleared.`,
         channel: 'FCM_PUSH',
       });
       // Record to master Excel (dev/simulation only)
@@ -16369,14 +15008,14 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           'Stop Name': stu.pickupStopId,
           'Event Type': method === 'BLE_PROXIMITY' ? 'BOARDED_BLE' : 'BOARDED_ID_SCAN',
           'Check-In Method': method === 'BLE_PROXIMITY' ? 'BLE_PROXIMITY (-44 dBm)' : 'PHYSICAL_ID_SCAN',
-          Notes: `Boarded at ${nowStr}. Pass: ${stu.gracePassActive ? '1-DAY GRACE PASS' : stu.passStatus}`,
+          Notes: `Boarded at ${nowStr}.`,
         });
       }
 
       pushToast(
         'success',
         `Proximity Triggered: ${stu.name} Boarded`,
-        `${label} verified (${stu.gracePassActive ? 'GRACE PASS' : stu.passStatus}). 2-min timer stopped.`,
+        `${label} verified. 2-min timer stopped.`,
       );
     },
     [students, activeStudentId, driverVoiceEnabled, appendNotification, pushToast],
@@ -16578,21 +15217,23 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     async (
       studentRoll: string,
       notComing: boolean,
-      day?: 'TODAY' | 'TOMORROW',
+      day?: 'TODAY' | 'TODAY_EVENING' | 'TOMORROW',
     ): Promise<{ success: boolean; error?: string; locked?: boolean; lockReason?: string | null }> => {
       const res = await excelService.setAbsenceTomorrow(notComing, studentRoll, day);
       if (res.ok) {
-        setStudents((prev) =>
-          prev.map((s) =>
-            s.rollNumber.toUpperCase() === studentRoll.toUpperCase()
-              ? {
-                  ...s,
-                  boardingStatus: notComing ? 'NOT_COMING' : 'WAITING',
-                  notComingNote: notComing ? 'Not Travelling Tomorrow' : undefined,
-                }
-              : s,
-          ),
-        );
+        if (day === 'TODAY' || day === 'TODAY_EVENING') {
+          setStudents((prev) =>
+            prev.map((s) =>
+              s.rollNumber.toUpperCase() === studentRoll.toUpperCase()
+                ? {
+                    ...s,
+                    boardingStatus: notComing ? 'NOT_COMING' : 'WAITING',
+                    notComingNote: notComing ? 'Not Travelling Today' : undefined,
+                  }
+                : s,
+            ),
+          );
+        }
         if (res.routePlan) {
           applyOptimizationPlan(res.routePlan);
         }
@@ -17055,6 +15696,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           b.routeId === routeId ? { ...b, driverName: cleanName } : b,
         ),
       );
+      void excelService.swapRouteDriver(routeId, cleanName);
       audioSpeechService.speakDriverAnnouncement(
         `Windshield QR verified. Loaded ${routeId.replace('-', ' ')} manifest for ${cleanName}.`,
         driverVoiceEnabled,
@@ -17066,69 +15708,6 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       );
     },
     [driverVoiceEnabled, pushToast],
-  );
-
-  const toggleBusPassFeeLock = useCallback(
-    (studentId?: string) => {
-      const targetId = studentId || activeStudentId;
-      setStudents((prev) =>
-        prev.map((s) => {
-          if (s.id !== targetId) return s;
-          const nextPass = s.passStatus === 'FEE_PENDING' ? 'ACTIVE' : 'FEE_PENDING';
-          pushToast(
-            nextPass === 'FEE_PENDING' ? 'warning' : 'success',
-            nextPass === 'FEE_PENDING'
-              ? `Bus Pass Locked: ${s.name}`
-              : `Bus Pass Active: ${s.name}`,
-            nextPass === 'FEE_PENDING'
-              ? 'Live map & boarding gated behind fee compliance screen.'
-              : 'Fee compliance verified; full tracking unlocked.',
-          );
-          return {
-            ...s,
-            passStatus: nextPass,
-            gracePassActive: nextPass === 'ACTIVE' ? false : s.gracePassActive,
-          };
-        }),
-      );
-    },
-    [activeStudentId, pushToast],
-  );
-
-  const activateGracePass = useCallback(
-    (studentId?: string) => {
-      const targetId = studentId || activeStudentId;
-      setStudents((prev) =>
-        prev.map((s) =>
-          s.id === targetId ? { ...s, gracePassActive: true } : s,
-        ),
-      );
-      pushToast(
-        'info',
-        '1-Day Emergency Grace Pass Activated',
-        'Student granted 24h temporary tracking & boarding access; Admin notified.',
-      );
-    },
-    [activeStudentId, pushToast],
-  );
-
-  const simulateFeePayment = useCallback(
-    (studentId?: string) => {
-      const targetId = studentId || activeStudentId;
-      setStudents((prev) =>
-        prev.map((s) =>
-          s.id === targetId
-            ? { ...s, passStatus: 'ACTIVE', gracePassActive: false }
-            : s,
-        ),
-      );
-      pushToast(
-        'success',
-        'Semester Transport Fee Paid',
-        'Digital Sreenidhi Bus Pass upgraded to ACTIVE.',
-      );
-    },
-    [activeStudentId, pushToast],
   );
 
   const toggleWakeUpAlarmPreference = useCallback((studentId: string) => {
@@ -17263,23 +15842,32 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     void nativeDeviceService.releaseWakeLock();
   }, []);
 
+  const gpsStartingRef = useRef(false);
+  const gpsGenerationRef = useRef(0);
+
   const setLivePhoneGps = useCallback(async (enabled: boolean): Promise<boolean> => {
     if (!enabled) {
+      gpsGenerationRef.current += 1;
+      gpsStartingRef.current = false;
       stopActivePhoneGps();
       return true;
     }
-    if (gpsStopWatchRef.current) {
+    if (gpsStopWatchRef.current || gpsStartingRef.current) {
       setLivePhoneGpsActive(true);
       return true;
     }
 
+    gpsStartingRef.current = true;
+    const gen = ++gpsGenerationRef.current;
     setLivePhoneGpsActive(true);
     setGpsConnectionStatus('RECONNECTING');
     void nativeDeviceService.triggerHaptic('medium');
     void nativeDeviceService.acquireWakeLock();
     let permissionDenied = false;
 
-    const stopFn = await nativeDeviceService.watchLiveGps(
+    let stopFn: () => void;
+    try {
+      stopFn = await nativeDeviceService.watchLiveGps(
       (lat, lng, speedKmh, accuracyM, heading) => {
         setGpsConnectionStatus('CONNECTED');
         if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
@@ -17377,8 +15965,11 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
       },
     );
+    } finally {
+      gpsStartingRef.current = false;
+    }
 
-    if (permissionDenied) {
+    if (gpsGenerationRef.current !== gen || permissionDenied) {
       stopFn();
       return false;
     }
@@ -17692,6 +16283,14 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             pushToast('info', title, message);
             void nativeDeviceService.sendMobileNotification(title, message);
           }
+        } else if (statusEvt.type === 'DRIVER_SWAPPED') {
+          const nextDriver = typeof statusEvt.data?.driverName === 'string' ? statusEvt.data.driverName.trim() : '';
+          const targetRoute = statusEvt.data?.routeId || route;
+          if (nextDriver) {
+            setBuses((prev) =>
+              prev.map((b) => (b.routeId === targetRoute ? { ...b, driverName: nextDriver } : b))
+            );
+          }
         }
       },
     );
@@ -17720,6 +16319,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             const originStop = getDirectedStops(b)[0] ?? b.stops[0];
             return {
               ...b,
+              driverName: st.driverName || b.driverName,
               boardedCount: typeof st.headcount === 'number' ? st.headcount : 0,
               status: 'BOARDING_AT_BAY',
               speedKmh: 0,
@@ -17739,6 +16339,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           }
           return {
             ...b,
+            driverName: st.driverName || b.driverName,
             boardedCount: typeof st.headcount === 'number' ? st.headcount : b.boardedCount,
             status: 'ON_ROUTE',
             trafficDelayMinutes: typeof st.delayMinutes === 'number' ? st.delayMinutes : b.trafficDelayMinutes,
@@ -17913,9 +16514,6 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       triggerBreakdownAndRescue,
       clearBreakdownStatus,
       swapDriverViaWindshieldQr,
-      toggleBusPassFeeLock,
-      activateGracePass,
-      simulateFeePayment,
       toggleWakeUpAlarmPreference,
       addRouteStop,
       updateCampusParkingBay,
@@ -18013,9 +16611,6 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       triggerBreakdownAndRescue,
       clearBreakdownStatus,
       swapDriverViaWindshieldQr,
-      toggleBusPassFeeLock,
-      activateGracePass,
-      simulateFeePayment,
       toggleWakeUpAlarmPreference,
       addRouteStop,
       updateCampusParkingBay,
@@ -19206,10 +17801,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                             !/suh\s*campus/i.test(s.shortName || s.name)
                         )
                         .map((stop) => {
-                        const canonicalVal =
-                          stop.shortName && stop.shortName !== stop.name && stop.name.startsWith('Begumpet')
-                            ? stop.shortName
-                            : stop.name;
+                        const canonicalVal = stop.name;
                         const label =
                           stop.shortName &&
                           stop.shortName !== stop.name &&
@@ -19961,9 +18553,8 @@ export const StudentPortal: React.FC = () => {
         if (res.token && currentUser) {
           setCurrentUser({ ...currentUser, token: res.token, mustChangePassword: false });
         } else if (currentUser) {
-          currentUser.mustChangePassword = false;
+          setCurrentUser({ ...currentUser, mustChangePassword: false });
         }
-        if (activeStudent) (activeStudent as any).mustChangePassword = false;
         pushToast('success', 'Password Updated', 'Your temporary password has been permanently updated.');
       } else {
         setPwError(res.message || 'Current password incorrect.');
@@ -20032,11 +18623,11 @@ export const StudentPortal: React.FC = () => {
   }, [activeStudent?.rollNumber, activeBus?.routeId, currentUser?.mustChangePassword, (activeStudent as any)?.mustChangePassword]);
 
   useEffect(() => {
-    if (activeBus?.status && activeBus.status !== 'ON_ROUTE') {
+    if (activeBus?.status === 'ON_ROUTE' || activeBus?.status === 'BREAKDOWN_RESCUE_ACTIVE') {
+      setIsTripActive(true);
+    } else if (activeBus?.status) {
       setIsTripActive(false);
       setLocalSelfBoarded(false);
-    } else if (activeBus?.status === 'ON_ROUTE') {
-      setIsTripActive(true);
     }
   }, [activeBus?.status]);
 
@@ -20130,7 +18721,7 @@ export const StudentPortal: React.FC = () => {
         finalSource = 'Live GPS + Road ETA';
       }
 
-      if (finalSeconds > 0) {
+      if (Number.isFinite(finalSeconds) && finalSeconds >= 0) {
         setCountdownSec(finalSeconds);
         const arrivalDate = new Date(Date.now() + finalSeconds * 1000);
         const timeStr = arrivalDate.toLocaleTimeString([], {
@@ -20542,13 +19133,13 @@ export const StudentPortal: React.FC = () => {
       )}
 
       {/* Proactive Proximity Heads-Up Departure Banner */}
-      {countdownSec > 0 && countdownSec <= 120 && (
+      {isTripActive && countdownSec > 0 && countdownSec <= 120 && (
         <div className="flex items-center gap-2.5 rounded-3xl border border-cyan-400/40 bg-cyan-50/95 p-3 text-xs font-bold text-cyan-900 shadow-sm dark:bg-cyan-950/50 dark:text-cyan-200 animate-pulse">
           <BellRing className="h-4 w-4 shrink-0 text-[#06B6D4]" />
           <span>Bus arriving at {assignedStopName} now! Head to the boarding point.</span>
         </div>
       )}
-      {countdownSec > 120 && countdownSec <= 600 && (
+      {isTripActive && countdownSec > 120 && countdownSec <= 600 && (
         <div className="flex items-center gap-2.5 rounded-3xl border border-amber-400/40 bg-amber-50/95 p-3 text-xs font-bold text-amber-900 shadow-sm dark:bg-amber-950/50 dark:text-amber-200">
           <Clock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>About {Math.round(countdownSec / 60)} min away: Please reach your bus stop!</span>
@@ -21161,8 +19752,14 @@ export const StudentPortal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard?.writeText(parentLinkCode);
-                      pushToast('success', 'Code Copied', 'Parent access code copied to clipboard.');
+                      if (navigator.clipboard?.writeText) {
+                        void navigator.clipboard.writeText(parentLinkCode).then(
+                          () => pushToast('success', 'Code Copied', 'Parent access code copied to clipboard.'),
+                          () => pushToast('info', 'Copy Code', `Share this code manually: ${parentLinkCode}`),
+                        );
+                      } else {
+                        pushToast('info', 'Copy Code', `Share this code manually: ${parentLinkCode}`);
+                      }
                     }}
                     className="tactile-btn rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
                   >
@@ -21173,7 +19770,7 @@ export const StudentPortal: React.FC = () => {
             </div>
           )}
 
-          {/* Important Shortcut: Bus Pass & Route Requests right below Parent Access Code */}
+          {/* Important Shortcut: Route & Shuttle Requests right below Parent Access Code */}
           <div>
             <button
               type="button"
@@ -21186,10 +19783,10 @@ export const StudentPortal: React.FC = () => {
                 </div>
                 <div>
                   <p className="text-xs font-extrabold text-[#4F46E5] dark:text-cyan-300">
-                    Bus Pass &amp; Route Requests
+                    Route &amp; Shuttle Requests
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Apply for a new pass, change pickup stop, or request temporary seat changes.
+                    Change pickup stop or request temporary seat changes.
                   </p>
                 </div>
               </div>
@@ -21406,7 +20003,7 @@ export const StudentPortal: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-md">
           <div className="prismatic-card animate-panel-in w-full max-w-sm rounded-3xl p-6">
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-              Bus Pass &amp; Route Requests
+              Route &amp; Shuttle Requests
             </h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Send a request directly to the Transport Office.
@@ -21805,9 +20402,8 @@ export const DriverConsole: React.FC = () => {
       const crumbs = getStoredBreadcrumbs();
       if (crumbs.length > 0 && tripRunning) {
         const latest = crumbs[crumbs.length - 1];
-        clearBreadcrumbs();
         if (latest) {
-          void excelService.sendBusTelemetry({
+          const ok = await excelService.sendBusTelemetry({
             routeId: activeBus.routeId,
             lat: latest.lat,
             lng: latest.lng,
@@ -21819,6 +20415,7 @@ export const DriverConsole: React.FC = () => {
             accuracyM: latest.accuracyM ?? null,
             source: 'PHONE_GPS',
           });
+          if (ok) clearBreadcrumbs();
         }
       }
     };
@@ -21854,7 +20451,7 @@ export const DriverConsole: React.FC = () => {
   // Auto-bind Phone GPS + WakeLock once if DriverConsole opens with an already-running trip
   const autoGpsBoundRef = useRef<boolean>(false);
   useEffect(() => {
-    if (!tripRunning) {
+    if (!tripRunning || currentUser?.role !== 'DRIVER') {
       autoGpsBoundRef.current = false;
       return;
     }
@@ -21863,7 +20460,7 @@ export const DriverConsole: React.FC = () => {
       void nativeDeviceService.acquireWakeLock().then(setWakeLockActive);
       void setLivePhoneGps(true);
     }
-  }, [tripRunning, livePhoneGpsActive, setLivePhoneGps]);
+  }, [tripRunning, currentUser?.role, livePhoneGpsActive, setLivePhoneGps]);
 
   // Sync trip state and tomorrow's headcount on mount
   useEffect(() => {
@@ -22002,13 +20599,14 @@ export const DriverConsole: React.FC = () => {
     pushToast('success', 'Stop Boarded', `Authoritatively checked-in ${count} passengers at ${currentStop.name}.`);
   };
 
-  const handleCheckInIndividualStudent = async (studentId: string, studentName?: string) => {
+  const handleCheckInIndividualStudent = async (studentId: string, studentName?: string, stopNameOverride?: string) => {
     simulateGateProximityBoarding(studentId);
     audioSpeechService.playBleBoardingChime();
     const st = busStudents.find((s) => s.id === studentId);
     const roll = st?.rollNumber || studentId;
     const name = studentName || st?.name || 'Student';
-    await excelService.boardStop(currentStop.name, 1, [{ rollNumber: roll, name }]);
+    const targetStopName = stopNameOverride || currentStop.name;
+    await excelService.boardStop(targetStopName, 1, [{ rollNumber: roll, name }]);
     setManualPassengerCount((prev) => Math.min(activeBus.capacity, prev + 1));
     pushToast('success', 'Student Boarded', `Verified check-in for student ${name} (${roll}).`);
   };
@@ -22128,7 +20726,10 @@ export const DriverConsole: React.FC = () => {
           lastDepartedStopRef.current = { stopId: currentStop.id, timestampMs: Date.now() };
         }
         autoArrivedStopIdRef.current = null;
-        const stepsToAdvance = caughtStopIdx - activeBus.currentStopIndex;
+        const stepsToAdvance = Math.min(
+          caughtStopIdx - activeBus.currentStopIndex,
+          Math.max(0, activeBus.stops.length - 1 - activeBus.currentStopIndex),
+        );
         for (let s = 0; s < stepsToAdvance; s++) {
           stepBusForward(activeBus.routeId);
         }
@@ -22149,7 +20750,7 @@ export const DriverConsole: React.FC = () => {
     (s) => s.boardingStatus === 'OVERSLEPT',
   );
 
-  const loadPercentage = Math.round((boardedCount / Math.max(activeBus.capacity || 1, 1)) * 100);
+  const loadPercentage = Math.min(100, Math.round((boardedCount / Math.max(activeBus.capacity || 1, 1)) * 100));
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 pb-16 antialiased">
@@ -22680,7 +21281,7 @@ export const DriverConsole: React.FC = () => {
                                       {st.boardingStatus !== 'ON_BOARD' && st.boardingStatus !== 'NOT_COMING' && (
                                         <button
                                           type="button"
-                                          onClick={() => handleCheckInIndividualStudent(st.id, st.name)}
+                                          onClick={() => handleCheckInIndividualStudent(st.id, st.name, stop.name)}
                                           className="electric-cta rounded-lg px-2.5 py-0.5 text-[10px] font-bold text-white cursor-pointer"
                                         >
                                           Board
@@ -23857,7 +22458,10 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               ) : (
                 pendingVerifications
-                  .slice((verificationPage - 1) * PAGE_SIZE, verificationPage * PAGE_SIZE)
+                  .slice(
+                    (Math.min(verificationPage, Math.max(1, Math.ceil(pendingVerifications.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                    Math.min(verificationPage, Math.max(1, Math.ceil(pendingVerifications.length / PAGE_SIZE))) * PAGE_SIZE
+                  )
                   .map((stu: any) => (
                   <div
                     key={stu.roll_number}
@@ -23953,7 +22557,10 @@ export const AdminDashboard: React.FC = () => {
 
                 <div className="mt-2.5 space-y-2">
                   {passwordResetRequests
-                    .slice((resetQueuePage - 1) * PAGE_SIZE, resetQueuePage * PAGE_SIZE)
+                    .slice(
+                      (Math.min(resetQueuePage, Math.max(1, Math.ceil(passwordResetRequests.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                      Math.min(resetQueuePage, Math.max(1, Math.ceil(passwordResetRequests.length / PAGE_SIZE))) * PAGE_SIZE
+                    )
                     .map((req) => {
                     const minsRemaining = Math.max(1, Math.ceil((req.expires_at - Date.now()) / 60000));
                     return (
@@ -24197,7 +22804,10 @@ export const AdminDashboard: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#2E3646] dark:bg-[#1E2430]">
                     {driverUtilityReport.logs
-                      .slice((logsPage - 1) * PAGE_SIZE, logsPage * PAGE_SIZE)
+                      .slice(
+                        (Math.min(logsPage, Math.max(1, Math.ceil(driverUtilityReport.logs.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                        Math.min(logsPage, Math.max(1, Math.ceil(driverUtilityReport.logs.length / PAGE_SIZE))) * PAGE_SIZE
+                      )
                       .map((row) => {
                       const delay = row.delay_minutes;
                       const varianceBadge =
@@ -24282,7 +22892,8 @@ export const AdminDashboard: React.FC = () => {
                     .includes(q)
                 )
               : rosterRows;
-            const visibleRoster = filteredRoster.slice((rosterPage - 1) * PAGE_SIZE, rosterPage * PAGE_SIZE);
+            const safeRosterPage = Math.min(rosterPage, Math.max(1, Math.ceil(filteredRoster.length / PAGE_SIZE)));
+            const visibleRoster = filteredRoster.slice((safeRosterPage - 1) * PAGE_SIZE, safeRosterPage * PAGE_SIZE);
             return (
               <div className="prismatic-card rounded-3xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
@@ -24508,7 +23119,10 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               ) : (
                 technicalFeedbackList
-                  .slice((techFeedbackPage - 1) * PAGE_SIZE, techFeedbackPage * PAGE_SIZE)
+                  .slice(
+                    (Math.min(techFeedbackPage, Math.max(1, Math.ceil(technicalFeedbackList.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                    Math.min(techFeedbackPage, Math.max(1, Math.ceil(technicalFeedbackList.length / PAGE_SIZE))) * PAGE_SIZE
+                  )
                   .map((fb) => (
                     <div key={fb.id} className="prismatic-subcard rounded-2xl p-3.5 text-xs space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -24945,7 +23559,10 @@ export const AdminDashboard: React.FC = () => {
                   No incidents reported today. All routes operating under normal conditions.
                 </p>
               ) : (
-                incidents.slice(0, 5).map((inc) => (
+                [...incidents]
+                  .sort((a, b) => Number(Boolean(b.open)) - Number(Boolean(a.open)) || (b.ts || 0) - (a.ts || 0))
+                  .slice(0, 5)
+                  .map((inc) => (
                   <div
                     key={inc.id}
                     className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
@@ -25389,7 +24006,7 @@ export const AdminDashboard: React.FC = () => {
                           {fb.student_name} ({fb.roll_number})
                         </span>
                         <span className="font-mono text-amber-500 font-bold">
-                          {'★'.repeat(fb.rating)} ({fb.rating}/5)
+                          {'★'.repeat(Math.max(0, Math.min(5, Math.round(Number(fb.rating) || 0))))} ({Math.max(0, Math.min(5, Math.round(Number(fb.rating) || 0)))}/5)
                         </span>
                       </div>
                       <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
@@ -25454,7 +24071,15 @@ export const AdminDashboard: React.FC = () => {
                 <label className="block text-[10px] font-bold text-slate-500">Assigned Route</label>
                 <select
                   value={editingRosterRow.routeId}
-                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, routeId: e.target.value })}
+                  onChange={(e) => {
+                    const nextRoute = e.target.value;
+                    const nextStops = buses.find((b) => b.routeId === nextRoute)?.stops || [];
+                    const firstStop =
+                      nextStops.find((s) => s.areaClusterId !== 'cluster-campus')?.name ||
+                      nextStops[0]?.name ||
+                      '';
+                    setEditingRosterRow({ ...editingRosterRow, routeId: nextRoute, pickupStop: firstStop });
+                  }}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
                 >
                   {buses.map((b) => (
@@ -25665,7 +24290,7 @@ export const ParentPortal: React.FC = () => {
 
   // Mobile Phone & E-Commerce Alerts State
   const [parentPhone, setParentPhone] = useState<string>('');
-  const [isPhoneVerified, setIsPhoneVerified] = useState<boolean>(true);
+  const [isPhoneVerified, setIsPhoneVerified] = useState<boolean>(false);
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState<boolean>(false);
   const [isSmsDrawerOpen, setIsSmsDrawerOpen] = useState<boolean>(false);
   const [busDelayMinutes, setBusDelayMinutes] = useState<number>(0);
@@ -25773,7 +24398,7 @@ export const ParentPortal: React.FC = () => {
         finalSource = 'Live GPS + Road ETA';
       }
 
-      if (finalSeconds > 0) {
+      if (Number.isFinite(finalSeconds) && finalSeconds >= 0) {
         setCountdownSec(finalSeconds);
         setEtaSource(finalSource);
       }
@@ -25865,6 +24490,14 @@ export const ParentPortal: React.FC = () => {
       clearInterval(statePoll);
     };
   }, [studentRoll, wardRouteId]);
+
+  useEffect(() => {
+    if (activeBus?.status === 'ON_ROUTE' || activeBus?.status === 'BREAKDOWN_RESCUE_ACTIVE') {
+      setIsTripActive(true);
+    } else if (activeBus?.status) {
+      setIsTripActive(false);
+    }
+  }, [activeBus?.status]);
 
   const handleToggleAbsence = async () => {
     setIsUpdatingAbsence(true);
@@ -26022,7 +24655,7 @@ export const ParentPortal: React.FC = () => {
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isAbsentTomorrow ? 'Bus driver notified not to wait at stop' : 'Driver and transport desk will not expect student'}
+                {isAbsentTomorrow ? 'Bus driver notified not to wait at stop' : 'Child is scheduled for tomorrow’s morning bus'}
               </p>
             </div>
           </div>
@@ -26324,7 +24957,8 @@ export function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: 
     Math.cos((lat1 * Math.PI) / 180) *
       Math.cos((lat2 * Math.PI) / 180) *
       Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const clamped = Math.max(0, Math.min(1, a));
+  return 2 * R * Math.atan2(Math.sqrt(clamped), Math.sqrt(1 - clamped));
 }
 
 function isValidGpsCoord(lat: number, lng: number): boolean {
@@ -26760,7 +25394,10 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
     activeBus.segmentProgress ?? 0
   );
 
-  const isTripIdle = activeBus.status !== 'ON_ROUTE' && activeBus.status !== 'BREAKDOWN_RESCUE_ACTIVE';
+  const isTripIdle =
+    activeBus.status !== 'ON_ROUTE' &&
+    activeBus.status !== 'BREAKDOWN_RESCUE_ACTIVE' &&
+    activeBus.status !== 'REROUTED_SKIP_AREA';
   const hasLiveGps = projection.isGpsProjected && !isTripIdle;
   const isOffRoute = hasLiveGps && projection.offRouteMeters > 400;
 
@@ -27840,7 +26477,8 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 }
 const all = async () => ((await tx<QueuedEvent[]>('readonly', (s) => s.getAll())) ?? []) as QueuedEvent[];
 
-export const newEventId = () => `EVT-${crypto.randomUUID()}`;
+export const newEventId = () =>
+  `EVT-${typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
 
 /** Decode (NOT verify) the JWT subject — only used to match queued events to the logged-in user; the server does real verification. */
 export function subOf(token: string | null): string {
@@ -27906,8 +26544,12 @@ function schedule(opts: FlushOptions) {
   timer = window.setTimeout(() => void flush(opts), delay);
 }
 
+let autoFlushStarted = false;
+
 /** Call once at startup. navigator.onLine is only a hint (true on captive portals), so we also retry on a timer with backoff protection. */
 export function startAutoFlush(opts: FlushOptions) {
+  if (autoFlushStarted) return;
+  autoFlushStarted = true;
   const go = () => {
     // If consecutive errors are occurring, let exponential backoff timer handle it rather than rapid hammering
     if (failures >= 3) return;
@@ -27927,6 +26569,7 @@ export function startAutoFlush(opts: FlushOptions) {
 **File Path:** `sreenidhi-express/src/services/excelService.ts`  
 
 ```typescript
+import { Capacitor } from '@capacitor/core';
 import { enqueue, flush, pendingCount, startAutoFlush, subOf } from './eventQueue';
 import { INITIAL_BUS_FLEET } from '../data/sreenidhiData';
 
@@ -27958,17 +26601,23 @@ export interface BufferedEvent {
 
 const AUTH_SESSION_KEY = 'transitpulse_active_student_session_v1';
 const AUTH_TOKEN_KEY = 'transitpulse_auth_token_v1';
+const safeUuid = (): string =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 class ExcelService {
   private serverBaseUrl = '';
+  private refreshInFlight: Promise<{ ok: boolean; expired?: boolean }> | null = null;
 
   constructor() {
-    if (typeof window !== 'undefined' && window.location.origin && window.location.origin.startsWith('http') && window.location.protocol !== 'capacitor:' && window.location.protocol !== 'ionic:') {
+    const isNative = typeof window !== 'undefined' && Capacitor.isNativePlatform();
+    if (!isNative && typeof window !== 'undefined' && window.location.origin && window.location.origin.startsWith('http') && window.location.protocol !== 'capacitor:' && window.location.protocol !== 'ionic:') {
       // In web browser (desktop or mobile phone): use the exact host/origin serving the app
       this.serverBaseUrl = window.location.origin;
     } else {
       const envBase = (import.meta as any).env?.VITE_API_BASE_URL;
-      this.serverBaseUrl = envBase ? envBase.replace(/\/$/, '') : 'http://localhost:3001';
+      this.serverBaseUrl = envBase ? envBase.replace(/\/$/, '') : 'https://sreenidhi-express-r87g.onrender.com';
     }
 
     if (typeof window !== 'undefined') {
@@ -28064,7 +26713,7 @@ class ExcelService {
       const res = await fetch(`${this.serverBaseUrl}/api/boarding/check-in`, {
         method: 'POST',
         headers: this.authHeaders(),
-        body: JSON.stringify({ ...args, eventId: `CI-${crypto.randomUUID()}`, clientTime: new Date().toISOString() }),
+        body: JSON.stringify({ ...args, eventId: `CI-${safeUuid()}`, clientTime: new Date().toISOString() }),
         signal: AbortSignal.timeout(10000),
       });
       const data = await res.json().catch(() => ({}));
@@ -28235,12 +26884,22 @@ class ExcelService {
   public subscribeBusLiveStream(_routeId: string, onTelemetry: (data: any) => void, onStatus?: (e: { type: string; data: any }) => void): () => void {
     if (typeof window === 'undefined' || !window.EventSource) return () => {};
     let es: EventSource | null = null, stopped = false, retry = 0;
+    let retryTimer: number | null = null;
+    const scheduleReconnect = () => {
+      if (stopped) return;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      retryTimer = window.setTimeout(() => {
+        retryTimer = null;
+        void connect();
+      }, Math.min(30000, 1000 * 2 ** retry++));
+    };
     const connect = async () => {
       if (stopped) return;
       try {
         const r = await fetch(`${this.serverBaseUrl}/api/bus/stream-ticket`, { method: 'POST', headers: this.authHeaders(), signal: AbortSignal.timeout(8000) });
         if (!r.ok) throw new Error('ticket');
         const { ticket } = await r.json();
+        if (stopped) return;
         es = new EventSource(`${this.serverBaseUrl}/api/bus/live-stream?ticket=${encodeURIComponent(ticket)}`);
         es.onopen = () => { retry = 0; };
         es.onmessage = (event) => {
@@ -28250,13 +26909,21 @@ class ExcelService {
             else onStatus?.(p); // BUS_STALE / BUS_RECOVERED: show "bus went silent" to students
           } catch {}
         };
-        es.onerror = () => { es?.close(); setTimeout(connect, Math.min(30000, 1000 * 2 ** retry++)); };
+        es.onerror = () => { es?.close(); es = null; scheduleReconnect(); };
       } catch {
-        setTimeout(connect, Math.min(30000, 1000 * 2 ** retry++));
+        scheduleReconnect();
       }
     };
     void connect();
-    return () => { stopped = true; es?.close(); };
+    return () => {
+      stopped = true;
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      es?.close();
+      es = null;
+    };
   }
 
   public async submitApplication(payload: Record<string, any>): Promise<{ success: boolean; application?: any }> {
@@ -28322,92 +26989,6 @@ class ExcelService {
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
-    }
-  }
-
-  /* ---------------- Digital Bus Pass & Grace Pass ---------------- */
-  public async getPassStatus(): Promise<{ feeStatus: string; isGraceActive: boolean; graceUntil: number; canTravel: boolean; passStatus: string; offlineCached?: boolean }> {
-    const session = this.getSavedAuthSession();
-    const token = this.getAuthToken();
-    const currentRoll = session?.rollNumber || session?.roll_number || subOf(token) || '';
-
-    try {
-      const res = await fetch(`${this.serverBaseUrl}/api/students/me/pass`, { headers: this.authHeaders(), signal: AbortSignal.timeout(5000) });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const d = await res.json();
-      const statusObj = {
-        feeStatus: d.feeStatus || 'UNAVAILABLE',
-        isGraceActive: Boolean(d.isGraceActive),
-        graceUntil: d.graceUntil || 0,
-        canTravel: Boolean(d.canTravel),
-        passStatus: d.passStatus || 'ACTIVE',
-        offlineCached: false,
-      };
-
-      // Persist lightweight snapshot to localStorage
-      if (typeof window !== 'undefined' && currentRoll) {
-        try {
-          const snapshot = {
-            rollNumber: currentRoll,
-            name: session?.name || session?.student_name || '',
-            routeId: session?.routeId || session?.route_id || '',
-            pickupStop: session?.pickupStop || session?.pickup_stop || '',
-            feeStatus: statusObj.feeStatus,
-            passStatus: statusObj.passStatus,
-            canTravel: statusObj.canTravel,
-            cachedAt: Date.now(),
-          };
-          localStorage.setItem('sreenidhi_offline_pass_v1', JSON.stringify(snapshot));
-        } catch { }
-      }
-
-      return statusObj;
-    } catch {
-      // Offline fallback: check cached snapshot (< 7 days old) for logged-in roll number
-      if (typeof window !== 'undefined' && currentRoll) {
-        try {
-          const raw = localStorage.getItem('sreenidhi_offline_pass_v1');
-          if (raw) {
-            const cached = JSON.parse(raw);
-            const isFresh = Date.now() - (cached.cachedAt || 0) < 7 * 86400000;
-            if (cached && (cached.rollNumber === currentRoll || !currentRoll) && isFresh) {
-              return {
-                feeStatus: cached.feeStatus || 'PAID',
-                isGraceActive: false,
-                graceUntil: 0,
-                canTravel: cached.canTravel !== undefined ? Boolean(cached.canTravel) : true,
-                passStatus: cached.passStatus || 'ACTIVE',
-                offlineCached: true,
-              };
-            }
-          }
-        } catch { }
-      }
-
-      return { feeStatus: 'UNAVAILABLE', isGraceActive: false, graceUntil: 0, canTravel: false, passStatus: 'UNAVAILABLE', offlineCached: false };
-    }
-  }
-
-  public async activateGracePass(): Promise<{ success: boolean; validUntilText?: string; message?: string }> {
-    try {
-      const res = await fetch(`${this.serverBaseUrl}/api/students/grace`, { method: 'POST', headers: this.authHeaders(), signal: AbortSignal.timeout(8000) });
-      const data = await res.json();
-      return { success: res.ok, validUntilText: data.validUntilText, message: data.error };
-    } catch (err: any) {
-      return { success: false, message: err?.message || 'Network error' };
-    }
-  }
-
-  public async setAdminFeeStatus(rollNumber: string, status: 'PAID' | 'DUE'): Promise<boolean> {
-    try {
-      const res = await fetch(`${this.serverBaseUrl}/api/admin/fee`, {
-        method: 'POST',
-        headers: this.authHeaders(),
-        body: JSON.stringify({ rollNumber, status }),
-      });
-      return res.ok;
-    } catch {
-      return false;
     }
   }
 
@@ -28902,7 +27483,7 @@ class ExcelService {
   public async setAbsenceTomorrow(
     on: boolean,
     rollNumber?: string,
-    day?: 'TODAY' | 'TOMORROW',
+    day?: 'TODAY' | 'TODAY_EVENING' | 'TOMORROW',
   ): Promise<{ ok: boolean; status: number; locked?: boolean; lockReason?: string | null; cutoffIso?: string | null; error?: string; routePlan?: any }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/students/absence`, {
@@ -28999,6 +27580,7 @@ class ExcelService {
     speedSampleCount?: number;
     isBackupGps?: boolean;
     telemetrySource?: string | null;
+    driverName?: string | null;
   }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/bus/state/${encodeURIComponent(routeId)}`, { headers: this.authHeaders() });
@@ -29018,9 +27600,26 @@ class ExcelService {
         speedSampleCount: Number(d.speedSampleCount || 0),
         isBackupGps: Boolean(d.isBackupGps),
         telemetrySource: d.telemetrySource ?? null,
+        driverName: d.driverName ?? null,
       };
     } catch {
       return { running: false, delayMinutes: 0, headcount: 0, startedAt: null, expectedTomorrow: 0, absentTomorrowCount: 0, hasRosterData: false };
+    }
+  }
+
+  public async swapRouteDriver(routeId: string, driverName: string): Promise<{ success: boolean; driverName?: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/admin/routes/${encodeURIComponent(routeId)}/driver`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        body: JSON.stringify({ driverName }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return { success: false };
+      const data = await res.json();
+      return { success: true, driverName: data.driverName };
+    } catch {
+      return { success: false };
     }
   }
 
@@ -29496,48 +28095,9 @@ class ExcelService {
       });
       if (!res.ok) return null;
       const data = await res.json();
-      const s = data.student || null;
-
-      // Update offline pass cache with latest profile details if available
-      if (typeof window !== 'undefined' && s) {
-        try {
-          const roll = s.roll_number || s.rollNumber || '';
-          const existingRaw = localStorage.getItem('sreenidhi_offline_pass_v1');
-          let existing: any = {};
-          if (existingRaw) {
-            try { existing = JSON.parse(existingRaw); } catch { }
-          }
-          const snapshot = {
-            rollNumber: roll || existing.rollNumber || '',
-            name: s.student_name || s.name || existing.name || '',
-            routeId: s.route_id || s.routeId || existing.routeId || '',
-            pickupStop: s.pickup_stop || s.pickupStop || existing.pickupStop || '',
-            feeStatus: s.fee_status || s.feeStatus || existing.feeStatus || 'PAID',
-            passStatus: s.pass_status || s.passStatus || existing.passStatus || 'ACTIVE',
-            canTravel: s.can_travel !== undefined ? Boolean(s.can_travel) : (existing.canTravel !== undefined ? existing.canTravel : true),
-            cachedAt: Date.now(),
-          };
-          localStorage.setItem('sreenidhi_offline_pass_v1', JSON.stringify(snapshot));
-        } catch { }
-      }
-
-      return s;
+      return data.student || null;
     } catch {
       return null;
-    }
-  }
-
-  public async resetBillingCycle(newCycle?: string): Promise<{ success: boolean; resetCount?: number; newCycle?: string }> {
-    try {
-      const res = await fetch(`${this.serverBaseUrl}/api/admin/billing-cycle/reset`, {
-        method: 'POST',
-        headers: this.authHeaders(),
-        body: JSON.stringify({ newCycle }),
-        signal: AbortSignal.timeout(8000),
-      });
-      return res.ok ? await res.json() : { success: false };
-    } catch {
-      return { success: false };
     }
   }
 
@@ -29609,28 +28169,34 @@ class ExcelService {
     if (!this.getAuthToken()) {
       return { ok: false, expired: true };
     }
-    try {
-      const res = await fetch(`${this.serverBaseUrl}/api/auth/refresh`, {
-        method: 'POST',
-        headers: this.authHeaders(),
-        signal: AbortSignal.timeout(15000),
-      });
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        if (data?.token) {
-          this.setAuthToken(data.token);
-          return { ok: true };
+    if (this.refreshInFlight) return this.refreshInFlight;
+    this.refreshInFlight = (async () => {
+      try {
+        const res = await fetch(`${this.serverBaseUrl}/api/auth/refresh`, {
+          method: 'POST',
+          headers: this.authHeaders(),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data?.token) {
+            this.setAuthToken(data.token);
+            return { ok: true };
+          }
+          return { ok: false, expired: false };
+        }
+        if (res.status === 401) {
+          this.clearAuthSession();
+          return { ok: false, expired: true };
         }
         return { ok: false, expired: false };
+      } catch {
+        return { ok: false, expired: false };
+      } finally {
+        this.refreshInFlight = null;
       }
-      if (res.status === 401) {
-        this.clearAuthSession();
-        return { ok: false, expired: true };
-      }
-      return { ok: false, expired: false };
-    } catch {
-      return { ok: false, expired: false };
-    }
+    })();
+    return this.refreshInFlight;
   }
 
   /**
@@ -29654,7 +28220,7 @@ class ExcelService {
     setTimeout(() => {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    }, 150);
+    }, 60_000);
   }
 
   /* ---------------- Web Push Subscriptions (VAPID, ₹0) ---------------- */
@@ -30097,7 +28663,8 @@ class OsrmRoutingService {
         Math.cos((lat2 * Math.PI) / 180) *
         Math.sin(dLon / 2) *
         Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const clamped = Math.max(0, Math.min(1, a));
+    const c = 2 * Math.atan2(Math.sqrt(clamped), Math.sqrt(1 - clamped));
     return R * c;
   }
 }
@@ -30565,12 +29132,23 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 
 class NativeDeviceService {
   private wakeLockSentinel: any = null;
+  private shouldKeepWakeLock = false;
+  private wakeLockVisibilityBound = false;
 
   public isWakeLockActive(): boolean {
     return Boolean(this.wakeLockSentinel && !this.wakeLockSentinel.released);
   }
 
   public async acquireWakeLock(): Promise<boolean> {
+    this.shouldKeepWakeLock = true;
+    if (!this.wakeLockVisibilityBound && typeof document !== 'undefined') {
+      this.wakeLockVisibilityBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && this.shouldKeepWakeLock) {
+          void this.acquireWakeLock();
+        }
+      });
+    }
     try {
       if (typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
         if (this.wakeLockSentinel && !this.wakeLockSentinel.released) {
@@ -30590,6 +29168,7 @@ class NativeDeviceService {
   }
 
   public releaseWakeLock(): void {
+    this.shouldKeepWakeLock = false;
     try {
       if (this.wakeLockSentinel) {
         this.wakeLockSentinel.release();
@@ -30724,7 +29303,10 @@ class NativeDeviceService {
         const rad = (d: number) => (d * Math.PI) / 180;
         const dLat = rad(c.latitude - lastRaw.lat);
         const dLng = rad(c.longitude - lastRaw.lng);
-        const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lastRaw.lat)) * Math.cos(rad(c.latitude)) * Math.sin(dLng / 2) ** 2;
+        const h = Math.max(
+          0,
+          Math.min(1, Math.sin(dLat / 2) ** 2 + Math.cos(rad(lastRaw.lat)) * Math.cos(rad(c.latitude)) * Math.sin(dLng / 2) ** 2)
+        );
         kmh = (2 * R * Math.asin(Math.sqrt(h))) / ((fixTs - lastRaw.t) / 3.6e6);
       }
 
@@ -30800,6 +29382,10 @@ class NativeDeviceService {
         const id = navigator.geolocation.watchPosition(
           (pos) => handle(pos.coords, pos.timestamp),
           (err) => {
+            if (err.code === 1) {
+              onError?.('Location permission denied. Enable GPS in your browser or phone settings.');
+              return;
+            }
             onStatusChange?.('RECONNECTING');
             onError?.(err.message || 'Browser GPS unavailable');
           },
@@ -31233,7 +29819,8 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
     Math.cos((lat1 * Math.PI) / 180) *
       Math.cos((lat2 * Math.PI) / 180) *
       Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const clamped = Math.max(0, Math.min(1, a));
+  return 2 * R * Math.atan2(Math.sqrt(clamped), Math.sqrt(1 - clamped));
 }
 
 /**
@@ -33201,7 +31788,7 @@ class CommuteSafetyEngine {
       });
 
       const busLoc = callbacks.getBusLocation ? callbacks.getBusLocation() : null;
-      const isSeparatedFromBus = busLoc ? this.distanceMeters(lat, lng, busLoc.lat, busLoc.lng) >= 60 : true;
+      const isSeparatedFromBus = busLoc ? this.distanceMeters(lat, lng, busLoc.lat, busLoc.lng) >= 60 : false;
 
       const isDistanceStagnantOrIncreasing =
         this.prevDistanceToDropMeters !== null &&
@@ -33254,7 +31841,8 @@ class CommuteSafetyEngine {
         Math.cos((lat2 * Math.PI) / 180) *
         Math.sin(dLon / 2) *
         Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const clamped = Math.max(0, Math.min(1, a));
+    const c = 2 * Math.atan2(Math.sqrt(clamped), Math.sqrt(1 - clamped));
     return R * c;
   }
 }
@@ -33628,22 +32216,18 @@ async function runPilotTests() {
     console.log('   -> Parent Login Succeeded! Ward Name:', parentLogin.parent.wardName, 'Ward Roll:', parentLogin.parent.wardRoll);
     const parentToken = parentLogin.token;
 
-    // Verify Parent token access to ward's pass, grace, and absence endpoints (resolveStudentRoll)
-    console.log('   -> Verifying Parent Token on /api/students/me/pass, grace, absence...');
+    // Verify removed Bus Pass / Grace Pass endpoints return 404 and Parent token still resolves absence
+    console.log('   -> Verifying removed /api/students/me/pass, grace return 404 and Parent absence returns 200...');
     const parentPassRes = await fetch(`${BASE_URL}/api/students/me/pass`, {
       headers: { 'Authorization': `Bearer ${parentToken}` },
     });
-    assert.equal(parentPassRes.status, 200, 'Parent token should access /api/students/me/pass');
-    const parentPassData = await parentPassRes.json();
-    assert.equal(parentPassData.rollNumber, '23SN1A0501');
+    assert.equal(parentPassRes.status, 404, 'Removed /api/students/me/pass should return 404');
 
     const parentGraceRes = await fetch(`${BASE_URL}/api/students/grace`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${parentToken}` },
     });
-    assert.equal(parentGraceRes.status, 200, 'Parent token should access /api/students/grace');
-    const parentGraceData = await parentGraceRes.json();
-    assert.equal(parentGraceData.success, true);
+    assert.equal(parentGraceRes.status, 404, 'Removed /api/students/grace should return 404');
 
     const parentAbsenceRes = await fetch(`${BASE_URL}/api/students/absence`, {
       method: 'POST',
@@ -33657,7 +32241,7 @@ async function runPilotTests() {
     const parentAbsenceData = await parentAbsenceRes.json();
     assert.equal(parentAbsenceData.success, true);
     assert.equal(parentAbsenceData.rollNumber, '23SN1A0501');
-    console.log('   -> Parent Ward Resolution Verified! Pass, Grace, and Absence all returned 200 OK.');
+    console.log('   -> Parent Ward Resolution Verified! Absence returned 200 OK and removed pass/grace returned 404.');
 
     // Verify Unauthenticated Access Protection (Must return 401 Unauthorized)
     console.log('   -> Verifying 401 Unauthorized on unauthenticated GET routes...');

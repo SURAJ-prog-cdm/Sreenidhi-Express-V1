@@ -87,7 +87,9 @@ db.exec(`
     alert_id TEXT,
     recipient_name TEXT,
     recipient_phone TEXT,
+    student_roll TEXT,
     category TEXT,
+    alert_type TEXT,
     title TEXT,
     message TEXT,
     delivery_status TEXT
@@ -133,474 +135,36 @@ try {
 const _stmts = new Map();
 const prep = (sql) => { let st = _stmts.get(sql); if (!st) { st = db.prepare(sql); _stmts.set(sql, st); } return st; };
 
-// Unified seed students matching official SNIST format & StudentLoginPage demo buttons
-const UNIFIED_SEED_STUDENTS = [
-  // --- Route 51 Riders (18 Students + 8 Faculty/Staff) ---
-  {
-    roll_number: '26011CSEAI0109',
-    name: 'Makineedi Sai Venkata Syam Suraj',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Erragadda',
-    parent_name: 'M. Venkata Rao',
-    parent_phone: '+91 98490 00109',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0052',
-    name: 'Derrick Francis Alvares',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Erragadda',
-    parent_name: 'F. Alvares',
-    parent_phone: '+91 98490 00052',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0072',
-    name: 'Harshit Sunkara',
-    program: 'I Year - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'ESI-Erragadda',
-    parent_name: 'S. Ramana',
-    parent_phone: '+91 98490 00072',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0152',
-    name: 'Pamukaparthi Rutika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'ESI-Erragadda',
-    parent_name: 'P. Sudhakar',
-    parent_phone: '+91 98490 00152',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0112',
-    name: 'Mallu Jaswanth Reddy',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Ameerpet',
-    parent_name: 'M. Pratap Reddy',
-    parent_phone: '+91 98490 00112',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0172',
-    name: 'Velivarthipati Sri Seetha Bhavani Akshita',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Ameerpet',
-    parent_name: 'V. Satyanarayana',
-    parent_phone: '+91 98490 00172',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSECS0037',
-    name: 'Mudda Jay Kritin Krishna',
-    program: 'I Year - CS',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Life Style',
-    parent_name: 'M. Krishna Murthy',
-    parent_phone: '+91 98490 00037',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '2601100CSE0003',
-    name: 'Allen Davis Devraj',
-    program: 'I Year - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Sangeeth',
-    parent_name: 'D. Devraj',
-    parent_phone: '+91 98490 00003',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0150',
-    name: 'Palle Hasini Goud',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Sangeeth',
-    parent_name: 'P. Goud',
-    parent_phone: '+91 98490 00150',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0128',
-    name: 'N Rushika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Mettuguda',
-    parent_name: 'N. Ravinder',
-    parent_phone: '+91 98490 00128',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0239',
-    name: 'A Rajesh',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Mettuguda',
-    parent_name: 'A. Anjaiah',
-    parent_phone: '+91 98490 00239',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0165',
-    name: 'Riddhish Maroju',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka Water Tank',
-    parent_name: 'M. Krishna',
-    parent_phone: '+91 98490 00165',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0224',
-    name: 'Raju Gupta',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'NTR Statue HB Colony',
-    parent_name: 'S. Gupta',
-    parent_phone: '+91 98490 00224',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0157',
-    name: 'Patibandla Monita',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'NTR Statue HB Colony',
-    parent_name: 'P. Prasad',
-    parent_phone: '+91 98490 00157',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0135',
-    name: 'Nakkala Chandra Hasini',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'N. Venkat',
-    parent_phone: '+91 98490 00135',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0075',
-    name: 'Jamma Srimanish',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'J. Mallesh',
-    parent_phone: '+91 98490 00075',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '26011CSEAI0044',
-    name: 'Chiluveri Ruthvika',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali SP Nagar',
-    parent_name: 'C. Srinivas',
-    parent_phone: '+91 98490 00044',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '26011CSEAI0126',
-    name: 'Muppidi Aaradhya',
-    program: 'I Year - AIML',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali SP Nagar',
-    parent_name: 'M. Ramesh',
-    parent_phone: '+91 98490 00126',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-
-  // 8 Faculty / Staff
-  {
-    roll_number: '60000092',
-    name: 'Radhika Niligonda',
-    program: 'Executive Assistant - Exam Branch',
-    route_id: 'route-51',
-    pickup_stop: 'Moula Ali HB Colony',
-    parent_name: 'N. Radhika',
-    parent_phone: '+91 98490 00092',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    roll_number: '60000130',
-    name: 'Kalpana Manohar Nallawar',
-    program: 'Counsellor - Admissions',
-    route_id: 'route-51',
-    pickup_stop: 'Lalapet',
-    parent_name: 'M. Nallawar',
-    parent_phone: '+91 98490 00130',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    roll_number: 'FAC-R51-03',
-    name: 'B Naveen Naik',
-    program: 'Electrical Engineer',
-    route_id: 'route-51',
-    pickup_stop: 'Lalapet',
-    parent_name: 'B. Naik',
-    parent_phone: '+91 98490 00903',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-  },
-  {
-    roll_number: '40000116',
-    name: 'B Saritha',
-    program: 'Professor - Dept - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka White House',
-    parent_name: 'B. Saritha',
-    parent_phone: '+91 98490 00116',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    roll_number: '60000103',
-    name: 'S Kavitha',
-    program: 'Executive Assistant - Dept - R&D',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka White House',
-    parent_name: 'S. Kavitha',
-    parent_phone: '+91 98490 00103',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    roll_number: 'FAC-R51-06',
-    name: 'Dr Dondapati Sudeepthi',
-    program: 'Assistant Professor - Dept - English',
-    route_id: 'route-51',
-    pickup_stop: 'Tarnaka Water Tank',
-    parent_name: 'D. Sudeepthi',
-    parent_phone: '+91 98490 00906',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'F',
-  },
-  {
-    roll_number: '60000067',
-    name: 'Akula Vishwanath',
-    program: 'Executive - Procurement',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Rasoolpura',
-    parent_name: 'A. Vishwanath',
-    parent_phone: '+91 98490 00067',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-  },
-  {
-    roll_number: '60000159',
-    name: 'Adil',
-    program: 'Teaching Assistant - Dept - CSE',
-    route_id: 'route-51',
-    pickup_stop: 'Begumpet Life Style',
-    parent_name: 'Adil',
-    parent_phone: '+91 98490 00159',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-22 08:00:00',
-    rider_type: 'FACULTY',
-    gender: 'M',
-  },
-
-  // --- Existing Route Fixtures (Preserved for backward test compatibility) ---
-  {
-    roll_number: '23SN1A0501',
-    name: 'Aarav Reddy',
-    program: 'B.Tech CSE (AI & ML)',
-    route_id: 'Route 14 (Secunderabad)',
-    pickup_stop: 'Tarnaka Junction',
-    parent_name: 'K. Venkat Reddy',
-    parent_phone: '+91 98490 12345',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:30:00',
-    last_active: '2026-11-18 07:22:15',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '23SN1A0542',
-    name: 'Sneha Patel',
-    program: 'B.Tech AI & ML',
-    route_id: 'Route 14 (Secunderabad)',
-    pickup_stop: 'Habsiguda Street 8',
-    parent_name: 'M. Rajeshwar Patel',
-    parent_phone: '+91 94401 56789',
-    pass_status: 'FEE_PENDING',
-    registered_at: '2026-08-01 08:35:00',
-    last_active: '2026-11-18 07:15:30',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-  {
-    roll_number: '23SN1A0588',
-    name: 'Vikram Singh',
-    program: 'B.Tech Data Science',
-    route_id: 'Route 15 (Kukatpally)',
-    pickup_stop: 'Uppal Metro Station',
-    parent_name: 'V. S. N. Singh',
-    parent_phone: '+91 98480 98765',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:40:00',
-    last_active: '2026-11-18 07:40:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '23SN1A1208',
-    name: 'Rahul Varma',
-    program: 'B.Tech Information Technology',
-    route_id: 'Route 08 (Dilsukhnagar)',
-    pickup_stop: 'Boduppal X Roads',
-    parent_name: 'S. R. Varma',
-    parent_phone: '+91 99890 43210',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:45:00',
-    last_active: '2026-11-18 07:45:00',
-    rider_type: 'STUDENT',
-    gender: 'M',
-  },
-  {
-    roll_number: '23SN1A0419',
-    name: 'Divya K',
-    program: 'B.Tech ECE',
-    route_id: 'Route 22 (ECIL / AS Rao Nagar)',
-    pickup_stop: 'Peerzadiguda Kaman',
-    parent_name: 'Alok K',
-    parent_phone: '+91 91210 87654',
-    pass_status: 'ACTIVE',
-    registered_at: '2026-08-01 08:50:00',
-    last_active: '2026-11-18 07:50:00',
-    rider_type: 'STUDENT',
-    gender: 'F',
-  },
-];
-
 // Seed initial student records if empty (strictly gated to demo/test mode)
 const countStmt = prep('SELECT COUNT(*) as cnt FROM students');
 const { cnt } = countStmt.get();
 if (cnt === 0 && process.env.ENABLE_DEMO_SEED === 'true') {
-  const insertStudent = prep(`
-    INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, rider_type, gender)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  UNIFIED_SEED_STUDENTS.forEach((s) => {
-    insertStudent.run(
-      s.roll_number,
-      s.name,
-      s.program,
-      s.route_id,
-      s.pickup_stop,
-      s.parent_name,
-      s.parent_phone,
-      s.pass_status,
-      s.registered_at,
-      s.last_active,
-      s.rider_type || 'STUDENT',
-      s.gender || 'M'
-    );
-  });
-  console.log('[SQLiteStorage] Seeded initial unified student directory into SQLite');
+  try {
+    const { UNIFIED_SEED_STUDENTS } = await import('../tests/fixtures/demoSeeds.js');
+    const insertStudent = prep(`
+      INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active, rider_type, gender)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    UNIFIED_SEED_STUDENTS.forEach((s) => {
+      insertStudent.run(
+        s.roll_number,
+        s.name,
+        s.program,
+        s.route_id,
+        s.pickup_stop,
+        s.parent_name,
+        s.parent_phone,
+        s.pass_status,
+        s.registered_at,
+        s.last_active,
+        s.rider_type || 'STUDENT',
+        s.gender || 'M'
+      );
+    });
+    console.log('[SQLiteStorage] Seeded demo student directory into SQLite (ENABLE_DEMO_SEED=true)');
+  } catch (e) {
+    console.warn('[SQLiteStorage] Demo seed fixtures unavailable:', e?.message || e);
+  }
 }
 
 /**
@@ -609,11 +173,9 @@ if (cnt === 0 && process.env.ENABLE_DEMO_SEED === 'true') {
  * We prepend a single quote (') to escape formula execution.
  */
 function sanitizeCell(val) {
-  // SheetJS writes JS strings as string cells (never formulas), so this only matters if a sheet is later
-  // converted to CSV. Escape real formula starters, but leave phone numbers like "+91 98490 12345" alone.
   if (typeof val !== 'string') return val;
   const t = val.trim();
-  if (/^[=@]/.test(t) || (/^[+\-]/.test(t) && !/^[+\-]?[\d\s().-]+$/.test(t))) return `'${val}`;
+  if (/^[=@]/.test(t) || (/^[+\-]/.test(t) && !/^\+?[\d\s()-]+$/.test(t))) return `'${val}`;
   return val;
 }
 
@@ -652,7 +214,7 @@ export function generateExcelFileFromDb() {
     'Rider Type': s.rider_type || 'STUDENT',
     'Gender': s.gender || 'M',
   }));
-  const wsStudents = XLSX.utils.json_to_sheet(studentsFormatted);
+  const wsStudents = XLSX.utils.json_to_sheet(studentsFormatted.length ? studentsFormatted : [{ 'Roll Number': '' }]);
   wsStudents['!cols'] = Array(12).fill({ wch: 22 });
   XLSX.utils.book_append_sheet(wb, wsStudents, 'Students_Directory');
 
@@ -789,14 +351,18 @@ export function generateExcelFileFromDb() {
   XLSX.utils.book_append_sheet(wb, wsNotif, 'Alerts_Notifications');
 
   const tmp = `${EXCEL_FILE_PATH}.${process.pid}.tmp`;
-  XLSX.writeFile(wb, tmp);
-  fs.renameSync(tmp, EXCEL_FILE_PATH); // atomic: a download never sees a half-written file
+  try {
+    XLSX.writeFile(wb, tmp);
+    fs.renameSync(tmp, EXCEL_FILE_PATH); // atomic: a download never sees a half-written file
+  } catch (err) {
+    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch {}
+    throw err;
+  }
   return wb;
 }
 
 export function readWorkbook() {
-  generateExcelFileFromDb();
-  return XLSX.readFile(EXCEL_FILE_PATH);
+  return generateExcelFileFromDb();
 }
 
 export function writeWorkbook(_wb) {
@@ -809,8 +375,9 @@ export function getExcelFilePath() {
 }
 
 export function appendSheetRow(sheetName, rowObject) {
+  const row = rowObject && typeof rowObject === 'object' ? rowObject : {};
   const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
-  const time = rowObject.Timestamp || now;
+  const time = row.Timestamp || now;
 
   switch (sheetName) {
     case 'Boarding_Attendance': {
@@ -909,8 +476,8 @@ export function appendSheetRow(sheetName, rowObject) {
         rowObject['Bus Registration'] || rowObject.busReg || '',
         rowObject.Direction || rowObject.direction || '',
         rowObject['Skipped Clusters'] || rowObject.skippedClusters || '',
-        rowObject['Fuel Saved (L)'] || rowObject.fuelSaved || '',
-        rowObject['Cost Saved (INR)'] || rowObject.costSaved || ''
+        row['Fuel Saved (L)'] ?? row.fuelSaved ?? '',
+        row['Cost Saved (INR)'] ?? row.costSaved ?? ''
       );
       break;
     }
@@ -920,7 +487,9 @@ export function appendSheetRow(sheetName, rowObject) {
         INSERT INTO alerts_notifications (timestamp, alert_id, recipient_name, recipient_phone, category, title, message, delivery_status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `);
-      stmt.run(time, `GEN-${Date.now()}`, 'System', '', sheetName, 'Event Logged', JSON.stringify(rowObject), 'SAVED');
+      let serialized = '{}';
+      try { serialized = JSON.stringify(row); } catch {}
+      stmt.run(time, `GEN-${Date.now()}`, 'System', '', sheetName, 'Event Logged', serialized, 'SAVED');
     }
   }
 
@@ -928,19 +497,22 @@ export function appendSheetRow(sheetName, rowObject) {
 }
 
 export function upsertStudentRecord(studentData) {
-  const roll = (studentData['Roll Number'] || studentData.rollNumber || '').trim().toUpperCase();
+  const sd = studentData && typeof studentData === 'object' ? studentData : {};
+  const roll = String(sd['Roll Number'] ?? sd.rollNumber ?? '').trim().toUpperCase();
   if (!roll) throw new Error('Roll number is required');
 
+  const existing = prep('SELECT * FROM students WHERE roll_number = ?').get(roll);
   const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
-  const name = studentData['Student Name'] || studentData.name || `Student ${roll}`;
-  const program = studentData['Department / Program'] || studentData.program || 'B.Tech CSE';
-  const routeId = studentData['Assigned Route'] || studentData.routeId || 'Route 14 (Secunderabad)';
-  const pickupStop = studentData['Pickup Stop'] || studentData.pickupStopId || 'Tarnaka Junction';
-  const parentName = studentData['Parent Name'] || studentData.parentName || 'Guardian';
-  const parentPhone = studentData['Parent Phone'] || studentData.parentPhone || '+91 98490 00000';
-  const passStatus = studentData['Pass Status'] || studentData.passStatus || 'ACTIVE';
-  const registeredAt = studentData['Registered At'] || studentData.registeredAt || now;
+  const name = sd['Student Name'] || sd.name || existing?.name || `Student ${roll}`;
+  const program = sd['Department / Program'] || sd.program || existing?.program || 'B.Tech CSE';
+  const routeId = sd['Assigned Route'] || sd.routeId || existing?.route_id || 'route-51';
+  const pickupStop = sd['Pickup Stop'] || sd.pickupStopId || existing?.pickup_stop || '';
+  const parentName = sd['Parent Name'] || sd.parentName || existing?.parent_name || 'Guardian';
+  const parentPhone = sd['Parent Phone'] || sd.parentPhone || existing?.parent_phone || '';
+  const passStatus = sd['Pass Status'] || sd.passStatus || existing?.pass_status || 'ACTIVE';
+  const registeredAt = existing?.registered_at || sd['Registered At'] || sd.registeredAt || now;
 
+  const routeChanged = Boolean(existing && (routeId !== existing.route_id || pickupStop !== existing.pickup_stop));
   const stmt = prep(`
     INSERT INTO students (roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone, pass_status, registered_at, last_active)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -952,10 +524,12 @@ export function upsertStudentRecord(studentData) {
       parent_name = excluded.parent_name,
       parent_phone = excluded.parent_phone,
       pass_status = excluded.pass_status,
+      stop_id = CASE WHEN ? = 1 THEN NULL ELSE students.stop_id END,
+      area_cluster_id = CASE WHEN ? = 1 THEN NULL ELSE students.area_cluster_id END,
       last_active = excluded.last_active
   `);
 
-  stmt.run(roll, name, program, routeId, pickupStop, parentName, parentPhone, passStatus, registeredAt, now);
+  stmt.run(roll, name, program, routeId, pickupStop, parentName, parentPhone, passStatus, registeredAt, now, routeChanged ? 1 : 0, routeChanged ? 1 : 0);
 
   const total = prep('SELECT COUNT(*) as count FROM students').get().count;
 
@@ -1000,7 +574,7 @@ export function getAllStudents(maskPhone = true) {
 
 export function maskPhoneNumber(phone) {
   if (!phone) return '+91 ••••• •••••';
-  const digits = phone.replace(/\D/g, '');
+  const digits = String(phone).replace(/\D/g, '');
   if (digits.length >= 10) {
     return `+91 ${digits.slice(-10, -8)}••• ••${digits.slice(-2)}`;
   }
@@ -1040,15 +614,18 @@ export function createSqliteBackup() {
     fs.mkdirSync(backupsDir, { recursive: true });
   }
 
-  const pad = (n) => String(n).padStart(2, '0');
-  const now = new Date();
-  const timestampStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const timestampStr = new Date().toISOString().replace(/[:.]/g, '-');
   const fileName = `transitpulse-${timestampStr}.db`;
   const backupPath = path.join(backupsDir, fileName);
 
   // In SQLite, VACUUM INTO creates an atomic snapshot safe under active WAL mode.
   const normalizedPath = backupPath.replace(/\\/g, '/').replace(/'/g, "''");
-  db.exec(`VACUUM INTO '${normalizedPath}'`);
+  try {
+    db.exec(`VACUUM INTO '${normalizedPath}'`);
+  } catch (err) {
+    try { if (fs.existsSync(backupPath)) fs.unlinkSync(backupPath); } catch {}
+    throw err;
+  }
 
   // Retention: Keep newest 7 files, prune older
   const files = fs.readdirSync(backupsDir)
@@ -1056,21 +633,21 @@ export function createSqliteBackup() {
     .sort()
     .reverse();
 
+  let deletedCount = 0;
   if (files.length > 7) {
     const toDelete = files.slice(7);
     for (const f of toDelete) {
       try {
         fs.unlinkSync(path.join(backupsDir, f));
-      } catch { }
+        deletedCount++;
+      } catch {}
     }
   }
-
-  const remainingFiles = fs.readdirSync(backupsDir).filter((f) => f.startsWith('transitpulse-') && f.endsWith('.db'));
 
   return {
     success: true,
     fileName,
-    backupCount: remainingFiles.length,
+    backupCount: Math.max(0, files.length - deletedCount),
     backupPath,
   };
 }

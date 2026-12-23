@@ -16,7 +16,8 @@ export function loadLocalOverrides(): Partial<ApiKeysConfig> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
-    return JSON.parse(raw) as Partial<ApiKeysConfig>;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Partial<ApiKeysConfig>) : {};
   } catch {
     return {};
   }

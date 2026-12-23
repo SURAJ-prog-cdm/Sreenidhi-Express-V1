@@ -42,7 +42,7 @@ export const ParentPortal: React.FC = () => {
 
   // Mobile Phone & E-Commerce Alerts State
   const [parentPhone, setParentPhone] = useState<string>('');
-  const [isPhoneVerified, setIsPhoneVerified] = useState<boolean>(true);
+  const [isPhoneVerified, setIsPhoneVerified] = useState<boolean>(false);
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState<boolean>(false);
   const [isSmsDrawerOpen, setIsSmsDrawerOpen] = useState<boolean>(false);
   const [busDelayMinutes, setBusDelayMinutes] = useState<number>(0);
@@ -150,7 +150,7 @@ export const ParentPortal: React.FC = () => {
         finalSource = 'Live GPS + Road ETA';
       }
 
-      if (finalSeconds > 0) {
+      if (Number.isFinite(finalSeconds) && finalSeconds >= 0) {
         setCountdownSec(finalSeconds);
         setEtaSource(finalSource);
       }
@@ -242,6 +242,14 @@ export const ParentPortal: React.FC = () => {
       clearInterval(statePoll);
     };
   }, [studentRoll, wardRouteId]);
+
+  useEffect(() => {
+    if (activeBus?.status === 'ON_ROUTE' || activeBus?.status === 'BREAKDOWN_RESCUE_ACTIVE') {
+      setIsTripActive(true);
+    } else if (activeBus?.status) {
+      setIsTripActive(false);
+    }
+  }, [activeBus?.status]);
 
   const handleToggleAbsence = async () => {
     setIsUpdatingAbsence(true);
@@ -399,7 +407,7 @@ export const ParentPortal: React.FC = () => {
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isAbsentTomorrow ? 'Bus driver notified not to wait at stop' : 'Driver and transport desk will not expect student'}
+                {isAbsentTomorrow ? 'Bus driver notified not to wait at stop' : 'Child is scheduled for tomorrow’s morning bus'}
               </p>
             </div>
           </div>

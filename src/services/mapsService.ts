@@ -41,7 +41,8 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
     Math.cos((lat1 * Math.PI) / 180) *
       Math.cos((lat2 * Math.PI) / 180) *
       Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const clamped = Math.max(0, Math.min(1, a));
+  return 2 * R * Math.atan2(Math.sqrt(clamped), Math.sqrt(1 - clamped));
 }
 
 /**

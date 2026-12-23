@@ -8,6 +8,8 @@ import zlib from 'node:zlib';
 import { createClient } from '@libsql/client/http';
 
 const gzipAsync = promisify(zlib.gzip);
+const gunzipAsync = promisify(zlib.gunzip);
+const TURSO_TIMEOUT_MS = 15_000;
 
 const SNAPSHOT_ID = 'primary';
 const CHUNK_SIZE = 256 * 1024; // 262144 chars per chunk
@@ -27,6 +29,8 @@ let lastSha256 = null;
 let lastRestoredAt = null;
 let lastUploadedAt = null;
 let lastError = null;
+let restoreBlockedUploads = false;
+let schemaEnsured = false;
 let uploading = false;
 let pendingUpload = false;
 let debounceTimer = null;
@@ -56,9 +60,27 @@ export function getTursoSyncStatus() {
 
 function createTursoHttpClient() {
   const rawUrl = String(process.env.TURSO_DATABASE_URL || '').trim();
-  const normalizedUrl = rawUrl.replace(/^libsql:\/\//i, 'https://');
+  const normalizedUrl = rawUrl.replace(/^(?:libsql|wss):\/\//i, 'https://');
   const authToken = String(process.env.TURSO_AUTH_TOKEN || '').trim();
   return createClient({ url: normalizedUrl, authToken });
+}
+
+async function withTursoTimeout(client, promise, label) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          try { client?.close?.(); } catch {}
+          reject(new Error(`Turso ${label} timed out after ${TURSO_TIMEOUT_MS}ms`));
+        }, TURSO_TIMEOUT_MS);
+        timer.unref?.();
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /**
@@ -66,7 +88,8 @@ function createTursoHttpClient() {
  * Never throws so temporary network outages cannot crash server startup.
  */
 export async function restoreSqliteFromTursoIfConfigured(dbFilePath) {
-  if (!isTursoConfigured()) {
+  if (!isTursoConfigured() || typeof dbFilePath !== 'string' || !dbFilePath) {
+    restoreBlockedUploads = false;
     return { restored: false };
   }
 
@@ -74,16 +97,22 @@ export async function restoreSqliteFromTursoIfConfigured(dbFilePath) {
   const restoreTmpPath = `${dbFilePath}.restore.tmp`;
   try {
     client = createTursoHttpClient();
-    await client.execute(SNAPSHOT_TABLE_SQL);
+    await withTursoTimeout(client, client.execute(SNAPSHOT_TABLE_SQL), 'schema');
+    schemaEnsured = true;
 
-    const res = await client.execute({
-      sql: 'SELECT chunk_index, total_chunks, data_b64, sha256, updated_at FROM _sreenidhi_snapshots WHERE snapshot_id = ? ORDER BY chunk_index ASC',
-      args: [SNAPSHOT_ID],
-    });
+    const res = await withTursoTimeout(
+      client,
+      client.execute({
+        sql: 'SELECT chunk_index, total_chunks, data_b64, sha256, updated_at FROM _sreenidhi_snapshots WHERE snapshot_id = ? ORDER BY chunk_index ASC',
+        args: [SNAPSHOT_ID],
+      }),
+      'restore'
+    );
 
     const rows = Array.isArray(res?.rows) ? res.rows : [];
     if (rows.length === 0) {
       lastError = null;
+      restoreBlockedUploads = false;
       return { restored: false, reason: 'EMPTY' };
     }
 
@@ -93,17 +122,18 @@ export async function restoreSqliteFromTursoIfConfigured(dbFilePath) {
       Number.isInteger(totalChunks) &&
       totalChunks > 0 &&
       rows.length === totalChunks &&
-      rows.every((r, idx) => Number(r.chunk_index) === idx && String(r.sha256 || '') === expectedSha);
+      rows.every((r, idx) => r.chunk_index !== null && Number(r.chunk_index) === idx && String(r.sha256 || '') === expectedSha);
 
     if (!isComplete || !expectedSha) {
       lastError = 'Incomplete or inconsistent snapshot chunks in Turso';
-      console.warn(`[TursoSync] Skipping restore: ${lastError}`);
+      restoreBlockedUploads = true;
+      console.warn(`[TursoSync] Skipping restore (uploads guarded): ${lastError}`);
       return { restored: false, error: lastError };
     }
 
     const b64 = rows.map((r) => String(r.data_b64 || '')).join('');
     const gzBuf = Buffer.from(b64, 'base64');
-    const rawDbBuf = zlib.gunzipSync(gzBuf);
+    const rawDbBuf = await gunzipAsync(gzBuf);
     const actualSha = crypto.createHash('sha256').update(rawDbBuf).digest('hex');
 
     if (actualSha !== expectedSha) {
@@ -111,31 +141,27 @@ export async function restoreSqliteFromTursoIfConfigured(dbFilePath) {
     }
 
     fs.mkdirSync(path.dirname(dbFilePath), { recursive: true });
+    try { await fs.promises.rm(restoreTmpPath, { force: true }); } catch {}
+
+    await fs.promises.writeFile(restoreTmpPath, rawDbBuf);
+    await fs.promises.rename(restoreTmpPath, dbFilePath);
+
     for (const suffix of ['-wal', '-shm']) {
-      try {
-        fs.unlinkSync(`${dbFilePath}${suffix}`);
-      } catch {}
+      try { await fs.promises.rm(`${dbFilePath}${suffix}`, { force: true }); } catch {}
     }
-
-    try {
-      if (fs.existsSync(restoreTmpPath)) fs.unlinkSync(restoreTmpPath);
-    } catch {}
-
-    fs.writeFileSync(restoreTmpPath, rawDbBuf);
-    fs.renameSync(restoreTmpPath, dbFilePath);
 
     lastSha256 = expectedSha;
     lastRestoredAt = new Date().toISOString();
     lastError = null;
+    restoreBlockedUploads = false;
 
     console.log(`[TursoSync] Restored snapshot (${rawDbBuf.length} bytes, ${rows.length} chunk(s))`);
     return { restored: true, bytes: rawDbBuf.length, chunks: rows.length, sha256: expectedSha };
   } catch (err) {
-    try {
-      if (fs.existsSync(restoreTmpPath)) fs.unlinkSync(restoreTmpPath);
-    } catch {}
+    try { await fs.promises.rm(restoreTmpPath, { force: true }); } catch {}
     lastError = err?.message || String(err);
-    console.warn(`[TursoSync] Restore failed (continuing with local SQLite): ${lastError}`);
+    restoreBlockedUploads = true;
+    console.warn(`[TursoSync] Restore failed (uploads guarded, continuing with local SQLite): ${lastError}`);
     return { restored: false, error: lastError };
   } finally {
     try {
@@ -148,11 +174,12 @@ async function performSingleSnapshotUpload(db, dbFilePath) {
   if (!db || !dbFilePath) {
     return { uploaded: false };
   }
+  if (restoreBlockedUploads) {
+    return { uploaded: false, skipped: true, reason: 'RESTORE_FAILED_GUARD' };
+  }
 
   const tempSnapshotPath = `${dbFilePath}.turso.tmp`;
-  try {
-    if (fs.existsSync(tempSnapshotPath)) fs.unlinkSync(tempSnapshotPath);
-  } catch {}
+  try { await fs.promises.rm(tempSnapshotPath, { force: true }); } catch {}
 
   let client = null;
   try {
@@ -175,7 +202,10 @@ async function performSingleSnapshotUpload(db, dbFilePath) {
     if (chunks.length === 0) chunks.push('');
 
     client = createTursoHttpClient();
-    await client.execute(SNAPSHOT_TABLE_SQL);
+    if (!schemaEnsured) {
+      await withTursoTimeout(client, client.execute(SNAPSHOT_TABLE_SQL), 'schema');
+      schemaEnsured = true;
+    }
 
     const updatedAt = Date.now();
     const totalChunks = chunks.length;
@@ -190,7 +220,7 @@ async function performSingleSnapshotUpload(db, dbFilePath) {
       })),
     ];
 
-    await client.batch(statements, 'write');
+    await withTursoTimeout(client, client.batch(statements, 'write'), 'upload');
 
     lastSha256 = sha256;
     lastUploadedAt = new Date().toISOString();
@@ -209,9 +239,7 @@ async function performSingleSnapshotUpload(db, dbFilePath) {
     console.warn(`[TursoSync] Upload failed: ${lastError}`);
     return { uploaded: false, error: lastError };
   } finally {
-    try {
-      if (fs.existsSync(tempSnapshotPath)) fs.unlinkSync(tempSnapshotPath);
-    } catch {}
+    try { await fs.promises.rm(tempSnapshotPath, { force: true }); } catch {}
     try {
       client?.close?.();
     } catch {}

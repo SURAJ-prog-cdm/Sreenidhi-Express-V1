@@ -50,27 +50,19 @@ const ActiveViewBody: React.FC = () => {
   }
 
   // Phase 1 Guard: Parent Portal is deferred to Phase 2 unless VITE_ENABLE_PARENT_PORTAL=true
-  if (!ENABLE_PARENT_PORTAL && (activeView === 'PARENT' || currentUser.role === 'PARENT')) {
+  if (!ENABLE_PARENT_PORTAL && currentUser.role === 'PARENT') {
     return <StudentLoginPage initialRole="STUDENT" />;
   }
 
-  // Parent View (Screen 4)
-  if (ENABLE_PARENT_PORTAL && (activeView === 'PARENT' || currentUser.role === 'PARENT')) {
+  // Strict role-based portal routing
+  if (currentUser.role === 'PARENT') {
     return <ParentPortal />;
   }
-
-  // Admin View (Screen 2)
-  if (activeView === 'ADMIN' || currentUser.role === 'ADMIN') {
+  if (currentUser.role === 'ADMIN') {
     return <AdminDashboard />;
   }
-
-  // Driver Console View (Screen 1 & 2)
-  if (activeView === 'DRIVER' || currentUser.role === 'DRIVER') {
+  if (currentUser.role === 'DRIVER') {
     return <DriverConsole />;
-  }
-
-  if (activeView === 'STUDENT_LOGIN') {
-    return <StudentLoginPage />;
   }
 
   // Student Commute HUD (Screen 3)
@@ -92,9 +84,9 @@ const MainShell: React.FC = () => {
     toggleDark,
   } = useCommuteSimulation();
 
-  // Phase 1 portals (Student, Driver, Admin) provide their own navigation and logout controls
+  // Portals (Student, Parent, Driver, Admin) provide their own navigation and logout controls
   const hidePhase1BottomNav =
-    activeView === 'STUDENT' || activeView === 'DRIVER' || activeView === 'ADMIN';
+    activeView === 'STUDENT' || activeView === 'PARENT' || activeView === 'DRIVER' || activeView === 'ADMIN';
   const showMobileBottomNav = isMobileShell && Boolean(currentUser) && !hidePhase1BottomNav;
 
   useEffect(() => {

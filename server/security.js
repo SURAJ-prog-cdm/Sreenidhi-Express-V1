@@ -22,9 +22,10 @@ const b64u = (b) => Buffer.from(b).toString('base64url');
 const sign = (data, secret) => crypto.createHmac('sha256', secret).update(data).digest('base64url');
 
 export function signToken(payload, { ttlSec = Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600, scope = 'access', secret = JWT_SECRET } = {}) {
+  const safeTtl = Number.isFinite(ttlSec) ? Math.floor(ttlSec) : 30 * 24 * 3600;
   const now = Math.floor(Date.now() / 1000);
   const header = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-  const body = b64u(JSON.stringify({ ...payload, iss: 'transitpulse', scope, iat: now, exp: now + ttlSec }));
+  const body = b64u(JSON.stringify({ ...payload, iss: 'transitpulse', scope, iat: now, exp: now + safeTtl }));
   return `${header}.${body}.${sign(`${header}.${body}`, secret)}`;
 }
 
@@ -68,11 +69,15 @@ function tokenIsCurrent(user) {
     return false;
   }
 }
+function isPasswordChangeBypassPath(reqPath) {
+  const norm = String(reqPath || '').toLowerCase().replace(/\/+$/, '');
+  return norm === '/api/students/me/password' || norm === '/api/auth/logout';
+}
 export function requireAuth(req, res, next) {
   const user = verifyToken(bearer(req));
   if (!user) return res.status(401).json({ error: 'Authentication required' });
   if (!tokenIsCurrent(user)) return res.status(401).json({ error: 'Session has expired. Please sign in again.' });
-  if (user.mustChangePassword && req.path !== '/api/students/me/password' && req.path !== '/api/auth/logout') {
+  if (user.mustChangePassword && !isPasswordChangeBypassPath(req.path)) {
     return res.status(403).json({ error: 'Password change required before accessing platform features', code: 'PASSWORD_CHANGE_REQUIRED' });
   }
   req.user = user;
@@ -83,7 +88,7 @@ export const requireRole = (...roles) => (req, res, next) => {
   if (!user) return res.status(401).json({ error: 'Authentication required' });
   if (!tokenIsCurrent(user)) return res.status(401).json({ error: 'Session has expired. Please sign in again.' });
   if (!roles.includes(user.role)) return res.status(403).json({ error: 'Insufficient privileges' });
-  if (user.mustChangePassword && req.path !== '/api/students/me/password' && req.path !== '/api/auth/logout') {
+  if (user.mustChangePassword && !isPasswordChangeBypassPath(req.path)) {
     return res.status(403).json({ error: 'Password change required before accessing platform features', code: 'PASSWORD_CHANGE_REQUIRED' });
   }
   req.user = user;
@@ -97,14 +102,23 @@ export function hashPassword(pw) {
   const key = crypto.scryptSync(String(pw), salt, 64, { N, r: R, p: P });
   return `scrypt$${N}$${R}$${P}$${salt.toString('base64url')}$${key.toString('base64url')}`;
 }
+export async function hashPasswordAsync(pw) {
+  const salt = crypto.randomBytes(16);
+  const key = await scrypt(String(pw), salt, 64, { N, r: R, p: P });
+  return `scrypt$${N}$${R}$${P}$${salt.toString('base64url')}$${Buffer.from(key).toString('base64url')}`;
+}
 export const hashPasswordSync = hashPassword;
 export async function verifyPassword(pw, stored) {
   try {
-    const [alg, n, r, p, salt, hash] = String(stored || '').split('$');
-    if (alg !== 'scrypt') return false;
+    const parts = String(stored || '').split('$');
+    if (parts.length !== 6) return false;
+    const [alg, n, r, p, salt, hash] = parts;
+    if (alg !== 'scrypt' || !salt || !hash) return false;
     const expected = Buffer.from(hash, 'base64url');
-    const key = await scrypt(String(pw), Buffer.from(salt, 'base64url'), expected.length, { N: +n, r: +r, p: +p });
-    return crypto.timingSafeEqual(key, expected);
+    const saltBuf = Buffer.from(salt, 'base64url');
+    if (expected.length < 16 || saltBuf.length < 8) return false;
+    const key = await scrypt(String(pw), saltBuf, expected.length, { N: +n, r: +r, p: +p });
+    return key.length === expected.length && crypto.timingSafeEqual(key, expected);
   } catch {
     return false;
   }
@@ -118,17 +132,24 @@ export async function verifyDummy(pw) {
 }
 
 /* ---------- rate limiting (in-memory, single process; use Redis if you scale out) ---------- */
-export function rateLimit({ windowMs, max, key = (req) => req.ip, message = 'Too many requests, slow down' }) {
+export function rateLimit({ windowMs, max, maxKeys = 20_000, key = (req) => req.ip, message = 'Too many requests, slow down' }) {
   const hits = new Map();
-  setInterval(() => {
+  const timer = setInterval(() => {
     const now = Date.now();
     for (const [k, e] of hits) if (e.reset <= now) hits.delete(k);
-  }, Math.min(windowMs, 60_000)).unref();
+  }, Math.max(1000, Math.min(windowMs, 60_000)));
+  timer.unref();
   const mw = (req, res, next) => {
     const k = key(req);
     const now = Date.now();
     let e = hits.get(k);
-    if (!e || e.reset <= now) hits.set(k, (e = { count: 0, reset: now + windowMs }));
+    if (!e || e.reset <= now) {
+      if (hits.size >= maxKeys) {
+        const oldest = hits.keys().next().value;
+        if (oldest !== undefined) hits.delete(oldest);
+      }
+      hits.set(k, (e = { count: 0, reset: now + windowMs }));
+    }
     if (++e.count > max) {
       res.set('Retry-After', String(Math.ceil((e.reset - now) / 1000)));
       return res.status(429).json({ error: message });
@@ -136,6 +157,7 @@ export function rateLimit({ windowMs, max, key = (req) => req.ip, message = 'Too
     next();
   };
   mw.reset = (k) => hits.delete(k);
+  mw.stop = () => clearInterval(timer);
   return mw;
 }
 
@@ -158,8 +180,9 @@ export function buildCorsOptions() {
       if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return true;
       // Allow RFC1918 private IPv4 networks (e.g. 10.x.x.x, 192.168.x.x, 172.16-31.x.x) and link-local (169.254.x.x)
       if (/^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})$/.test(host)) return true;
-      // Allow private IPv6 addresses
-      if (/^(fe80:|fc|fd)/i.test(host)) return true;
+      // Allow private IPv6 addresses (only bracketed/colon IPv6 literals, never public fc*/fd* domains)
+      const bareHost = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+      if (bareHost.includes(':') && /^(fe80:|fc[0-9a-f]{2}:|fd[0-9a-f]{2}:)/i.test(bareHost)) return true;
     } catch {
       return false;
     }
@@ -192,7 +215,8 @@ export function haversineKm(a, b) {
   const rad = (d) => (d * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
   const x = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(x));
+  const clamped = Math.min(1, Math.max(0, x));
+  return 6371 * 2 * Math.asin(Math.sqrt(clamped));
 }
 
 /* ---------- rotating gate token (QR on driver phone, or BLE beacon firmware, e.g. ESP32) ---------- */
@@ -237,6 +261,7 @@ export function validateEvent(user, sheetName, data) {
     const v = data[col];
     if (v === undefined || v === null) continue;
     if (typeof v !== 'string' && typeof v !== 'number') throw new HttpError(400, `Invalid value for "${col}"`);
+    if (typeof v === 'number' && !Number.isFinite(v)) throw new HttpError(400, `Invalid number for "${col}"`);
     const s = String(v).slice(0, 300);
     row[col] = s;
   }

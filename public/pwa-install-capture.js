@@ -4,3 +4,6 @@ window.addEventListener('beforeinstallprompt', function (e) {
   window.__sreenidhiInstallPrompt = e;
   window.dispatchEvent(new Event('sreenidhi-install-prompt-ready'));
 });
+window.addEventListener('appinstalled', function () {
+  window.__sreenidhiInstallPrompt = null;
+});

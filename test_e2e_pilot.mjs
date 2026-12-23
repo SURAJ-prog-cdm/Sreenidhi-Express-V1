@@ -113,22 +113,18 @@ async function runPilotTests() {
     console.log('   -> Parent Login Succeeded! Ward Name:', parentLogin.parent.wardName, 'Ward Roll:', parentLogin.parent.wardRoll);
     const parentToken = parentLogin.token;
 
-    // Verify Parent token access to ward's pass, grace, and absence endpoints (resolveStudentRoll)
-    console.log('   -> Verifying Parent Token on /api/students/me/pass, grace, absence...');
+    // Verify removed Bus Pass / Grace Pass endpoints return 404 and Parent token still resolves absence
+    console.log('   -> Verifying removed /api/students/me/pass, grace return 404 and Parent absence returns 200...');
     const parentPassRes = await fetch(`${BASE_URL}/api/students/me/pass`, {
       headers: { 'Authorization': `Bearer ${parentToken}` },
     });
-    assert.equal(parentPassRes.status, 200, 'Parent token should access /api/students/me/pass');
-    const parentPassData = await parentPassRes.json();
-    assert.equal(parentPassData.rollNumber, '23SN1A0501');
+    assert.equal(parentPassRes.status, 404, 'Removed /api/students/me/pass should return 404');
 
     const parentGraceRes = await fetch(`${BASE_URL}/api/students/grace`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${parentToken}` },
     });
-    assert.equal(parentGraceRes.status, 200, 'Parent token should access /api/students/grace');
-    const parentGraceData = await parentGraceRes.json();
-    assert.equal(parentGraceData.success, true);
+    assert.equal(parentGraceRes.status, 404, 'Removed /api/students/grace should return 404');
 
     const parentAbsenceRes = await fetch(`${BASE_URL}/api/students/absence`, {
       method: 'POST',
@@ -142,7 +138,7 @@ async function runPilotTests() {
     const parentAbsenceData = await parentAbsenceRes.json();
     assert.equal(parentAbsenceData.success, true);
     assert.equal(parentAbsenceData.rollNumber, '23SN1A0501');
-    console.log('   -> Parent Ward Resolution Verified! Pass, Grace, and Absence all returned 200 OK.');
+    console.log('   -> Parent Ward Resolution Verified! Absence returned 200 OK and removed pass/grace returned 404.');
 
     // Verify Unauthenticated Access Protection (Must return 401 Unauthorized)
     console.log('   -> Verifying 401 Unauthorized on unauthenticated GET routes...');

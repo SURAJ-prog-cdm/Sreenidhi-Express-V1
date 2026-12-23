@@ -805,7 +805,10 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               ) : (
                 pendingVerifications
-                  .slice((verificationPage - 1) * PAGE_SIZE, verificationPage * PAGE_SIZE)
+                  .slice(
+                    (Math.min(verificationPage, Math.max(1, Math.ceil(pendingVerifications.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                    Math.min(verificationPage, Math.max(1, Math.ceil(pendingVerifications.length / PAGE_SIZE))) * PAGE_SIZE
+                  )
                   .map((stu: any) => (
                   <div
                     key={stu.roll_number}
@@ -901,7 +904,10 @@ export const AdminDashboard: React.FC = () => {
 
                 <div className="mt-2.5 space-y-2">
                   {passwordResetRequests
-                    .slice((resetQueuePage - 1) * PAGE_SIZE, resetQueuePage * PAGE_SIZE)
+                    .slice(
+                      (Math.min(resetQueuePage, Math.max(1, Math.ceil(passwordResetRequests.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                      Math.min(resetQueuePage, Math.max(1, Math.ceil(passwordResetRequests.length / PAGE_SIZE))) * PAGE_SIZE
+                    )
                     .map((req) => {
                     const minsRemaining = Math.max(1, Math.ceil((req.expires_at - Date.now()) / 60000));
                     return (
@@ -1145,7 +1151,10 @@ export const AdminDashboard: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#2E3646] dark:bg-[#1E2430]">
                     {driverUtilityReport.logs
-                      .slice((logsPage - 1) * PAGE_SIZE, logsPage * PAGE_SIZE)
+                      .slice(
+                        (Math.min(logsPage, Math.max(1, Math.ceil(driverUtilityReport.logs.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                        Math.min(logsPage, Math.max(1, Math.ceil(driverUtilityReport.logs.length / PAGE_SIZE))) * PAGE_SIZE
+                      )
                       .map((row) => {
                       const delay = row.delay_minutes;
                       const varianceBadge =
@@ -1230,7 +1239,8 @@ export const AdminDashboard: React.FC = () => {
                     .includes(q)
                 )
               : rosterRows;
-            const visibleRoster = filteredRoster.slice((rosterPage - 1) * PAGE_SIZE, rosterPage * PAGE_SIZE);
+            const safeRosterPage = Math.min(rosterPage, Math.max(1, Math.ceil(filteredRoster.length / PAGE_SIZE)));
+            const visibleRoster = filteredRoster.slice((safeRosterPage - 1) * PAGE_SIZE, safeRosterPage * PAGE_SIZE);
             return (
               <div className="prismatic-card rounded-3xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
@@ -1456,7 +1466,10 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               ) : (
                 technicalFeedbackList
-                  .slice((techFeedbackPage - 1) * PAGE_SIZE, techFeedbackPage * PAGE_SIZE)
+                  .slice(
+                    (Math.min(techFeedbackPage, Math.max(1, Math.ceil(technicalFeedbackList.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
+                    Math.min(techFeedbackPage, Math.max(1, Math.ceil(technicalFeedbackList.length / PAGE_SIZE))) * PAGE_SIZE
+                  )
                   .map((fb) => (
                     <div key={fb.id} className="prismatic-subcard rounded-2xl p-3.5 text-xs space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1893,7 +1906,10 @@ export const AdminDashboard: React.FC = () => {
                   No incidents reported today. All routes operating under normal conditions.
                 </p>
               ) : (
-                incidents.slice(0, 5).map((inc) => (
+                [...incidents]
+                  .sort((a, b) => Number(Boolean(b.open)) - Number(Boolean(a.open)) || (b.ts || 0) - (a.ts || 0))
+                  .slice(0, 5)
+                  .map((inc) => (
                   <div
                     key={inc.id}
                     className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
@@ -2337,7 +2353,7 @@ export const AdminDashboard: React.FC = () => {
                           {fb.student_name} ({fb.roll_number})
                         </span>
                         <span className="font-mono text-amber-500 font-bold">
-                          {'★'.repeat(fb.rating)} ({fb.rating}/5)
+                          {'★'.repeat(Math.max(0, Math.min(5, Math.round(Number(fb.rating) || 0))))} ({Math.max(0, Math.min(5, Math.round(Number(fb.rating) || 0)))}/5)
                         </span>
                       </div>
                       <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
@@ -2402,7 +2418,15 @@ export const AdminDashboard: React.FC = () => {
                 <label className="block text-[10px] font-bold text-slate-500">Assigned Route</label>
                 <select
                   value={editingRosterRow.routeId}
-                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, routeId: e.target.value })}
+                  onChange={(e) => {
+                    const nextRoute = e.target.value;
+                    const nextStops = buses.find((b) => b.routeId === nextRoute)?.stops || [];
+                    const firstStop =
+                      nextStops.find((s) => s.areaClusterId !== 'cluster-campus')?.name ||
+                      nextStops[0]?.name ||
+                      '';
+                    setEditingRosterRow({ ...editingRosterRow, routeId: nextRoute, pickupStop: firstStop });
+                  }}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
                 >
                   {buses.map((b) => (

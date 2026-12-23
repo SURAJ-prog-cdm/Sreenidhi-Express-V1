@@ -121,7 +121,10 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
     activeBus.segmentProgress ?? 0
   );
 
-  const isTripIdle = activeBus.status !== 'ON_ROUTE' && activeBus.status !== 'BREAKDOWN_RESCUE_ACTIVE';
+  const isTripIdle =
+    activeBus.status !== 'ON_ROUTE' &&
+    activeBus.status !== 'BREAKDOWN_RESCUE_ACTIVE' &&
+    activeBus.status !== 'REROUTED_SKIP_AREA';
   const hasLiveGps = projection.isGpsProjected && !isTripIdle;
   const isOffRoute = hasLiveGps && projection.offRouteMeters > 400;
 

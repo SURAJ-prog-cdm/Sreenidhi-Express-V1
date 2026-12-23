@@ -205,9 +205,8 @@ export const StudentPortal: React.FC = () => {
         if (res.token && currentUser) {
           setCurrentUser({ ...currentUser, token: res.token, mustChangePassword: false });
         } else if (currentUser) {
-          currentUser.mustChangePassword = false;
+          setCurrentUser({ ...currentUser, mustChangePassword: false });
         }
-        if (activeStudent) (activeStudent as any).mustChangePassword = false;
         pushToast('success', 'Password Updated', 'Your temporary password has been permanently updated.');
       } else {
         setPwError(res.message || 'Current password incorrect.');
@@ -276,11 +275,11 @@ export const StudentPortal: React.FC = () => {
   }, [activeStudent?.rollNumber, activeBus?.routeId, currentUser?.mustChangePassword, (activeStudent as any)?.mustChangePassword]);
 
   useEffect(() => {
-    if (activeBus?.status && activeBus.status !== 'ON_ROUTE') {
+    if (activeBus?.status === 'ON_ROUTE' || activeBus?.status === 'BREAKDOWN_RESCUE_ACTIVE') {
+      setIsTripActive(true);
+    } else if (activeBus?.status) {
       setIsTripActive(false);
       setLocalSelfBoarded(false);
-    } else if (activeBus?.status === 'ON_ROUTE') {
-      setIsTripActive(true);
     }
   }, [activeBus?.status]);
 
@@ -374,7 +373,7 @@ export const StudentPortal: React.FC = () => {
         finalSource = 'Live GPS + Road ETA';
       }
 
-      if (finalSeconds > 0) {
+      if (Number.isFinite(finalSeconds) && finalSeconds >= 0) {
         setCountdownSec(finalSeconds);
         const arrivalDate = new Date(Date.now() + finalSeconds * 1000);
         const timeStr = arrivalDate.toLocaleTimeString([], {
@@ -786,13 +785,13 @@ export const StudentPortal: React.FC = () => {
       )}
 
       {/* Proactive Proximity Heads-Up Departure Banner */}
-      {countdownSec > 0 && countdownSec <= 120 && (
+      {isTripActive && countdownSec > 0 && countdownSec <= 120 && (
         <div className="flex items-center gap-2.5 rounded-3xl border border-cyan-400/40 bg-cyan-50/95 p-3 text-xs font-bold text-cyan-900 shadow-sm dark:bg-cyan-950/50 dark:text-cyan-200 animate-pulse">
           <BellRing className="h-4 w-4 shrink-0 text-[#06B6D4]" />
           <span>Bus arriving at {assignedStopName} now! Head to the boarding point.</span>
         </div>
       )}
-      {countdownSec > 120 && countdownSec <= 600 && (
+      {isTripActive && countdownSec > 120 && countdownSec <= 600 && (
         <div className="flex items-center gap-2.5 rounded-3xl border border-amber-400/40 bg-amber-50/95 p-3 text-xs font-bold text-amber-900 shadow-sm dark:bg-amber-950/50 dark:text-amber-200">
           <Clock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>About {Math.round(countdownSec / 60)} min away: Please reach your bus stop!</span>
@@ -1405,8 +1404,14 @@ export const StudentPortal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard?.writeText(parentLinkCode);
-                      pushToast('success', 'Code Copied', 'Parent access code copied to clipboard.');
+                      if (navigator.clipboard?.writeText) {
+                        void navigator.clipboard.writeText(parentLinkCode).then(
+                          () => pushToast('success', 'Code Copied', 'Parent access code copied to clipboard.'),
+                          () => pushToast('info', 'Copy Code', `Share this code manually: ${parentLinkCode}`),
+                        );
+                      } else {
+                        pushToast('info', 'Copy Code', `Share this code manually: ${parentLinkCode}`);
+                      }
                     }}
                     className="tactile-btn rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
                   >
@@ -1417,7 +1422,7 @@ export const StudentPortal: React.FC = () => {
             </div>
           )}
 
-          {/* Important Shortcut: Bus Pass & Route Requests right below Parent Access Code */}
+          {/* Important Shortcut: Route & Shuttle Requests right below Parent Access Code */}
           <div>
             <button
               type="button"
@@ -1430,10 +1435,10 @@ export const StudentPortal: React.FC = () => {
                 </div>
                 <div>
                   <p className="text-xs font-extrabold text-[#4F46E5] dark:text-cyan-300">
-                    Bus Pass &amp; Route Requests
+                    Route &amp; Shuttle Requests
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Apply for a new pass, change pickup stop, or request temporary seat changes.
+                    Change pickup stop or request temporary seat changes.
                   </p>
                 </div>
               </div>
@@ -1650,7 +1655,7 @@ export const StudentPortal: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-md">
           <div className="prismatic-card animate-panel-in w-full max-w-sm rounded-3xl p-6">
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-              Bus Pass &amp; Route Requests
+              Route &amp; Shuttle Requests
             </h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Send a request directly to the Transport Office.

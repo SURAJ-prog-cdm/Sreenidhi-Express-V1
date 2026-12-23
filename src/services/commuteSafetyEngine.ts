@@ -115,7 +115,7 @@ class CommuteSafetyEngine {
       });
 
       const busLoc = callbacks.getBusLocation ? callbacks.getBusLocation() : null;
-      const isSeparatedFromBus = busLoc ? this.distanceMeters(lat, lng, busLoc.lat, busLoc.lng) >= 60 : true;
+      const isSeparatedFromBus = busLoc ? this.distanceMeters(lat, lng, busLoc.lat, busLoc.lng) >= 60 : false;
 
       const isDistanceStagnantOrIncreasing =
         this.prevDistanceToDropMeters !== null &&
@@ -168,7 +168,8 @@ class CommuteSafetyEngine {
         Math.cos((lat2 * Math.PI) / 180) *
         Math.sin(dLon / 2) *
         Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const clamped = Math.max(0, Math.min(1, a));
+    const c = 2 * Math.atan2(Math.sqrt(clamped), Math.sqrt(1 - clamped));
     return R * c;
   }
 }

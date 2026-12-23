@@ -36,8 +36,6 @@ export type BoardingStatus =
   | 'OVERSLEPT'
   | 'UNACCOUNTED';
 
-export type PassStatus = 'ACTIVE' | 'EXPIRING_SOON' | 'FEE_PENDING';
-
 export type CheckInMethod =
   | 'NONE'
   | 'BLE_PROXIMITY'
@@ -103,8 +101,6 @@ export interface StudentRecord {
   parentName: string;
   parentPhoneMasked: string;
   parentTelegramChatId?: string;
-  passStatus: PassStatus;
-  gracePassActive: boolean;
   boardingStatus: BoardingStatus;
   checkInMethod: CheckInMethod;
   notComingNote?: string;

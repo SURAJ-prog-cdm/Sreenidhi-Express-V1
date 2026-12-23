@@ -1,4 +1,4 @@
-package in.edu.suh.transitpulse;
+package in.edu.suh.express;
 
 import com.getcapacitor.BridgeActivity;
 

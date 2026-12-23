@@ -85,9 +85,6 @@ export interface CommuteSimulationContextValue {
   triggerBreakdownAndRescue: (routeId?: string) => void;
   clearBreakdownStatus: (routeId?: string) => void;
   swapDriverViaWindshieldQr: (routeId: string, substituteName: string) => void;
-  toggleBusPassFeeLock: (studentId?: string) => void;
-  activateGracePass: (studentId?: string) => void;
-  simulateFeePayment: (studentId?: string) => void;
   toggleWakeUpAlarmPreference: (studentId: string) => void;
   addRouteStop: (routeId: string, stop: Omit<RouteStop, 'id' | 'sequence'>) => void;
   updateCampusParkingBay: (routeId: string, row: string, bay: string) => void;
@@ -125,7 +122,7 @@ export interface CommuteSimulationContextValue {
 
   // Cyberabad Traffic & Project Nova Adaptations
   trafficAlerts: CyberabadTrafficAlert[];
-  activeTrafficAlert: CyberabadTrafficAlert;
+  activeTrafficAlert: CyberabadTrafficAlert | null;
   isInstallModalOpen: boolean;
   setIsInstallModalOpen: (open: boolean) => void;
   toggleDriverFlyoverBypass: (routeId?: string) => void;
@@ -140,7 +137,7 @@ export interface CommuteSimulationContextValue {
 
   // Route Optimization (Area-Based Dynamic Routing)
   routeOptimizationPlan: any;
-  setAbsenceTomorrow: (studentRoll: string, notComing: boolean, day?: 'TODAY' | 'TOMORROW') => Promise<{ success: boolean; error?: string; locked?: boolean; lockReason?: string | null }>;
+  setAbsenceTomorrow: (studentRoll: string, notComing: boolean, day?: 'TODAY' | 'TODAY_EVENING' | 'TOMORROW') => Promise<{ success: boolean; error?: string; locked?: boolean; lockReason?: string | null }>;
   setClusterOptimizationOverride: (routeId: string, clusterId: string, keep: boolean) => Promise<{ success: boolean; plan?: any; error?: string }>;
   toggleRoutePlanLock: (routeId: string, lock: boolean) => Promise<{ success: boolean; plan?: any; error?: string }>;
 }

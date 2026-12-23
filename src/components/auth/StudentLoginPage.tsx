@@ -1117,10 +1117,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                             !/suh\s*campus/i.test(s.shortName || s.name)
                         )
                         .map((stop) => {
-                        const canonicalVal =
-                          stop.shortName && stop.shortName !== stop.name && stop.name.startsWith('Begumpet')
-                            ? stop.shortName
-                            : stop.name;
+                        const canonicalVal = stop.name;
                         const label =
                           stop.shortName &&
                           stop.shortName !== stop.name &&

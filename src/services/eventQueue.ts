@@ -33,7 +33,8 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 }
 const all = async () => ((await tx<QueuedEvent[]>('readonly', (s) => s.getAll())) ?? []) as QueuedEvent[];
 
-export const newEventId = () => `EVT-${crypto.randomUUID()}`;
+export const newEventId = () =>
+  `EVT-${typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
 
 /** Decode (NOT verify) the JWT subject — only used to match queued events to the logged-in user; the server does real verification. */
 export function subOf(token: string | null): string {
@@ -99,8 +100,12 @@ function schedule(opts: FlushOptions) {
   timer = window.setTimeout(() => void flush(opts), delay);
 }
 
+let autoFlushStarted = false;
+
 /** Call once at startup. navigator.onLine is only a hint (true on captive portals), so we also retry on a timer with backoff protection. */
 export function startAutoFlush(opts: FlushOptions) {
+  if (autoFlushStarted) return;
+  autoFlushStarted = true;
   const go = () => {
     // If consecutive errors are occurring, let exponential backoff timer handle it rather than rapid hammering
     if (failures >= 3) return;

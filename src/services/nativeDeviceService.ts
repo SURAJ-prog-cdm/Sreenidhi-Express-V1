@@ -8,12 +8,23 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 
 class NativeDeviceService {
   private wakeLockSentinel: any = null;
+  private shouldKeepWakeLock = false;
+  private wakeLockVisibilityBound = false;
 
   public isWakeLockActive(): boolean {
     return Boolean(this.wakeLockSentinel && !this.wakeLockSentinel.released);
   }
 
   public async acquireWakeLock(): Promise<boolean> {
+    this.shouldKeepWakeLock = true;
+    if (!this.wakeLockVisibilityBound && typeof document !== 'undefined') {
+      this.wakeLockVisibilityBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && this.shouldKeepWakeLock) {
+          void this.acquireWakeLock();
+        }
+      });
+    }
     try {
       if (typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
         if (this.wakeLockSentinel && !this.wakeLockSentinel.released) {
@@ -33,6 +44,7 @@ class NativeDeviceService {
   }
 
   public releaseWakeLock(): void {
+    this.shouldKeepWakeLock = false;
     try {
       if (this.wakeLockSentinel) {
         this.wakeLockSentinel.release();
@@ -167,7 +179,10 @@ class NativeDeviceService {
         const rad = (d: number) => (d * Math.PI) / 180;
         const dLat = rad(c.latitude - lastRaw.lat);
         const dLng = rad(c.longitude - lastRaw.lng);
-        const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lastRaw.lat)) * Math.cos(rad(c.latitude)) * Math.sin(dLng / 2) ** 2;
+        const h = Math.max(
+          0,
+          Math.min(1, Math.sin(dLat / 2) ** 2 + Math.cos(rad(lastRaw.lat)) * Math.cos(rad(c.latitude)) * Math.sin(dLng / 2) ** 2)
+        );
         kmh = (2 * R * Math.asin(Math.sqrt(h))) / ((fixTs - lastRaw.t) / 3.6e6);
       }
 
@@ -243,6 +258,10 @@ class NativeDeviceService {
         const id = navigator.geolocation.watchPosition(
           (pos) => handle(pos.coords, pos.timestamp),
           (err) => {
+            if (err.code === 1) {
+              onError?.('Location permission denied. Enable GPS in your browser or phone settings.');
+              return;
+            }
             onStatusChange?.('RECONNECTING');
             onError?.(err.message || 'Browser GPS unavailable');
           },

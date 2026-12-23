@@ -155,29 +155,12 @@ test('db: parent codes — redeemable, reusable, regenerating revokes, telegram 
   assert.equal(x.consumeLinkCode(c2, 1), null);          // and a parent code can't link telegram
 });
 
-test('db: grace pass limits, fee status, and authoritative travel check', () => {
-  const { db, x } = freshDb();
-  x.createStudent(S, 'h');
-  // Initially fee paid
-  assert.ok(x.canStudentTravel(S.roll));
-  // Set fee due
-  x.setFeeStatus(S.roll, 'DUE');
-  assert.equal(x.canStudentTravel(S.roll), false);
-  // Activate emergency grace pass (1st time allowed)
-  const g1 = x.activateGracePass(S.roll);
-  assert.ok(g1.success);
-  assert.ok(g1.graceUntil > Date.now());
-  assert.ok(x.canStudentTravel(S.roll));
-  // Try to activate second grace pass while first is active or used -> strictly rejected
-  const g2 = x.activateGracePass(S.roll);
-  assert.equal(g2.success, false);
-  assert.ok(g2.error.includes('grace pass'));
-  // Reset billing cycle for next term -> allows fresh emergency grace pass
-  x.resetBillingCycle('2026-TERM-2');
-  // First clear active grace timestamp to simulate new term start
-  db.prepare('UPDATE students SET grace_until = 0 WHERE roll_number = ?').run(S.roll);
-  const g3 = x.activateGracePass(S.roll);
-  assert.ok(g3.success);
+test('db: grace pass and bus pass helpers are removed from runtime dbExtras', () => {
+  const { x } = freshDb();
+  assert.equal(x.activateGracePass, undefined);
+  assert.equal(x.setFeeStatus, undefined);
+  assert.equal(x.canStudentTravel, undefined);
+  assert.equal(x.resetBillingCycle, undefined);
 });
 
 test('db: otp attempt limiter blocks after 5 failed attempts', () => {
@@ -245,24 +228,24 @@ test('alerts: notify-parent incident creation passes 4-args and persists inciden
   assert.equal(incidents[0].msg, msg);
 });
 
-test('compliance: strict fee-gate denies 23SN1A0542 when pass_status is FEE_PENDING even if fee_status is PAID', () => {
-  const { db, x } = freshDb();
-  x.createStudent(S, 'h');
-  // Seed Sneha Patel: fee_status = 'PAID', pass_status = 'FEE_PENDING', no active grace
-  db.prepare("UPDATE students SET fee_status = 'PAID', pass_status = 'FEE_PENDING', grace_until = 0 WHERE roll_number = ?").run(S.roll);
-  const row = x.getStudentRow(S.roll);
-  assert.equal(row.fee_status, 'PAID');
-  assert.equal(row.pass_status, 'FEE_PENDING');
-
-  // Both canStudentTravel and the pass route logic: (feePaid && passActive) || isGraceActive
-  assert.equal(x.canStudentTravel(S.roll), false);
-
-  const graceUntil = row.grace_until || 0;
-  const isGraceActive = graceUntil > Date.now();
-  const feePaid = (row.fee_status || 'PAID').toUpperCase() === 'PAID';
-  const passActive = (row.pass_status || 'ACTIVE').toUpperCase() === 'ACTIVE';
-  const canTravel = (feePaid && passActive) || isGraceActive;
-  assert.equal(canTravel, false);
+test('removed pass/grace HTTP endpoints return 404', async () => {
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const stuToken = signToken({ sub: '26011CSEAI0109', name: 'Suraj', role: 'STUDENT', routeId: 'route-51' });
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+    const r1 = await fetch(`${base}/api/students/me/pass`, { headers: { Authorization: `Bearer ${stuToken}` } });
+    const r2 = await fetch(`${base}/api/students/grace`, { method: 'POST', headers: { Authorization: `Bearer ${stuToken}` } });
+    const r3 = await fetch(`${base}/api/admin/fee`, { method: 'POST', headers: { Authorization: `Bearer ${adminToken}` } });
+    const r4 = await fetch(`${base}/api/admin/billing-cycle/reset`, { method: 'POST', headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(r1.status, 404);
+    assert.equal(r2.status, 404);
+    assert.equal(r3.status, 404);
+    assert.equal(r4.status, 404);
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
 });
 
 test('route optimization: all-or-nothing cluster skipping invariants', () => {
@@ -425,19 +408,8 @@ test('applications: migrate seeds APP-2026-881 when ENABLE_DEMO_SEED=true and re
   }
 });
 
-test('billing cycle reset & faculty rider separation', () => {
-  const { db, x } = freshDb();
-  // Set a student's grace_count to 2
-  db.prepare("UPDATE students SET grace_count = 2 WHERE roll_number = '26011CSEAI0109'").run();
-  assert.equal(x.getStudentRow('26011CSEAI0109').grace_count, 2);
-
-  // Reset billing cycle with custom term
-  const count = x.resetBillingCycle('2026-TERM-2');
-  assert.ok(count > 0, 'resetBillingCycle should return count of updated students');
-  const student = x.getStudentRow('26011CSEAI0109');
-  assert.equal(student.grace_count, 0, 'grace_count must be reset to 0');
-  assert.equal(student.current_billing_cycle, '2026-TERM-2', 'current_billing_cycle must be updated');
-
+test('faculty rider separation in seeded test DB', () => {
+  const { x } = freshDb();
   // Verify Route 51 faculty rider separation
   const faculty = x.getStudentRow('40000116');
   assert.ok(faculty, 'Faculty rider 40000116 must exist in database');
@@ -2803,6 +2775,162 @@ test('v20.6.0 calculateStopEtaSeconds stays accurate and strictly monotonic mid-
   assert.ok(lateEta1 < 120, `Mid-segment ETA to next stop should not overestimate backward leg (${lateEta1}s)`);
   assert.ok(eta2 > lateEta1, `ETA to Stop 2 (${eta2}) must exceed Stop 1 (${lateEta1})`);
   assert.ok(eta3 > eta2, `ETA to Stop 3 (${eta3}) must exceed Stop 2 (${eta2})`);
+});
+
+test('v20.6.1 Campus TV countdown ticker is gated by IS_DEMO_MODE and preserves ON_ROUTE status', () => {
+  const ctxSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/context/CommuteSimulationContext.tsx'),
+    'utf8'
+  );
+  const tickerIdx = ctxSrc.indexOf('// Campus TV Countdown Ticker');
+  assert.ok(tickerIdx > -1, 'Expected Campus TV Countdown Ticker block');
+  const tickerBlock = ctxSrc.slice(tickerIdx, tickerIdx + 700);
+  assert.ok(tickerBlock.includes('if (!IS_DEMO_MODE) return;'), 'Ticker must skip in production mode');
+  assert.ok(tickerBlock.includes("bus.status === 'ON_ROUTE'"), 'Ticker must never overwrite active ON_ROUTE trips');
+});
+
+test('v20.6.1 StudentPortal and ParentPortal treat ON_ROUTE and BREAKDOWN_RESCUE_ACTIVE as active trip states', () => {
+  const studentSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/portals/StudentPortal.tsx'),
+    'utf8'
+  );
+  const parentSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/portals/ParentPortal.tsx'),
+    'utf8'
+  );
+
+  assert.match(
+    studentSrc,
+    /useEffect\(\(\)\s*=>\s*\{[\s\S]*activeBus\?\.status === 'ON_ROUTE' \|\| activeBus\?\.status === 'BREAKDOWN_RESCUE_ACTIVE'[\s\S]*setIsTripActive\(true\)[\s\S]*setIsTripActive\(false\)[\s\S]*setLocalSelfBoarded\(false\)[\s\S]*\},\s*\[activeBus\?\.status\]\)/,
+    'StudentPortal must sync isTripActive from ON_ROUTE and BREAKDOWN_RESCUE_ACTIVE'
+  );
+  assert.match(
+    parentSrc,
+    /useEffect\(\(\)\s*=>\s*\{[\s\S]*activeBus\?\.status === 'ON_ROUTE' \|\| activeBus\?\.status === 'BREAKDOWN_RESCUE_ACTIVE'[\s\S]*setIsTripActive\(true\)[\s\S]*setIsTripActive\(false\)[\s\S]*\},\s*\[activeBus\?\.status\]\)/,
+    'ParentPortal must immediately sync isTripActive from activeBus?.status'
+  );
+  assert.ok(parentSrc.includes('Boolean(data.running)'), 'ParentPortal getBusState should use Boolean(data.running)');
+  assert.ok(!parentSrc.includes('data.running ?? true'), 'ParentPortal must not default idle buses to active');
+});
+
+test('v20.6.2 hardening: idempotent trip start, unknown route 404, and Android MainActivity package', async () => {
+  const mainAct = fs.readFileSync(
+    path.resolve(process.cwd(), 'android/app/src/main/java/in/edu/suh/express/MainActivity.java'),
+    'utf8'
+  );
+  assert.ok(mainAct.includes('package in.edu.suh.express;'), 'MainActivity must match applicationId');
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const drvToken = signToken({
+      sub: 'driver-route-51',
+      name: 'Driver',
+      role: 'DRIVER',
+      routeId: 'route-51',
+      sessionVersion: createExtras(db).getDriverSessionVersion('route-51'),
+    });
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+
+    const rStart1 = await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${drvToken}` },
+      body: JSON.stringify({ running: true }),
+    });
+    assert.equal(rStart1.status, 200);
+
+    const rStart2 = await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${drvToken}` },
+      body: JSON.stringify({ running: true }),
+    });
+    assert.equal(rStart2.status, 200);
+    const b2 = await rStart2.json();
+    assert.equal(b2.idempotent, true);
+
+    await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${drvToken}` },
+      body: JSON.stringify({ running: false }),
+    });
+
+    const rUnknown = await fetch(`${base}/api/bus/state/route-999`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(rUnknown.status, 404);
+
+    assert.equal(createExtras(db).setRoutePlanLock('route-999', '2026-12-23', true), null);
+    const rUnknownLock = await fetch(`${base}/api/admin/routes/route-999/optimization-control`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ action: 'LOCK' }),
+    });
+    assert.equal(rUnknownLock.status, 404);
+
+    // Driver swap persistence + RBAC
+    const stuToken = signToken({ sub: '26011CSEAI0109', name: 'Suraj', role: 'STUDENT', routeId: 'route-51' });
+    const rStuSwap = await fetch(`${base}/api/admin/routes/route-51/driver`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${stuToken}` },
+      body: JSON.stringify({ driverName: 'Fake Driver' }),
+    });
+    assert.equal(rStuSwap.status, 403);
+
+    const rAdmSwap = await fetch(`${base}/api/admin/routes/route-51/driver`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ driverName: 'Ramesh Babu' }),
+    });
+    assert.equal(rAdmSwap.status, 200);
+    const rState = await fetch(`${base}/api/bus/state/route-51`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    const stJson = await rState.json();
+    assert.equal(stJson.driverName, 'Ramesh Babu');
+
+    const prevPinRow = db.prepare("SELECT pin_hash FROM driver_pins WHERE route_id = 'route-51'").get();
+    createExtras(db).setDriverPinHash('route-51', await hashPassword('515151'));
+    const rDrvLogin = await fetch(`${base}/api/driver/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ routeId: 'route-51', pin: '515151' }),
+    });
+    assert.equal(rDrvLogin.status, 200);
+    const drvLoginJson = await rDrvLogin.json();
+    assert.equal(drvLoginJson.driver?.name, 'Ramesh Babu');
+
+    if (prevPinRow?.pin_hash) {
+      db.prepare("INSERT OR REPLACE INTO driver_pins (route_id, pin_hash, updated_at) VALUES ('route-51', ?, ?)").run(prevPinRow.pin_hash, Date.now());
+    } else {
+      db.prepare("DELETE FROM driver_pins WHERE route_id = 'route-51'").run();
+    }
+    await fetch(`${base}/api/admin/routes/route-51/driver`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ driverName: 'Ram Chandra' }),
+    });
+
+    // self-checkin must reject accuracyM: null / "" instead of coercing to 0
+    await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${drvToken}` },
+      body: JSON.stringify({ running: true }),
+    });
+    const rNullAcc = await fetch(`${base}/api/boarding/self-checkin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${stuToken}` },
+      body: JSON.stringify({ lat: 17.4568, lng: 78.4425, accuracyM: null }),
+    });
+    assert.equal(rNullAcc.status, 403);
+    await fetch(`${base}/api/bus/trip`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${drvToken}` },
+      body: JSON.stringify({ running: false }),
+    });
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
+  }
 });
 
 

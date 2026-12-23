@@ -3,7 +3,7 @@
 
 export async function sendTelegramAlert(chatId, messageHtml) {
   // Read token dynamically when sending so static import order does not miss loaded .env settings
-  const token = process.env.TELEGRAM_BOT_TOKEN || '';
+  const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
 
   if (!token) {
     console.log(`[TelegramNotifier Sandbox] (No TELEGRAM_BOT_TOKEN set in env)`);
@@ -16,12 +16,18 @@ export async function sendTelegramAlert(chatId, messageHtml) {
     };
   }
 
-  if (!chatId) {
+  const cleanChatId = String(chatId ?? '').trim();
+  if (!cleanChatId) {
     return {
       success: false,
       mode: 'UNLINKED_CHAT',
       error: 'Parent has not linked their Telegram Chat ID yet.',
     };
+  }
+
+  const cleanMsg = String(messageHtml ?? '').trim();
+  if (!cleanMsg) {
+    return { success: false, mode: 'EMPTY_MESSAGE', error: 'Message cannot be empty.' };
   }
 
   const url = `https://api.telegram.org/bot${token}/sendMessage`;
@@ -31,19 +37,22 @@ export async function sendTelegramAlert(chatId, messageHtml) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        chat_id: chatId,
-        text: messageHtml,
+        chat_id: cleanChatId,
+        text: cleanMsg.slice(0, 4096),
         parse_mode: 'HTML',
       }),
+      signal: AbortSignal.timeout(10_000),
     });
 
-    const data = await res.json();
-    if (data.ok) {
-      console.log(`[TelegramNotifier] Live parent alert delivered to chat ${chatId}`);
+    const rawText = await res.text();
+    let data = null;
+    try { data = rawText ? JSON.parse(rawText) : null; } catch {}
+    if (res.ok && data?.ok) {
+      console.log(`[TelegramNotifier] Live parent alert delivered to chat ${cleanChatId}`);
       return { success: true, mode: 'LIVE_DELIVERED', data };
     } else {
-      console.warn(`[TelegramNotifier] Telegram API error:`, data);
-      return { success: false, mode: 'API_ERROR', error: data.description };
+      console.warn(`[TelegramNotifier] Telegram API error:`, data || res.status);
+      return { success: false, mode: 'API_ERROR', error: data?.description || `HTTP ${res.status}` };
     }
   } catch (err) {
     console.error(`[TelegramNotifier] Network exception:`, err);

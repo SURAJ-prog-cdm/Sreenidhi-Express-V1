@@ -100,7 +100,6 @@ function studentFromProfile(profile: Record<string, any>, buses: BusVehicle[], u
     normalStopName(stop.shortName) === normalStopName(pickupValue),
   );
   const pickupStopId = pickupStop?.id || String(pickupValue || bus?.stops[0]?.id || '');
-  const pass = String(profile['Pass Status'] || profile.passStatus || 'FEE_PENDING').toUpperCase();
   return {
     id: `stu-${rollNumber}`,
     rollNumber,
@@ -114,8 +113,6 @@ function studentFromProfile(profile: Record<string, any>, buses: BusVehicle[], u
     alternateReturnStopId: null,
     parentName: String(profile['Parent Name'] || profile.parentName || ''),
     parentPhoneMasked: String(profile['Parent Phone'] || profile.parentPhone || ''),
-    passStatus: pass === 'ACTIVE' || pass === 'EXPIRING_SOON' ? pass : 'FEE_PENDING',
-    gracePassActive: false,
     boardingStatus: profile.boardedToday ? 'ON_BOARD' : 'WAITING',
     checkInMethod: profile.boardedToday ? 'STUDENT_SELF_TAP' : 'NONE',
     wakeUpAlarmEnabled: true,
@@ -188,7 +185,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     structuredClone(INITIAL_BUS_FLEET).map((b) =>
       IS_DEMO_MODE
         ? b
-        : { ...b, boardedCount: 0, crowdSourcedActiveCount: 0 }
+        : { ...b, status: 'BOARDING_AT_BAY' as const, speedKmh: 0, boardedCount: 0, crowdSourcedActiveCount: 0 }
     ),
   );
   const busesRef = useRef<BusVehicle[]>(buses);
@@ -483,7 +480,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         EMERGENCY: 'EMERGENCY',
       };
       const cat = catMap[entry.eventType];
-      const targetRoll = activeStudentRef.current?.rollNumber;
+      const targetRoll = params.rollNumber ?? activeStudentRef.current?.rollNumber;
       if (cat && targetRoll) {
         void excelService.notifyParentTelegram({ category: cat, studentRoll: targetRoll });
       }
@@ -614,15 +611,12 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           program: '',
           routeId: effectiveRoute,
           pickupStopId: effectivePickup,
-          defaultDropStopId: 'SNIST Main Bus Bay',
+          defaultDropStopId: 'University Main Bus Bay',
           alternateReturnStopId: null,
           boardingStatus: 'WAITING',
           checkInMethod: 'NONE',
           parentName: '',
           parentPhoneMasked: '',
-          // Block actions until the authoritative profile finishes loading.
-          passStatus: 'FEE_PENDING',
-          gracePassActive: false,
           wakeUpAlarmEnabled: true,
           bleRssiDbm: -72,
           mustChangePassword: Boolean(currentUser.mustChangePassword),
@@ -644,8 +638,6 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       checkInMethod: 'NONE',
       parentName: '',
       parentPhoneMasked: '',
-      passStatus: 'ACTIVE',
-      gracePassActive: false,
       wakeUpAlarmEnabled: true,
       bleRssiDbm: -72,
     } as StudentRecord;
@@ -756,8 +748,9 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     return () => window.clearInterval(timer);
   }, [arrivalStage, activeStudentId, driverVoiceEnabled]);
 
-  // Campus TV Countdown Ticker
+  // Campus TV Countdown Ticker (demo-only; never overwrite an active ON_ROUTE trip)
   useEffect(() => {
+    if (!IS_DEMO_MODE) return;
     const iv = window.setInterval(() => {
       setBuses((prev) =>
         prev.map((bus) => {
@@ -767,6 +760,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             ...bus,
             departureCountdownSec: nextSec,
             status:
+              bus.status === 'ON_ROUTE' ||
               bus.status === 'BREAKDOWN_RESCUE_ACTIVE' ||
               bus.status === 'MERGED_EXAM_MODE' ||
               bus.status === 'REROUTED_SKIP_AREA'
@@ -1027,15 +1021,6 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       const stu = students.find((s) => s.id === studentId || s.rollNumber.toUpperCase() === studentId.toUpperCase());
       if (!stu) return;
 
-      if (stu.passStatus === 'FEE_PENDING' && !stu.gracePassActive) {
-        pushToast(
-          'danger',
-          'Bus Pass Fee Compliance Hold',
-          `${stu.name}'s semester bus pass is FEE_PENDING. Activate a 1-Day Grace Pass or simulate fee payment first.`,
-        );
-        return;
-      }
-
       const nowStr = new Date().toLocaleTimeString('en-IN', {
         hour: '2-digit',
         minute: '2-digit',
@@ -1073,7 +1058,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         recipient: 'STUDENT',
         recipientLabel: `${stu.name} (${stu.rollNumber})`,
         title: `${label} Verified`,
-        message: `Boarded at ${nowStr}. Bus Pass: ${stu.gracePassActive ? '1-DAY GRACE' : stu.passStatus}. 2-min countdown cleared.`,
+        message: `Boarded at ${nowStr}. 2-min countdown cleared.`,
         channel: 'FCM_PUSH',
       });
       // Record to master Excel (dev/simulation only)
@@ -1085,14 +1070,14 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           'Stop Name': stu.pickupStopId,
           'Event Type': method === 'BLE_PROXIMITY' ? 'BOARDED_BLE' : 'BOARDED_ID_SCAN',
           'Check-In Method': method === 'BLE_PROXIMITY' ? 'BLE_PROXIMITY (-44 dBm)' : 'PHYSICAL_ID_SCAN',
-          Notes: `Boarded at ${nowStr}. Pass: ${stu.gracePassActive ? '1-DAY GRACE PASS' : stu.passStatus}`,
+          Notes: `Boarded at ${nowStr}.`,
         });
       }
 
       pushToast(
         'success',
         `Proximity Triggered: ${stu.name} Boarded`,
-        `${label} verified (${stu.gracePassActive ? 'GRACE PASS' : stu.passStatus}). 2-min timer stopped.`,
+        `${label} verified. 2-min timer stopped.`,
       );
     },
     [students, activeStudentId, driverVoiceEnabled, appendNotification, pushToast],
@@ -1294,21 +1279,23 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     async (
       studentRoll: string,
       notComing: boolean,
-      day?: 'TODAY' | 'TOMORROW',
+      day?: 'TODAY' | 'TODAY_EVENING' | 'TOMORROW',
     ): Promise<{ success: boolean; error?: string; locked?: boolean; lockReason?: string | null }> => {
       const res = await excelService.setAbsenceTomorrow(notComing, studentRoll, day);
       if (res.ok) {
-        setStudents((prev) =>
-          prev.map((s) =>
-            s.rollNumber.toUpperCase() === studentRoll.toUpperCase()
-              ? {
-                  ...s,
-                  boardingStatus: notComing ? 'NOT_COMING' : 'WAITING',
-                  notComingNote: notComing ? 'Not Travelling Tomorrow' : undefined,
-                }
-              : s,
-          ),
-        );
+        if (day === 'TODAY' || day === 'TODAY_EVENING') {
+          setStudents((prev) =>
+            prev.map((s) =>
+              s.rollNumber.toUpperCase() === studentRoll.toUpperCase()
+                ? {
+                    ...s,
+                    boardingStatus: notComing ? 'NOT_COMING' : 'WAITING',
+                    notComingNote: notComing ? 'Not Travelling Today' : undefined,
+                  }
+                : s,
+            ),
+          );
+        }
         if (res.routePlan) {
           applyOptimizationPlan(res.routePlan);
         }
@@ -1771,6 +1758,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           b.routeId === routeId ? { ...b, driverName: cleanName } : b,
         ),
       );
+      void excelService.swapRouteDriver(routeId, cleanName);
       audioSpeechService.speakDriverAnnouncement(
         `Windshield QR verified. Loaded ${routeId.replace('-', ' ')} manifest for ${cleanName}.`,
         driverVoiceEnabled,
@@ -1782,69 +1770,6 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       );
     },
     [driverVoiceEnabled, pushToast],
-  );
-
-  const toggleBusPassFeeLock = useCallback(
-    (studentId?: string) => {
-      const targetId = studentId || activeStudentId;
-      setStudents((prev) =>
-        prev.map((s) => {
-          if (s.id !== targetId) return s;
-          const nextPass = s.passStatus === 'FEE_PENDING' ? 'ACTIVE' : 'FEE_PENDING';
-          pushToast(
-            nextPass === 'FEE_PENDING' ? 'warning' : 'success',
-            nextPass === 'FEE_PENDING'
-              ? `Bus Pass Locked: ${s.name}`
-              : `Bus Pass Active: ${s.name}`,
-            nextPass === 'FEE_PENDING'
-              ? 'Live map & boarding gated behind fee compliance screen.'
-              : 'Fee compliance verified; full tracking unlocked.',
-          );
-          return {
-            ...s,
-            passStatus: nextPass,
-            gracePassActive: nextPass === 'ACTIVE' ? false : s.gracePassActive,
-          };
-        }),
-      );
-    },
-    [activeStudentId, pushToast],
-  );
-
-  const activateGracePass = useCallback(
-    (studentId?: string) => {
-      const targetId = studentId || activeStudentId;
-      setStudents((prev) =>
-        prev.map((s) =>
-          s.id === targetId ? { ...s, gracePassActive: true } : s,
-        ),
-      );
-      pushToast(
-        'info',
-        '1-Day Emergency Grace Pass Activated',
-        'Student granted 24h temporary tracking & boarding access; Admin notified.',
-      );
-    },
-    [activeStudentId, pushToast],
-  );
-
-  const simulateFeePayment = useCallback(
-    (studentId?: string) => {
-      const targetId = studentId || activeStudentId;
-      setStudents((prev) =>
-        prev.map((s) =>
-          s.id === targetId
-            ? { ...s, passStatus: 'ACTIVE', gracePassActive: false }
-            : s,
-        ),
-      );
-      pushToast(
-        'success',
-        'Semester Transport Fee Paid',
-        'Digital Sreenidhi Bus Pass upgraded to ACTIVE.',
-      );
-    },
-    [activeStudentId, pushToast],
   );
 
   const toggleWakeUpAlarmPreference = useCallback((studentId: string) => {
@@ -1979,23 +1904,32 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     void nativeDeviceService.releaseWakeLock();
   }, []);
 
+  const gpsStartingRef = useRef(false);
+  const gpsGenerationRef = useRef(0);
+
   const setLivePhoneGps = useCallback(async (enabled: boolean): Promise<boolean> => {
     if (!enabled) {
+      gpsGenerationRef.current += 1;
+      gpsStartingRef.current = false;
       stopActivePhoneGps();
       return true;
     }
-    if (gpsStopWatchRef.current) {
+    if (gpsStopWatchRef.current || gpsStartingRef.current) {
       setLivePhoneGpsActive(true);
       return true;
     }
 
+    gpsStartingRef.current = true;
+    const gen = ++gpsGenerationRef.current;
     setLivePhoneGpsActive(true);
     setGpsConnectionStatus('RECONNECTING');
     void nativeDeviceService.triggerHaptic('medium');
     void nativeDeviceService.acquireWakeLock();
     let permissionDenied = false;
 
-    const stopFn = await nativeDeviceService.watchLiveGps(
+    let stopFn: () => void;
+    try {
+      stopFn = await nativeDeviceService.watchLiveGps(
       (lat, lng, speedKmh, accuracyM, heading) => {
         setGpsConnectionStatus('CONNECTED');
         if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
@@ -2093,8 +2027,11 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
       },
     );
+    } finally {
+      gpsStartingRef.current = false;
+    }
 
-    if (permissionDenied) {
+    if (gpsGenerationRef.current !== gen || permissionDenied) {
       stopFn();
       return false;
     }
@@ -2408,6 +2345,14 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             pushToast('info', title, message);
             void nativeDeviceService.sendMobileNotification(title, message);
           }
+        } else if (statusEvt.type === 'DRIVER_SWAPPED') {
+          const nextDriver = typeof statusEvt.data?.driverName === 'string' ? statusEvt.data.driverName.trim() : '';
+          const targetRoute = statusEvt.data?.routeId || route;
+          if (nextDriver) {
+            setBuses((prev) =>
+              prev.map((b) => (b.routeId === targetRoute ? { ...b, driverName: nextDriver } : b))
+            );
+          }
         }
       },
     );
@@ -2436,6 +2381,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             const originStop = getDirectedStops(b)[0] ?? b.stops[0];
             return {
               ...b,
+              driverName: st.driverName || b.driverName,
               boardedCount: typeof st.headcount === 'number' ? st.headcount : 0,
               status: 'BOARDING_AT_BAY',
               speedKmh: 0,
@@ -2455,6 +2401,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           }
           return {
             ...b,
+            driverName: st.driverName || b.driverName,
             boardedCount: typeof st.headcount === 'number' ? st.headcount : b.boardedCount,
             status: 'ON_ROUTE',
             trafficDelayMinutes: typeof st.delayMinutes === 'number' ? st.delayMinutes : b.trafficDelayMinutes,
@@ -2629,9 +2576,6 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       triggerBreakdownAndRescue,
       clearBreakdownStatus,
       swapDriverViaWindshieldQr,
-      toggleBusPassFeeLock,
-      activateGracePass,
-      simulateFeePayment,
       toggleWakeUpAlarmPreference,
       addRouteStop,
       updateCampusParkingBay,
@@ -2729,9 +2673,6 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       triggerBreakdownAndRescue,
       clearBreakdownStatus,
       swapDriverViaWindshieldQr,
-      toggleBusPassFeeLock,
-      activateGracePass,
-      simulateFeePayment,
       toggleWakeUpAlarmPreference,
       addRouteStop,
       updateCampusParkingBay,
