@@ -736,84 +736,86 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
   if (!pickupStopText || typeof pickupStopText !== 'string') return null;
   const normRoute = normalizeRouteTopologyId(routeId);
   const route = ROUTE_TOPOLOGY[normRoute];
-  if (!route) return null;
+  if (!route && !allowCrossRoute) return null;
 
   const raw = pickupStopText.trim();
   const lower = raw.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
 
-  // 1. Direct match on stop.id (case-insensitive)
-  const byId = route.stops.find((s) => s.id.toLowerCase() === raw.toLowerCase());
-  if (byId) {
-    return {
-      stopId: byId.id,
-      stopName: byId.name,
-      areaClusterId: byId.areaClusterId,
-      areaClusterName: byId.areaClusterName,
-      lat: byId.lat,
-      lng: byId.lng,
-      sequence: byId.sequence,
-    };
-  }
-
-  // 2. Exact match on stop.name or stop.shortName
-  const byName = route.stops.find(
-    (s) => s.name.toLowerCase() === raw.toLowerCase() || s.shortName.toLowerCase() === raw.toLowerCase()
-  );
-  if (byName) {
-    return {
-      stopId: byName.id,
-      stopName: byName.name,
-      areaClusterId: byName.areaClusterId,
-      areaClusterName: byName.areaClusterName,
-      lat: byName.lat,
-      lng: byName.lng,
-      sequence: byName.sequence,
-    };
-  }
-
-  // 3. Exact alias match
-  for (const stop of route.stops) {
-    for (const alias of stop.aliases || []) {
-      const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (lower === aliasNorm) {
-        return {
-          stopId: stop.id,
-          stopName: stop.name,
-          areaClusterId: stop.areaClusterId,
-          areaClusterName: stop.areaClusterName,
-          lat: stop.lat,
-          lng: stop.lng,
-          sequence: stop.sequence,
-        };
-      }
+  if (route) {
+    // 1. Direct match on stop.id (case-insensitive)
+    const byId = route.stops.find((s) => s.id.toLowerCase() === raw.toLowerCase());
+    if (byId) {
+      return {
+        stopId: byId.id,
+        stopName: byId.name,
+        areaClusterId: byId.areaClusterId,
+        areaClusterName: byId.areaClusterName,
+        lat: byId.lat,
+        lng: byId.lng,
+        sequence: byId.sequence,
+      };
     }
-  }
 
-  // 4. Substring alias match (prefer longer aliases; disabled in strict security lookup)
-  let bestMatch = null;
-  let bestMatchLen = 0;
-  if (allowSubstring) {
+    // 2. Exact match on stop.name or stop.shortName
+    const byName = route.stops.find(
+      (s) => s.name.toLowerCase() === raw.toLowerCase() || s.shortName.toLowerCase() === raw.toLowerCase()
+    );
+    if (byName) {
+      return {
+        stopId: byName.id,
+        stopName: byName.name,
+        areaClusterId: byName.areaClusterId,
+        areaClusterName: byName.areaClusterName,
+        lat: byName.lat,
+        lng: byName.lng,
+        sequence: byName.sequence,
+      };
+    }
+
+    // 3. Exact alias match
     for (const stop of route.stops) {
       for (const alias of stop.aliases || []) {
         const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-        if (aliasNorm.length >= 4 && lower.length >= 4 && (lower.includes(aliasNorm) || aliasNorm.includes(lower))) {
-          if (aliasNorm.length > bestMatchLen) {
-            bestMatchLen = aliasNorm.length;
-            bestMatch = {
-              stopId: stop.id,
-              stopName: stop.name,
-              areaClusterId: stop.areaClusterId,
-              areaClusterName: stop.areaClusterName,
-              lat: stop.lat,
-              lng: stop.lng,
-              sequence: stop.sequence,
-            };
+        if (lower === aliasNorm) {
+          return {
+            stopId: stop.id,
+            stopName: stop.name,
+            areaClusterId: stop.areaClusterId,
+            areaClusterName: stop.areaClusterName,
+            lat: stop.lat,
+            lng: stop.lng,
+            sequence: stop.sequence,
+          };
+        }
+      }
+    }
+
+    // 4. Substring alias match (prefer longer aliases; disabled in strict security lookup)
+    let bestMatch = null;
+    let bestMatchLen = 0;
+    if (allowSubstring) {
+      for (const stop of route.stops) {
+        for (const alias of stop.aliases || []) {
+          const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+          if (aliasNorm.length >= 4 && lower.length >= 4 && lower.includes(aliasNorm)) {
+            if (aliasNorm.length > bestMatchLen) {
+              bestMatchLen = aliasNorm.length;
+              bestMatch = {
+                stopId: stop.id,
+                stopName: stop.name,
+                areaClusterId: stop.areaClusterId,
+                areaClusterName: stop.areaClusterName,
+                lat: stop.lat,
+                lng: stop.lng,
+                sequence: stop.sequence,
+              };
+            }
           }
         }
       }
     }
+    if (bestMatch) return bestMatch;
   }
-  if (bestMatch) return bestMatch;
   if (!allowCrossRoute) return null;
 
   // 5. Optional fallback search across all defined routes when explicitly allowed

@@ -32,9 +32,10 @@ import { MobileAlertCard } from '../notifications/MobileAlertCard';
 import { SmsMessageDrawer } from '../notifications/SmsMessageDrawer';
 
 function formatHms(totalSec: number): string {
-  const h = Math.floor(totalSec / 3600);
-  const m = Math.floor((totalSec % 3600) / 60);
-  const s = totalSec % 60;
+  const safe = Math.max(0, Math.floor(Number.isFinite(totalSec) ? totalSec : 0));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
   return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
 }
 
@@ -92,6 +93,7 @@ export const StudentPortal: React.FC = () => {
     toggleCrowdBackupOptIn,
     updateStudentEmail,
     resetTripBoarding,
+    tripDirection,
   } = useCommuteSimulation();
 
   const [emailDraft, setEmailDraft] = useState<string>(
@@ -682,7 +684,7 @@ export const StudentPortal: React.FC = () => {
     return `Bus #${routeNum} live via ${etaDetails.source} (${etaDetails.distanceText} away).`;
   })();
 
-  const studentStopObj = activeBus?.stops.find((s) => s.id === activeStudent?.pickupStopId) || activeBus?.stops[0];
+  const studentStopObj = activeBus?.stops.find((s) => s.id === activeStudent?.pickupStopId);
   const studentClusterId = activeStudent?.areaClusterId || studentStopObj?.areaClusterId || '';
   const isClusterBypassed = Boolean(
     ENABLE_AREA_SKIPPING &&
@@ -690,11 +692,13 @@ export const StudentPortal: React.FC = () => {
   );
   const isDownstreamBypass = Boolean(
     ENABLE_AREA_SKIPPING &&
+      tripDirection === 'MORNING_TO_CAMPUS' &&
+      studentStopObj &&
       routeOptimizationPlan?.skippedClusterIds?.length &&
       !isClusterBypassed &&
       activeBus?.stops.some(
         (s) =>
-          s.sequence < (studentStopObj?.sequence || 99) &&
+          s.sequence < studentStopObj.sequence &&
           routeOptimizationPlan.skippedClusterIds.includes(s.areaClusterId)
       )
   );

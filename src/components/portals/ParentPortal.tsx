@@ -32,6 +32,7 @@ export const ParentPortal: React.FC = () => {
     routeOptimizationPlan,
     setAbsenceTomorrow,
     resetTripBoarding,
+    tripDirection,
   } = useCommuteSimulation();
 
   const [isAbsentTomorrow, setIsAbsentTomorrow] = useState(false);
@@ -439,10 +440,12 @@ export const ParentPortal: React.FC = () => {
           );
           const isDownstreamBypass = Boolean(
             ENABLE_AREA_SKIPPING &&
+            tripDirection === 'MORNING_TO_CAMPUS' &&
+            studentStop &&
             routeOptimizationPlan?.skippedClusterIds?.length &&
             !isClusterBypassed &&
             activeBus?.stops.some(
-              (s: any) => s.sequence < (studentStop?.sequence || 99) && routeOptimizationPlan.skippedClusterIds.includes(s.areaClusterId)
+              (s: any) => s.sequence < studentStop.sequence && routeOptimizationPlan.skippedClusterIds.includes(s.areaClusterId)
             )
           );
 
@@ -485,7 +488,7 @@ export const ParentPortal: React.FC = () => {
               ETA ({etaSource})
             </span>
             <p className="font-mono-timer text-sm font-black text-white">
-              {isTripActive ? `~${Math.max(1, Math.round(countdownSec / 60))} mins` : 'Not Started'}
+              {isTripActive ? (countdownSec <= 45 ? 'Arriving Now' : `~${Math.max(1, Math.round(countdownSec / 60))} mins`) : 'Not Started'}
             </p>
           </div>
         </div>

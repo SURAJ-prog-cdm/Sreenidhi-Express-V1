@@ -754,8 +754,8 @@ export function createExtras(db) {
 
   const getPendingStopStudentCount = (routeId, stopName) => {
     const routeNum = extractRouteNum(routeId);
-    if (!routeNum) return 0;
-    const rows = db.prepare('SELECT roll_number, route_id, pickup_stop FROM students').all();
+    if (routeNum === null) return 0;
+    const rows = db.prepare("SELECT roll_number, route_id, pickup_stop FROM students WHERE (verification_status IS NULL OR verification_status = 'VERIFIED')").all();
     return rows.filter((row) =>
       extractRouteNum(row.route_id) === routeNum &&
       stopKey(row.pickup_stop) === stopKey(stopName) &&
@@ -1317,8 +1317,11 @@ export function createExtras(db) {
     const students = listStudentsForRoute(normRoute);
     const unmappedStudents = [];
 
+    const validStopIds = new Set((topology.stops || []).map((st) => st.id));
+    const validClusterIds = new Set((topology.clusters || []).map((cl) => cl.areaClusterId));
+
     for (const s of students) {
-      if (!s.stop_id || !s.area_cluster_id) {
+      if (!s.stop_id || !s.area_cluster_id || !validStopIds.has(s.stop_id) || !validClusterIds.has(s.area_cluster_id)) {
         const resolved = resolveStopForStudent(s.route_id, s.pickup_stop);
         if (resolved) {
           s.stop_id = resolved.stopId;
@@ -1328,6 +1331,8 @@ export function createExtras(db) {
               .run(resolved.stopId, resolved.areaClusterId, s.roll_number);
           } catch {}
         } else {
+          s.stop_id = null;
+          s.area_cluster_id = null;
           unmappedStudents.push({
             rollNumber: s.roll_number,
             name: s.name,
@@ -1718,8 +1723,8 @@ export function createExtras(db) {
 
         const routeNorm = normalizeRouteTopologyId(routeId);
         const resolved = resolveStopForStudent(routeNorm, pickupStop);
-        const stopId = row.stopId || row.stop_id || resolved?.stopId || pickupStop;
-        const clusterId = row.areaClusterId || row.area_cluster_id || resolved?.areaClusterId || 'CENTRAL';
+        const stopId = resolved?.stopId || null;
+        const clusterId = resolved?.areaClusterId || null;
         const rawType = (row.riderType || row.rider_type || '').toUpperCase();
         const riderType = rawType === 'FACULTY' ? 'FACULTY' : 'STUDENT';
         const gender = row.gender || 'M';

@@ -30,7 +30,8 @@ const {
   flushTursoSnapshotNow,
 } = await import('../server/tursoSnapshot.js');
 const { advanceMonotonicStopIndex, buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } = await import('../src/services/corridorProjection.ts');
-const { calculateStopEtaSeconds } = await import('../src/services/mapsService.ts');
+const { calculateStopEtaSeconds, getGoogleMapsLiveEta } = await import('../src/services/mapsService.ts');
+const { resolveStopForStudent } = await import('../server/routeTopology.js');
 
 after(() => {
   try {
@@ -2931,6 +2932,65 @@ test('v20.6.2 hardening: idempotent trip start, unknown route 404, and Android M
     server.closeAllConnections?.();
     server.close();
   }
+});
+
+test('v20.6.3 math & logic hardening: ETA bypassed-leg, 0 km/h speed, routeTopology, optimization & evening shift absence', async () => {
+  // 1. calculateStopEtaSeconds must not drop skipped leg distance when intermediate stops are bypassed
+  const stopsWithBypass = [
+    { id: 's0', name: 'Stop 0', sequence: 1, lat: 17.40, lng: 78.40, scheduledMorningTime: '07:00 AM', scheduledEveningTime: '05:00 PM', areaClusterId: 'c1', areaClusterName: 'C1' },
+    { id: 's1', name: 'Stop 1 (Skipped)', sequence: 2, lat: 17.43, lng: 78.40, scheduledMorningTime: '07:10 AM', scheduledEveningTime: '05:10 PM', areaClusterId: 'c2', areaClusterName: 'C2', isBypassed: true },
+    { id: 's2', name: 'Stop 2', sequence: 3, lat: 17.46, lng: 78.40, scheduledMorningTime: '07:20 AM', scheduledEveningTime: '05:20 PM', areaClusterId: 'c3', areaClusterName: 'C3', isBypassed: false },
+  ];
+  const directStops = [stopsWithBypass[0], stopsWithBypass[2]];
+  const etaBypassed = calculateStopEtaSeconds(17.40, 78.40, stopsWithBypass, 0, 2, 30, 0);
+  const etaDirect = calculateStopEtaSeconds(17.40, 78.40, directStops, 0, 1, 30, 0);
+  assert.equal(etaBypassed, etaDirect, 'Bypassed middle stop must preserve full distance to Stop 2');
+
+  // 2. getGoogleMapsLiveEta respects speedKmh === 0 (uses 18 km/h min, not 34) & clamps NaN/negative delay
+  const liveZero = await getGoogleMapsLiveEta({ lat: 17.40, lng: 78.40 }, { lat: 17.46, lng: 78.40 }, 0, -20);
+  const liveFast = await getGoogleMapsLiveEta({ lat: 17.40, lng: 78.40 }, { lat: 17.46, lng: 78.40 }, 34, NaN);
+  assert.ok(liveZero.seconds > liveFast.seconds, `0 km/h (${liveZero.seconds}s) must yield slower ETA than 34 km/h (${liveFast.seconds}s)`);
+  assert.ok(Number.isFinite(liveFast.seconds) && liveFast.seconds >= 45);
+
+  // 3. corridorProjection defensive guards: NaN totalStops, Null Island (0,0), dtSec === 0 jump
+  assert.equal(advanceMonotonicStopIndex(0, 2, true, NaN), 0);
+  assert.equal(filterAndSmoothGpsSample([], { lat: 0, lng: 0, accuracyM: 10 }).reason, 'INVALID_COORDS');
+  const jumpSameMs = filterAndSmoothGpsSample(
+    [{ lat: 17.40, lng: 78.40, accuracyM: 10, timestampMs: 1000 }],
+    { lat: 17.45, lng: 78.40, accuracyM: 10, timestampMs: 1000 },
+  );
+  assert.equal(jumpSameMs.accepted, false);
+  assert.equal(jumpSameMs.reason, 'JUMP_REJECTED');
+
+  // 4. resolveStopForStudent cross-route reachability & generic word rejection
+  const cross = resolveStopForStudent('UNASSIGNED', 'Tarnaka Junction', { allowCrossRoute: true });
+  assert.ok(cross && cross.stopId === 'r14-s2');
+  assert.equal(resolveStopForStudent('route-51', 'metro'), null);
+
+  // 5. dbExtras: getPendingStopStudentCount ignores unverified users, bulkImportRiders doesn't hide unmapped under 'CENTRAL'
+  const { db: memDb, x } = freshDb();
+  x.createPendingStudent({
+    rollNumber: 'PEND999',
+    name: 'Pending Rider',
+    email: '',
+    passwordHash: 'h',
+    studentPhone: '9876543210',
+    pickupStop: 'Erragadda',
+    routeId: 'route-51',
+    riderType: 'STUDENT',
+  });
+  const countBefore = x.getPendingStopStudentCount('route-51', 'Erragadda');
+  x.verifyStudentRegistration('PEND999', { approved: true, routeId: 'route-51', pickupStop: 'Erragadda' });
+  const countAfter = x.getPendingStopStudentCount('route-51', 'Erragadda');
+  assert.equal(countAfter, countBefore + 1);
+
+  const importRes = x.bulkImportRiders([{ rollNumber: 'UNMAP01', name: 'No Stop', routeId: 'route-51', pickupStop: 'Mars Colony' }]);
+  assert.equal(importRes.createdCount, 1);
+  const importedRow = x.getStudentRow('UNMAP01');
+  assert.equal(importedRow.area_cluster_id, null);
+  const opt = x.computeRouteOptimization('route-51', '2026-12-26', { persist: false });
+  assert.ok(opt.unmappedStudents.some((u) => u.rollNumber === 'UNMAP01'));
+  memDb.close?.();
 });
 
 

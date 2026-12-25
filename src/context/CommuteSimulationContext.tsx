@@ -561,6 +561,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   const getDirectedStops = useCallback(
     (rawBus: BusVehicle): RouteStop[] => {
+      if (!rawBus?.stops?.length) return rawBus?.stops || [];
       if (tripDirection === 'EVENING_FROM_CAMPUS') {
         const campusStop =
           rawBus.stops.find((s) => s.areaClusterId === 'cluster-campus') ||
@@ -695,6 +696,9 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   // Active Destination Timer ETA calculation
   const activeStudentEtaSec = useMemo(() => {
     const rawBus = buses.find((b) => b.routeId === activeStudent.routeId) ?? activeBus;
+    if (!rawBus || (rawBus.status !== 'ON_ROUTE' && rawBus.status !== 'BREAKDOWN_RESCUE_ACTIVE' && rawBus.status !== 'REROUTED_SKIP_AREA')) {
+      return 0;
+    }
     const directedStops = getDirectedStops(rawBus);
     const targetStopId =
       tripDirection === 'MORNING_TO_CAMPUS'
@@ -703,12 +707,19 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
     const targetIndex = directedStops.findIndex((s) => s.id === targetStopId);
     const resolvedTargetIdx = targetIndex >= 0 ? targetIndex : Math.max(0, directedStops.length - 1);
+    const proj = projectGpsOntoStops(rawBus.currentLat, rawBus.currentLng, directedStops, rawBus.currentStopIndex, rawBus.segmentProgress);
+    const effectiveIdx = advanceMonotonicStopIndex(
+      rawBus.currentStopIndex,
+      proj.segmentIndex,
+      proj.isGpsProjected,
+      directedStops.length,
+    );
 
     return calculateStopEtaSeconds(
       rawBus.currentLat,
       rawBus.currentLng,
       directedStops,
-      rawBus.currentStopIndex,
+      effectiveIdx,
       resolvedTargetIdx,
       rawBus.speedKmh,
       rawBus.trafficDelayMinutes,
@@ -793,7 +804,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             nextIdx++;
           }
           if (nextIdx >= directedStops.length) {
-            nextIdx = 0; // loop back for continuous testing
+            nextIdx = IS_DEMO_MODE ? 0 : Math.max(0, directedStops.length - 1);
           }
 
           const stop = directedStops[nextIdx];
@@ -803,31 +814,41 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             segmentProgress: 0,
             currentLat: stop.lat,
             currentLng: stop.lng,
-            trafficDelayMinutes: Math.max(2, bus.trafficDelayMinutes - 1),
+            trafficDelayMinutes: bus.trafficDelayMinutes > 0 ? Math.max(0, bus.trafficDelayMinutes - 1) : 0,
           };
-
-          // Check 1 km wake-up alarm if active student is ON_BOARD and approaching drop stop
-          const stu = students.find((s) => s.id === activeStudentId);
-          if (
-            stu &&
-            stu.routeId === rId &&
-            stu.boardingStatus === 'ON_BOARD' &&
-            stu.wakeUpAlarmEnabled
-          ) {
-            const dropStopId = stu.alternateReturnStopId || stu.defaultDropStopId;
-            const dropStop = directedStops.find((s) => s.id === dropStopId);
-            if (dropStop) {
-              const distKm = haversineKm(stop.lat, stop.lng, dropStop.lat, dropStop.lng);
-              if (distKm <= 1.6 && stop.id !== dropStop.id) {
-                setWakeUpBannerStopName(dropStop.name);
-                audioSpeechService.playWakeUpChime();
-              }
-            }
-          }
 
           return updated;
         }),
       );
+      const currentBus = busesRef.current.find((b) => b.routeId === rId);
+      const currentDirected = currentBus ? getDirectedStops(currentBus) : [];
+      const stu = students.find((s) => s.id === activeStudentId);
+      if (
+        currentBus &&
+        currentDirected.length > 0 &&
+        stu &&
+        stu.routeId === rId &&
+        stu.boardingStatus === 'ON_BOARD' &&
+        stu.wakeUpAlarmEnabled
+      ) {
+        let nextIdx = currentBus.currentStopIndex + 1;
+        while (nextIdx < currentDirected.length && currentDirected[nextIdx].isBypassed) {
+          nextIdx++;
+        }
+        if (nextIdx >= currentDirected.length) {
+          nextIdx = IS_DEMO_MODE ? 0 : Math.max(0, currentDirected.length - 1);
+        }
+        const stop = currentDirected[nextIdx];
+        const dropStopId = stu.alternateReturnStopId || stu.defaultDropStopId;
+        const dropStop = currentDirected.find((s) => s.id === dropStopId);
+        if (stop && dropStop) {
+          const distKm = haversineKm(stop.lat, stop.lng, dropStop.lat, dropStop.lng);
+          if (distKm <= 1.6 && stop.id !== dropStop.id) {
+            setWakeUpBannerStopName(dropStop.name);
+            audioSpeechService.playWakeUpChime();
+          }
+        }
+      }
     },
     [activeRouteId, students, activeStudentId, getDirectedStops],
   );
@@ -937,7 +958,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     setArrivalStage('ARRIVED_2_MIN_TIMER');
 
     const pendingAtStop = students.filter(
-      (s) => s.pickupStopId === stop?.id && s.boardingStatus !== 'NOT_COMING',
+      (s) => s.routeId === bus.routeId && s.pickupStopId === stop?.id && s.boardingStatus === 'WAITING',
     ).length;
 
     audioSpeechService.speakDriverAnnouncement(
@@ -1039,7 +1060,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             : s,
         ),
       );
-      if (studentId === activeStudentId) {
+      if (stu.id === activeStudentId) {
         setArrivalStage('CLEARED_BOARDED');
         setTwoMinCountdownSec(0);
       }
@@ -1518,12 +1539,25 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   const simulateOversleepMissedStop = useCallback(() => {
     const stu = students.find((s) => s.id === activeStudentId) ?? students[0];
+    if (!stu) return;
     const bus = buses.find((b) => b.routeId === stu.routeId) ?? buses[0];
+    if (!bus || !bus.stops?.length) return;
+    const campusStop =
+      bus.stops.find((s) => s.areaClusterId === 'cluster-campus') ||
+      bus.stops[bus.stops.length - 1];
+    const eveningStops = [
+      { ...campusStop, sequence: 1, scheduledEveningTime: '05:10 PM' },
+      ...bus.stops
+        .filter((s) => s.areaClusterId !== 'cluster-campus')
+        .slice()
+        .reverse()
+        .map((s, idx) => ({ ...s, sequence: idx + 2 })),
+    ];
     const dropStopId = stu.alternateReturnStopId || stu.defaultDropStopId;
-    const dropIdx = bus.stops.findIndex((s) => s.id === dropStopId);
-    const pastIdx = Math.min(bus.stops.length - 1, (dropIdx >= 0 ? dropIdx : 2) + 1);
-    const dropStop = bus.stops[dropIdx >= 0 ? dropIdx : 2];
-    const pastStop = bus.stops[pastIdx];
+    const dropIdx = eveningStops.findIndex((s) => s.id === dropStopId);
+    const pastIdx = Math.min(eveningStops.length - 1, (dropIdx >= 0 ? dropIdx : 2) + 1);
+    const dropStop = eveningStops[dropIdx >= 0 ? dropIdx : 2];
+    const pastStop = eveningStops[pastIdx];
 
     setTripDirection('EVENING_FROM_CAMPUS');
     setBuses((prev) =>
@@ -1906,6 +1940,8 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   const gpsStartingRef = useRef(false);
   const gpsGenerationRef = useRef(0);
+  const activeRouteIdRef = useRef(activeRouteId);
+  activeRouteIdRef.current = activeRouteId;
 
   const setLivePhoneGps = useCallback(async (enabled: boolean): Promise<boolean> => {
     if (!enabled) {
@@ -1931,10 +1967,12 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     try {
       stopFn = await nativeDeviceService.watchLiveGps(
       (lat, lng, speedKmh, accuracyM, heading) => {
+        if (gpsGenerationRef.current !== gen) return;
+        const liveRouteId = activeRouteIdRef.current;
         setGpsConnectionStatus('CONNECTED');
         if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
 
-        const latestBus = busesRef.current.find((b) => b.routeId === activeRouteId) ?? busesRef.current[0];
+        const latestBus = busesRef.current.find((b) => b.routeId === liveRouteId) ?? busesRef.current[0];
         let nextTelemetryStopIndex = latestBus?.currentStopIndex ?? 0;
         if (latestBus && latestBus.status === 'ON_ROUTE') {
           const directed = getDirectedStops(latestBus);
@@ -1953,7 +1991,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
         setBuses((prev) =>
           prev.map((b) => {
-            if (b.routeId !== activeRouteId) return b;
+            if (b.routeId !== liveRouteId) return b;
             let nextStopIndex = b.currentStopIndex;
             let nextSegProgress = b.segmentProgress;
             if (b.status === 'ON_ROUTE') {
@@ -1986,8 +2024,8 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           }),
         );
 
-        void firebaseService.publishBusTelemetry(activeRouteId, {
-          routeId: activeRouteId,
+        void firebaseService.publishBusTelemetry(liveRouteId, {
+          routeId: liveRouteId,
           lat,
           lng,
           speedKmh,
@@ -2000,7 +2038,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         });
 
         void excelService.sendBusTelemetry({
-          routeId: activeRouteId,
+          routeId: liveRouteId,
           lat,
           lng,
           speedKmh,

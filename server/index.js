@@ -1844,7 +1844,7 @@ function buildDriverUtilityReport(routeFilterRaw = null, dateFilterRaw = null, l
   const limit = Math.max(1, Math.min(maxCap, Math.round(Number(limitRaw) || 200)));
   const fetchLimit = dateFilter ? Math.max(limit, maxCap) : limit;
 
-  let rawLogs = extras.getDriverUtilityLogs(routeId, fetchLimit);
+  let rawLogs = extras.getDriverUtilityLogs(routeId, fetchLimit, maxCap);
   if (dateFilter) {
     rawLogs = rawLogs.filter((r) => getIstDateKey(r.arrived_at || r.recorded_at) === dateFilter);
   }
@@ -1884,7 +1884,7 @@ function buildDriverUtilityReport(routeFilterRaw = null, dateFilterRaw = null, l
   let maxSpeedKmh = null;
   let speedSumWeighted = 0;
   let speedSampleCount = 0;
-  for (const t of rawTrips) {
+  for (const t of filteredTrips) {
     const cnt = Number(t.speed_sample_count || 0);
     if (cnt > 0 && t.min_speed_kmh != null && t.max_speed_kmh != null && t.avg_speed_kmh != null) {
       minSpeedKmh = minSpeedKmh === null ? Number(t.min_speed_kmh) : Math.min(minSpeedKmh, Number(t.min_speed_kmh));
@@ -2331,9 +2331,9 @@ function getFirstDepartureUtcMs(routeId, dayStr) {
 function getPlanLockStatus(routeId, day) {
   const baseDay = String(day || '').replace(/:EVENING$/, '');
   const isEveningShift = String(day || '').endsWith(':EVENING');
-  const plan = extras.getRoutePlan(routeId, baseDay);
+  const plan = extras.getRoutePlan(routeId, day);
   if (plan && plan.locked === 1) return { locked: true, reason: 'ADMIN_LOCKED' };
-  if (baseDay === getTodayStr()) {
+  if (!isEveningShift && baseDay === getTodayStr()) {
     const trip = extras.getTripState(routeId);
     if (trip && trip.running) return { locked: true, reason: 'TRIP_RUNNING' };
   }
@@ -2404,7 +2404,7 @@ app.post('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =
 
   extras.setAbsence(roll, day, on);
   const baseDay = String(day).replace(/:EVENING$/, '');
-  const plan = extras.computeRouteOptimization(routeId, baseDay);
+  const plan = extras.computeRouteOptimization(routeId, day);
   const depUtcMs = getFirstDepartureUtcMs(routeId, baseDay);
   const postLockStatus = getPlanLockStatus(routeId, day);
   broadcast('route_plan_updated', { routeId: normalizeRoute(routeId), day, plan }, normalizeRoute(routeId));
@@ -2431,7 +2431,7 @@ app.get('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =>
   const student = extras.getStudentRow(roll);
   const routeId = student?.route_id || 'route-51';
   const baseDay = String(day).replace(/:EVENING$/, '');
-  const plan = student ? extras.computeRouteOptimization(routeId, baseDay, { persist: false }) : null;
+  const plan = student ? extras.computeRouteOptimization(routeId, day, { persist: false }) : null;
   const depUtcMs = getFirstDepartureUtcMs(routeId, baseDay);
   const lockStatus = student ? getPlanLockStatus(routeId, day) : { locked: false, reason: null };
   res.json({

@@ -2111,84 +2111,86 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
   if (!pickupStopText || typeof pickupStopText !== 'string') return null;
   const normRoute = normalizeRouteTopologyId(routeId);
   const route = ROUTE_TOPOLOGY[normRoute];
-  if (!route) return null;
+  if (!route && !allowCrossRoute) return null;
 
   const raw = pickupStopText.trim();
   const lower = raw.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
 
-  // 1. Direct match on stop.id (case-insensitive)
-  const byId = route.stops.find((s) => s.id.toLowerCase() === raw.toLowerCase());
-  if (byId) {
-    return {
-      stopId: byId.id,
-      stopName: byId.name,
-      areaClusterId: byId.areaClusterId,
-      areaClusterName: byId.areaClusterName,
-      lat: byId.lat,
-      lng: byId.lng,
-      sequence: byId.sequence,
-    };
-  }
-
-  // 2. Exact match on stop.name or stop.shortName
-  const byName = route.stops.find(
-    (s) => s.name.toLowerCase() === raw.toLowerCase() || s.shortName.toLowerCase() === raw.toLowerCase()
-  );
-  if (byName) {
-    return {
-      stopId: byName.id,
-      stopName: byName.name,
-      areaClusterId: byName.areaClusterId,
-      areaClusterName: byName.areaClusterName,
-      lat: byName.lat,
-      lng: byName.lng,
-      sequence: byName.sequence,
-    };
-  }
-
-  // 3. Exact alias match
-  for (const stop of route.stops) {
-    for (const alias of stop.aliases || []) {
-      const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (lower === aliasNorm) {
-        return {
-          stopId: stop.id,
-          stopName: stop.name,
-          areaClusterId: stop.areaClusterId,
-          areaClusterName: stop.areaClusterName,
-          lat: stop.lat,
-          lng: stop.lng,
-          sequence: stop.sequence,
-        };
-      }
+  if (route) {
+    // 1. Direct match on stop.id (case-insensitive)
+    const byId = route.stops.find((s) => s.id.toLowerCase() === raw.toLowerCase());
+    if (byId) {
+      return {
+        stopId: byId.id,
+        stopName: byId.name,
+        areaClusterId: byId.areaClusterId,
+        areaClusterName: byId.areaClusterName,
+        lat: byId.lat,
+        lng: byId.lng,
+        sequence: byId.sequence,
+      };
     }
-  }
 
-  // 4. Substring alias match (prefer longer aliases; disabled in strict security lookup)
-  let bestMatch = null;
-  let bestMatchLen = 0;
-  if (allowSubstring) {
+    // 2. Exact match on stop.name or stop.shortName
+    const byName = route.stops.find(
+      (s) => s.name.toLowerCase() === raw.toLowerCase() || s.shortName.toLowerCase() === raw.toLowerCase()
+    );
+    if (byName) {
+      return {
+        stopId: byName.id,
+        stopName: byName.name,
+        areaClusterId: byName.areaClusterId,
+        areaClusterName: byName.areaClusterName,
+        lat: byName.lat,
+        lng: byName.lng,
+        sequence: byName.sequence,
+      };
+    }
+
+    // 3. Exact alias match
     for (const stop of route.stops) {
       for (const alias of stop.aliases || []) {
         const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-        if (aliasNorm.length >= 4 && lower.length >= 4 && (lower.includes(aliasNorm) || aliasNorm.includes(lower))) {
-          if (aliasNorm.length > bestMatchLen) {
-            bestMatchLen = aliasNorm.length;
-            bestMatch = {
-              stopId: stop.id,
-              stopName: stop.name,
-              areaClusterId: stop.areaClusterId,
-              areaClusterName: stop.areaClusterName,
-              lat: stop.lat,
-              lng: stop.lng,
-              sequence: stop.sequence,
-            };
+        if (lower === aliasNorm) {
+          return {
+            stopId: stop.id,
+            stopName: stop.name,
+            areaClusterId: stop.areaClusterId,
+            areaClusterName: stop.areaClusterName,
+            lat: stop.lat,
+            lng: stop.lng,
+            sequence: stop.sequence,
+          };
+        }
+      }
+    }
+
+    // 4. Substring alias match (prefer longer aliases; disabled in strict security lookup)
+    let bestMatch = null;
+    let bestMatchLen = 0;
+    if (allowSubstring) {
+      for (const stop of route.stops) {
+        for (const alias of stop.aliases || []) {
+          const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+          if (aliasNorm.length >= 4 && lower.length >= 4 && lower.includes(aliasNorm)) {
+            if (aliasNorm.length > bestMatchLen) {
+              bestMatchLen = aliasNorm.length;
+              bestMatch = {
+                stopId: stop.id,
+                stopName: stop.name,
+                areaClusterId: stop.areaClusterId,
+                areaClusterName: stop.areaClusterName,
+                lat: stop.lat,
+                lng: stop.lng,
+                sequence: stop.sequence,
+              };
+            }
           }
         }
       }
     }
+    if (bestMatch) return bestMatch;
   }
-  if (bestMatch) return bestMatch;
   if (!allowCrossRoute) return null;
 
   // 5. Optional fallback search across all defined routes when explicitly allowed
@@ -3005,8 +3007,8 @@ export function createExtras(db) {
 
   const getPendingStopStudentCount = (routeId, stopName) => {
     const routeNum = extractRouteNum(routeId);
-    if (!routeNum) return 0;
-    const rows = db.prepare('SELECT roll_number, route_id, pickup_stop FROM students').all();
+    if (routeNum === null) return 0;
+    const rows = db.prepare("SELECT roll_number, route_id, pickup_stop FROM students WHERE (verification_status IS NULL OR verification_status = 'VERIFIED')").all();
     return rows.filter((row) =>
       extractRouteNum(row.route_id) === routeNum &&
       stopKey(row.pickup_stop) === stopKey(stopName) &&
@@ -3568,8 +3570,11 @@ export function createExtras(db) {
     const students = listStudentsForRoute(normRoute);
     const unmappedStudents = [];
 
+    const validStopIds = new Set((topology.stops || []).map((st) => st.id));
+    const validClusterIds = new Set((topology.clusters || []).map((cl) => cl.areaClusterId));
+
     for (const s of students) {
-      if (!s.stop_id || !s.area_cluster_id) {
+      if (!s.stop_id || !s.area_cluster_id || !validStopIds.has(s.stop_id) || !validClusterIds.has(s.area_cluster_id)) {
         const resolved = resolveStopForStudent(s.route_id, s.pickup_stop);
         if (resolved) {
           s.stop_id = resolved.stopId;
@@ -3579,6 +3584,8 @@ export function createExtras(db) {
               .run(resolved.stopId, resolved.areaClusterId, s.roll_number);
           } catch {}
         } else {
+          s.stop_id = null;
+          s.area_cluster_id = null;
           unmappedStudents.push({
             rollNumber: s.roll_number,
             name: s.name,
@@ -3969,8 +3976,8 @@ export function createExtras(db) {
 
         const routeNorm = normalizeRouteTopologyId(routeId);
         const resolved = resolveStopForStudent(routeNorm, pickupStop);
-        const stopId = row.stopId || row.stop_id || resolved?.stopId || pickupStop;
-        const clusterId = row.areaClusterId || row.area_cluster_id || resolved?.areaClusterId || 'CENTRAL';
+        const stopId = resolved?.stopId || null;
+        const clusterId = resolved?.areaClusterId || null;
         const rawType = (row.riderType || row.rider_type || '').toUpperCase();
         const riderType = rawType === 'FACULTY' ? 'FACULTY' : 'STUDENT';
         const gender = row.gender || 'M';
@@ -6352,7 +6359,7 @@ function buildDriverUtilityReport(routeFilterRaw = null, dateFilterRaw = null, l
   const limit = Math.max(1, Math.min(maxCap, Math.round(Number(limitRaw) || 200)));
   const fetchLimit = dateFilter ? Math.max(limit, maxCap) : limit;
 
-  let rawLogs = extras.getDriverUtilityLogs(routeId, fetchLimit);
+  let rawLogs = extras.getDriverUtilityLogs(routeId, fetchLimit, maxCap);
   if (dateFilter) {
     rawLogs = rawLogs.filter((r) => getIstDateKey(r.arrived_at || r.recorded_at) === dateFilter);
   }
@@ -6392,7 +6399,7 @@ function buildDriverUtilityReport(routeFilterRaw = null, dateFilterRaw = null, l
   let maxSpeedKmh = null;
   let speedSumWeighted = 0;
   let speedSampleCount = 0;
-  for (const t of rawTrips) {
+  for (const t of filteredTrips) {
     const cnt = Number(t.speed_sample_count || 0);
     if (cnt > 0 && t.min_speed_kmh != null && t.max_speed_kmh != null && t.avg_speed_kmh != null) {
       minSpeedKmh = minSpeedKmh === null ? Number(t.min_speed_kmh) : Math.min(minSpeedKmh, Number(t.min_speed_kmh));
@@ -6839,9 +6846,9 @@ function getFirstDepartureUtcMs(routeId, dayStr) {
 function getPlanLockStatus(routeId, day) {
   const baseDay = String(day || '').replace(/:EVENING$/, '');
   const isEveningShift = String(day || '').endsWith(':EVENING');
-  const plan = extras.getRoutePlan(routeId, baseDay);
+  const plan = extras.getRoutePlan(routeId, day);
   if (plan && plan.locked === 1) return { locked: true, reason: 'ADMIN_LOCKED' };
-  if (baseDay === getTodayStr()) {
+  if (!isEveningShift && baseDay === getTodayStr()) {
     const trip = extras.getTripState(routeId);
     if (trip && trip.running) return { locked: true, reason: 'TRIP_RUNNING' };
   }
@@ -6912,7 +6919,7 @@ app.post('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =
 
   extras.setAbsence(roll, day, on);
   const baseDay = String(day).replace(/:EVENING$/, '');
-  const plan = extras.computeRouteOptimization(routeId, baseDay);
+  const plan = extras.computeRouteOptimization(routeId, day);
   const depUtcMs = getFirstDepartureUtcMs(routeId, baseDay);
   const postLockStatus = getPlanLockStatus(routeId, day);
   broadcast('route_plan_updated', { routeId: normalizeRoute(routeId), day, plan }, normalizeRoute(routeId));
@@ -6939,7 +6946,7 @@ app.get('/api/students/absence', requireRole('STUDENT', 'PARENT'), (req, res) =>
   const student = extras.getStudentRow(roll);
   const routeId = student?.route_id || 'route-51';
   const baseDay = String(day).replace(/:EVENING$/, '');
-  const plan = student ? extras.computeRouteOptimization(routeId, baseDay, { persist: false }) : null;
+  const plan = student ? extras.computeRouteOptimization(routeId, day, { persist: false }) : null;
   const depUtcMs = getFirstDepartureUtcMs(routeId, baseDay);
   const lockStatus = student ? getPlanLockStatus(routeId, day) : { locked: false, reason: null };
   res.json({
@@ -9109,7 +9116,8 @@ const {
   flushTursoSnapshotNow,
 } = await import('../server/tursoSnapshot.js');
 const { advanceMonotonicStopIndex, buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } = await import('../src/services/corridorProjection.ts');
-const { calculateStopEtaSeconds } = await import('../src/services/mapsService.ts');
+const { calculateStopEtaSeconds, getGoogleMapsLiveEta } = await import('../src/services/mapsService.ts');
+const { resolveStopForStudent } = await import('../server/routeTopology.js');
 
 after(() => {
   try {
@@ -12011,6 +12019,65 @@ test('v20.6.2 hardening: idempotent trip start, unknown route 404, and Android M
     server.close();
   }
 });
+
+test('v20.6.3 math & logic hardening: ETA bypassed-leg, 0 km/h speed, routeTopology, optimization & evening shift absence', async () => {
+  // 1. calculateStopEtaSeconds must not drop skipped leg distance when intermediate stops are bypassed
+  const stopsWithBypass = [
+    { id: 's0', name: 'Stop 0', sequence: 1, lat: 17.40, lng: 78.40, scheduledMorningTime: '07:00 AM', scheduledEveningTime: '05:00 PM', areaClusterId: 'c1', areaClusterName: 'C1' },
+    { id: 's1', name: 'Stop 1 (Skipped)', sequence: 2, lat: 17.43, lng: 78.40, scheduledMorningTime: '07:10 AM', scheduledEveningTime: '05:10 PM', areaClusterId: 'c2', areaClusterName: 'C2', isBypassed: true },
+    { id: 's2', name: 'Stop 2', sequence: 3, lat: 17.46, lng: 78.40, scheduledMorningTime: '07:20 AM', scheduledEveningTime: '05:20 PM', areaClusterId: 'c3', areaClusterName: 'C3', isBypassed: false },
+  ];
+  const directStops = [stopsWithBypass[0], stopsWithBypass[2]];
+  const etaBypassed = calculateStopEtaSeconds(17.40, 78.40, stopsWithBypass, 0, 2, 30, 0);
+  const etaDirect = calculateStopEtaSeconds(17.40, 78.40, directStops, 0, 1, 30, 0);
+  assert.equal(etaBypassed, etaDirect, 'Bypassed middle stop must preserve full distance to Stop 2');
+
+  // 2. getGoogleMapsLiveEta respects speedKmh === 0 (uses 18 km/h min, not 34) & clamps NaN/negative delay
+  const liveZero = await getGoogleMapsLiveEta({ lat: 17.40, lng: 78.40 }, { lat: 17.46, lng: 78.40 }, 0, -20);
+  const liveFast = await getGoogleMapsLiveEta({ lat: 17.40, lng: 78.40 }, { lat: 17.46, lng: 78.40 }, 34, NaN);
+  assert.ok(liveZero.seconds > liveFast.seconds, `0 km/h (${liveZero.seconds}s) must yield slower ETA than 34 km/h (${liveFast.seconds}s)`);
+  assert.ok(Number.isFinite(liveFast.seconds) && liveFast.seconds >= 45);
+
+  // 3. corridorProjection defensive guards: NaN totalStops, Null Island (0,0), dtSec === 0 jump
+  assert.equal(advanceMonotonicStopIndex(0, 2, true, NaN), 0);
+  assert.equal(filterAndSmoothGpsSample([], { lat: 0, lng: 0, accuracyM: 10 }).reason, 'INVALID_COORDS');
+  const jumpSameMs = filterAndSmoothGpsSample(
+    [{ lat: 17.40, lng: 78.40, accuracyM: 10, timestampMs: 1000 }],
+    { lat: 17.45, lng: 78.40, accuracyM: 10, timestampMs: 1000 },
+  );
+  assert.equal(jumpSameMs.accepted, false);
+  assert.equal(jumpSameMs.reason, 'JUMP_REJECTED');
+
+  // 4. resolveStopForStudent cross-route reachability & generic word rejection
+  const cross = resolveStopForStudent('UNASSIGNED', 'Tarnaka Junction', { allowCrossRoute: true });
+  assert.ok(cross && cross.stopId === 'r14-s2');
+  assert.equal(resolveStopForStudent('route-51', 'metro'), null);
+
+  // 5. dbExtras: getPendingStopStudentCount ignores unverified users, bulkImportRiders doesn't hide unmapped under 'CENTRAL'
+  const { db: memDb, x } = freshDb();
+  x.createPendingStudent({
+    rollNumber: 'PEND999',
+    name: 'Pending Rider',
+    email: '',
+    passwordHash: 'h',
+    studentPhone: '9876543210',
+    pickupStop: 'Erragadda',
+    routeId: 'route-51',
+    riderType: 'STUDENT',
+  });
+  const countBefore = x.getPendingStopStudentCount('route-51', 'Erragadda');
+  x.verifyStudentRegistration('PEND999', { approved: true, routeId: 'route-51', pickupStop: 'Erragadda' });
+  const countAfter = x.getPendingStopStudentCount('route-51', 'Erragadda');
+  assert.equal(countAfter, countBefore + 1);
+
+  const importRes = x.bulkImportRiders([{ rollNumber: 'UNMAP01', name: 'No Stop', routeId: 'route-51', pickupStop: 'Mars Colony' }]);
+  assert.equal(importRes.createdCount, 1);
+  const importedRow = x.getStudentRow('UNMAP01');
+  assert.equal(importedRow.area_cluster_id, null);
+  const opt = x.computeRouteOptimization('route-51', '2026-12-26', { persist: false });
+  assert.ok(opt.unmappedStudents.some((u) => u.rollNumber === 'UNMAP01'));
+  memDb.close?.();
+});
 ```
 ---
 
@@ -14499,6 +14566,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   const getDirectedStops = useCallback(
     (rawBus: BusVehicle): RouteStop[] => {
+      if (!rawBus?.stops?.length) return rawBus?.stops || [];
       if (tripDirection === 'EVENING_FROM_CAMPUS') {
         const campusStop =
           rawBus.stops.find((s) => s.areaClusterId === 'cluster-campus') ||
@@ -14633,6 +14701,9 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   // Active Destination Timer ETA calculation
   const activeStudentEtaSec = useMemo(() => {
     const rawBus = buses.find((b) => b.routeId === activeStudent.routeId) ?? activeBus;
+    if (!rawBus || (rawBus.status !== 'ON_ROUTE' && rawBus.status !== 'BREAKDOWN_RESCUE_ACTIVE' && rawBus.status !== 'REROUTED_SKIP_AREA')) {
+      return 0;
+    }
     const directedStops = getDirectedStops(rawBus);
     const targetStopId =
       tripDirection === 'MORNING_TO_CAMPUS'
@@ -14641,12 +14712,19 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
     const targetIndex = directedStops.findIndex((s) => s.id === targetStopId);
     const resolvedTargetIdx = targetIndex >= 0 ? targetIndex : Math.max(0, directedStops.length - 1);
+    const proj = projectGpsOntoStops(rawBus.currentLat, rawBus.currentLng, directedStops, rawBus.currentStopIndex, rawBus.segmentProgress);
+    const effectiveIdx = advanceMonotonicStopIndex(
+      rawBus.currentStopIndex,
+      proj.segmentIndex,
+      proj.isGpsProjected,
+      directedStops.length,
+    );
 
     return calculateStopEtaSeconds(
       rawBus.currentLat,
       rawBus.currentLng,
       directedStops,
-      rawBus.currentStopIndex,
+      effectiveIdx,
       resolvedTargetIdx,
       rawBus.speedKmh,
       rawBus.trafficDelayMinutes,
@@ -14731,7 +14809,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             nextIdx++;
           }
           if (nextIdx >= directedStops.length) {
-            nextIdx = 0; // loop back for continuous testing
+            nextIdx = IS_DEMO_MODE ? 0 : Math.max(0, directedStops.length - 1);
           }
 
           const stop = directedStops[nextIdx];
@@ -14741,31 +14819,41 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             segmentProgress: 0,
             currentLat: stop.lat,
             currentLng: stop.lng,
-            trafficDelayMinutes: Math.max(2, bus.trafficDelayMinutes - 1),
+            trafficDelayMinutes: bus.trafficDelayMinutes > 0 ? Math.max(0, bus.trafficDelayMinutes - 1) : 0,
           };
-
-          // Check 1 km wake-up alarm if active student is ON_BOARD and approaching drop stop
-          const stu = students.find((s) => s.id === activeStudentId);
-          if (
-            stu &&
-            stu.routeId === rId &&
-            stu.boardingStatus === 'ON_BOARD' &&
-            stu.wakeUpAlarmEnabled
-          ) {
-            const dropStopId = stu.alternateReturnStopId || stu.defaultDropStopId;
-            const dropStop = directedStops.find((s) => s.id === dropStopId);
-            if (dropStop) {
-              const distKm = haversineKm(stop.lat, stop.lng, dropStop.lat, dropStop.lng);
-              if (distKm <= 1.6 && stop.id !== dropStop.id) {
-                setWakeUpBannerStopName(dropStop.name);
-                audioSpeechService.playWakeUpChime();
-              }
-            }
-          }
 
           return updated;
         }),
       );
+      const currentBus = busesRef.current.find((b) => b.routeId === rId);
+      const currentDirected = currentBus ? getDirectedStops(currentBus) : [];
+      const stu = students.find((s) => s.id === activeStudentId);
+      if (
+        currentBus &&
+        currentDirected.length > 0 &&
+        stu &&
+        stu.routeId === rId &&
+        stu.boardingStatus === 'ON_BOARD' &&
+        stu.wakeUpAlarmEnabled
+      ) {
+        let nextIdx = currentBus.currentStopIndex + 1;
+        while (nextIdx < currentDirected.length && currentDirected[nextIdx].isBypassed) {
+          nextIdx++;
+        }
+        if (nextIdx >= currentDirected.length) {
+          nextIdx = IS_DEMO_MODE ? 0 : Math.max(0, currentDirected.length - 1);
+        }
+        const stop = currentDirected[nextIdx];
+        const dropStopId = stu.alternateReturnStopId || stu.defaultDropStopId;
+        const dropStop = currentDirected.find((s) => s.id === dropStopId);
+        if (stop && dropStop) {
+          const distKm = haversineKm(stop.lat, stop.lng, dropStop.lat, dropStop.lng);
+          if (distKm <= 1.6 && stop.id !== dropStop.id) {
+            setWakeUpBannerStopName(dropStop.name);
+            audioSpeechService.playWakeUpChime();
+          }
+        }
+      }
     },
     [activeRouteId, students, activeStudentId, getDirectedStops],
   );
@@ -14875,7 +14963,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     setArrivalStage('ARRIVED_2_MIN_TIMER');
 
     const pendingAtStop = students.filter(
-      (s) => s.pickupStopId === stop?.id && s.boardingStatus !== 'NOT_COMING',
+      (s) => s.routeId === bus.routeId && s.pickupStopId === stop?.id && s.boardingStatus === 'WAITING',
     ).length;
 
     audioSpeechService.speakDriverAnnouncement(
@@ -14977,7 +15065,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             : s,
         ),
       );
-      if (studentId === activeStudentId) {
+      if (stu.id === activeStudentId) {
         setArrivalStage('CLEARED_BOARDED');
         setTwoMinCountdownSec(0);
       }
@@ -15456,12 +15544,25 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   const simulateOversleepMissedStop = useCallback(() => {
     const stu = students.find((s) => s.id === activeStudentId) ?? students[0];
+    if (!stu) return;
     const bus = buses.find((b) => b.routeId === stu.routeId) ?? buses[0];
+    if (!bus || !bus.stops?.length) return;
+    const campusStop =
+      bus.stops.find((s) => s.areaClusterId === 'cluster-campus') ||
+      bus.stops[bus.stops.length - 1];
+    const eveningStops = [
+      { ...campusStop, sequence: 1, scheduledEveningTime: '05:10 PM' },
+      ...bus.stops
+        .filter((s) => s.areaClusterId !== 'cluster-campus')
+        .slice()
+        .reverse()
+        .map((s, idx) => ({ ...s, sequence: idx + 2 })),
+    ];
     const dropStopId = stu.alternateReturnStopId || stu.defaultDropStopId;
-    const dropIdx = bus.stops.findIndex((s) => s.id === dropStopId);
-    const pastIdx = Math.min(bus.stops.length - 1, (dropIdx >= 0 ? dropIdx : 2) + 1);
-    const dropStop = bus.stops[dropIdx >= 0 ? dropIdx : 2];
-    const pastStop = bus.stops[pastIdx];
+    const dropIdx = eveningStops.findIndex((s) => s.id === dropStopId);
+    const pastIdx = Math.min(eveningStops.length - 1, (dropIdx >= 0 ? dropIdx : 2) + 1);
+    const dropStop = eveningStops[dropIdx >= 0 ? dropIdx : 2];
+    const pastStop = eveningStops[pastIdx];
 
     setTripDirection('EVENING_FROM_CAMPUS');
     setBuses((prev) =>
@@ -15844,6 +15945,8 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   const gpsStartingRef = useRef(false);
   const gpsGenerationRef = useRef(0);
+  const activeRouteIdRef = useRef(activeRouteId);
+  activeRouteIdRef.current = activeRouteId;
 
   const setLivePhoneGps = useCallback(async (enabled: boolean): Promise<boolean> => {
     if (!enabled) {
@@ -15869,10 +15972,12 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     try {
       stopFn = await nativeDeviceService.watchLiveGps(
       (lat, lng, speedKmh, accuracyM, heading) => {
+        if (gpsGenerationRef.current !== gen) return;
+        const liveRouteId = activeRouteIdRef.current;
         setGpsConnectionStatus('CONNECTED');
         if (typeof accuracyM === 'number') setGpsAccuracyMeters(accuracyM);
 
-        const latestBus = busesRef.current.find((b) => b.routeId === activeRouteId) ?? busesRef.current[0];
+        const latestBus = busesRef.current.find((b) => b.routeId === liveRouteId) ?? busesRef.current[0];
         let nextTelemetryStopIndex = latestBus?.currentStopIndex ?? 0;
         if (latestBus && latestBus.status === 'ON_ROUTE') {
           const directed = getDirectedStops(latestBus);
@@ -15891,7 +15996,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
         setBuses((prev) =>
           prev.map((b) => {
-            if (b.routeId !== activeRouteId) return b;
+            if (b.routeId !== liveRouteId) return b;
             let nextStopIndex = b.currentStopIndex;
             let nextSegProgress = b.segmentProgress;
             if (b.status === 'ON_ROUTE') {
@@ -15924,8 +16029,8 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           }),
         );
 
-        void firebaseService.publishBusTelemetry(activeRouteId, {
-          routeId: activeRouteId,
+        void firebaseService.publishBusTelemetry(liveRouteId, {
+          routeId: liveRouteId,
           lat,
           lng,
           speedKmh,
@@ -15938,7 +16043,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         });
 
         void excelService.sendBusTelemetry({
-          routeId: activeRouteId,
+          routeId: liveRouteId,
           lat,
           lng,
           speedKmh,
@@ -18380,9 +18485,10 @@ import { MobileAlertCard } from '../notifications/MobileAlertCard';
 import { SmsMessageDrawer } from '../notifications/SmsMessageDrawer';
 
 function formatHms(totalSec: number): string {
-  const h = Math.floor(totalSec / 3600);
-  const m = Math.floor((totalSec % 3600) / 60);
-  const s = totalSec % 60;
+  const safe = Math.max(0, Math.floor(Number.isFinite(totalSec) ? totalSec : 0));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
   return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
 }
 
@@ -18440,6 +18546,7 @@ export const StudentPortal: React.FC = () => {
     toggleCrowdBackupOptIn,
     updateStudentEmail,
     resetTripBoarding,
+    tripDirection,
   } = useCommuteSimulation();
 
   const [emailDraft, setEmailDraft] = useState<string>(
@@ -19030,7 +19137,7 @@ export const StudentPortal: React.FC = () => {
     return `Bus #${routeNum} live via ${etaDetails.source} (${etaDetails.distanceText} away).`;
   })();
 
-  const studentStopObj = activeBus?.stops.find((s) => s.id === activeStudent?.pickupStopId) || activeBus?.stops[0];
+  const studentStopObj = activeBus?.stops.find((s) => s.id === activeStudent?.pickupStopId);
   const studentClusterId = activeStudent?.areaClusterId || studentStopObj?.areaClusterId || '';
   const isClusterBypassed = Boolean(
     ENABLE_AREA_SKIPPING &&
@@ -19038,11 +19145,13 @@ export const StudentPortal: React.FC = () => {
   );
   const isDownstreamBypass = Boolean(
     ENABLE_AREA_SKIPPING &&
+      tripDirection === 'MORNING_TO_CAMPUS' &&
+      studentStopObj &&
       routeOptimizationPlan?.skippedClusterIds?.length &&
       !isClusterBypassed &&
       activeBus?.stops.some(
         (s) =>
-          s.sequence < (studentStopObj?.sequence || 99) &&
+          s.sequence < studentStopObj.sequence &&
           routeOptimizationPlan.skippedClusterIds.includes(s.areaClusterId)
       )
   );
@@ -20565,7 +20674,7 @@ export const DriverConsole: React.FC = () => {
   const registeredStudentCount = Math.max(0, totalBooked - registeredFacultyCount);
   const boardedCount = Math.max(manualPassengerCount, busStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length);
   const notComingCount = busStudents.filter((s) => s.boardingStatus === 'NOT_COMING').length;
-  const waitingCount = Math.max(0, totalBooked - boardedCount - notComingCount);
+  const waitingCount = busStudents.filter((s) => s.boardingStatus !== 'ON_BOARD' && s.boardingStatus !== 'NOT_COMING').length;
 
   const currentStop = activeBus.stops[activeBus.currentStopIndex] || activeBus.stops[0];
 
@@ -20726,10 +20835,13 @@ export const DriverConsole: React.FC = () => {
           lastDepartedStopRef.current = { stopId: currentStop.id, timestampMs: Date.now() };
         }
         autoArrivedStopIdRef.current = null;
-        const stepsToAdvance = Math.min(
-          caughtStopIdx - activeBus.currentStopIndex,
-          Math.max(0, activeBus.stops.length - 1 - activeBus.currentStopIndex),
-        );
+        let stepsToAdvance = 0;
+        const limitIdx = Math.min(caughtStopIdx, activeBus.stops.length - 1);
+        for (let idx = activeBus.currentStopIndex + 1; idx <= limitIdx; idx++) {
+          if (!activeBus.stops[idx]?.isBypassed) {
+            stepsToAdvance += 1;
+          }
+        }
         for (let s = 0; s < stepsToAdvance; s++) {
           stepBusForward(activeBus.routeId);
         }
@@ -21135,23 +21247,24 @@ export const DriverConsole: React.FC = () => {
                   const stopStudents = busStudents.filter((s) => s.pickupStopId === stop.id);
                   const stopBoarded = stopStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length;
                   const isStopExpanded = expandedStopIds[stop.id] ?? isCurrent;
-                  const stopEtaMin =
+                  const stopEtaSec =
                     tripRunning && !isPassed
-                      ? Math.max(
-                          1,
-                          Math.round(
-                            calculateStopEtaSeconds(
-                              activeBus.currentLat,
-                              activeBus.currentLng,
-                              activeBus.stops,
-                              effectiveCurrentIdx,
-                              idx,
-                              activeBus.speedKmh,
-                              activeBus.trafficDelayMinutes
-                            ) / 60
-                          )
+                      ? calculateStopEtaSeconds(
+                          activeBus.currentLat,
+                          activeBus.currentLng,
+                          activeBus.stops,
+                          effectiveCurrentIdx,
+                          idx,
+                          activeBus.speedKmh,
+                          activeBus.trafficDelayMinutes
                         )
                       : null;
+                  const stopEtaLabel =
+                    stopEtaSec === null
+                      ? null
+                      : isCurrent && stopEtaSec <= 45
+                        ? 'At Stop'
+                        : `ETA ~${Math.max(1, Math.round(stopEtaSec / 60))} min`;
 
                   return (
                     <div
@@ -21195,9 +21308,9 @@ export const DriverConsole: React.FC = () => {
                             </div>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
                               {stop.areaClusterName} • Sched: {stop.scheduledMorningTime}
-                              {stopEtaMin !== null && (
+                              {stopEtaLabel !== null && (
                                 <span className="ml-1.5 font-mono font-bold text-[#4F46E5] dark:text-cyan-300">
-                                  • ETA ~{stopEtaMin} min
+                                  • {stopEtaLabel}
                                 </span>
                               )}
                             </p>
@@ -24280,6 +24393,7 @@ export const ParentPortal: React.FC = () => {
     routeOptimizationPlan,
     setAbsenceTomorrow,
     resetTripBoarding,
+    tripDirection,
   } = useCommuteSimulation();
 
   const [isAbsentTomorrow, setIsAbsentTomorrow] = useState(false);
@@ -24687,10 +24801,12 @@ export const ParentPortal: React.FC = () => {
           );
           const isDownstreamBypass = Boolean(
             ENABLE_AREA_SKIPPING &&
+            tripDirection === 'MORNING_TO_CAMPUS' &&
+            studentStop &&
             routeOptimizationPlan?.skippedClusterIds?.length &&
             !isClusterBypassed &&
             activeBus?.stops.some(
-              (s: any) => s.sequence < (studentStop?.sequence || 99) && routeOptimizationPlan.skippedClusterIds.includes(s.areaClusterId)
+              (s: any) => s.sequence < studentStop.sequence && routeOptimizationPlan.skippedClusterIds.includes(s.areaClusterId)
             )
           );
 
@@ -24733,7 +24849,7 @@ export const ParentPortal: React.FC = () => {
               ETA ({etaSource})
             </span>
             <p className="font-mono-timer text-sm font-black text-white">
-              {isTripActive ? `~${Math.max(1, Math.round(countdownSec / 60))} mins` : 'Not Started'}
+              {isTripActive ? (countdownSec <= 45 ? 'Arriving Now' : `~${Math.max(1, Math.round(countdownSec / 60))} mins`) : 'Not Started'}
             </p>
           </div>
         </div>
@@ -25093,7 +25209,7 @@ export function advanceMonotonicStopIndex(
   isGpsProjected: boolean,
   totalStops: number,
 ): number {
-  const safeTotal = Math.max(0, Math.floor(totalStops));
+  const safeTotal = Number.isFinite(totalStops) ? Math.max(0, Math.floor(totalStops)) : 0;
   if (safeTotal === 0) return 0;
   const maxIdx = safeTotal - 1;
   const safeCurr = Math.max(0, Math.min(Math.floor(currentStopIndex || 0), maxIdx));
@@ -25129,7 +25245,7 @@ export function filterAndSmoothGpsSample(
 ): { accepted: boolean; reason?: string; smoothed: GpsFixSample | null; nextBuffer: GpsFixSample[] } {
   const lat = Number(candidate.lat);
   const lng = Number(candidate.lng);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+  if (!isValidGpsCoord(lat, lng)) {
     return { accepted: false, reason: 'INVALID_COORDS', smoothed: null, nextBuffer: buffer };
   }
   const acc = candidate.accuracyM != null && Number.isFinite(Number(candidate.accuracyM)) ? Number(candidate.accuracyM) : null;
@@ -25140,10 +25256,14 @@ export function filterAndSmoothGpsSample(
   const prev = buffer.length > 0 ? buffer[buffer.length - 1] : null;
   if (prev) {
     const dtSec = (nowMs - (prev.timestampMs ?? nowMs)) / 1000;
-    if (dtSec > 0) {
-      const distM = haversineMeters(prev.lat, prev.lng, lat, lng);
+    const distM = haversineMeters(prev.lat, prev.lng, lat, lng);
+    if (dtSec <= 0) {
+      if (distM > 150) {
+        return { accepted: false, reason: 'JUMP_REJECTED', smoothed: null, nextBuffer: buffer };
+      }
+    } else {
       const speedKmh = (distM / dtSec) * 3.6;
-      // Ignore realistic GPS jitter <= 150m; reject impossible > 120 km/h long teleports
+      // Ignore realistic GPS jitter <= 150m; reject impossible > maxJumpKmh long teleports
       if (distM > 150 && speedKmh > maxJumpKmh) {
         return { accepted: false, reason: 'JUMP_REJECTED', smoothed: null, nextBuffer: buffer };
       }
@@ -25219,7 +25339,15 @@ export function buildGoogleMapsRouteUrl(
       const upcomingIntermediates = waypointStart < validStops.length - 1
         ? validStops.slice(waypointStart, -1)
         : [];
-      const selectedIntermediates = upcomingIntermediates.slice(0, MAX_WAYPOINTS);
+      let selectedIntermediates = upcomingIntermediates;
+      if (upcomingIntermediates.length > MAX_WAYPOINTS) {
+        const sampled: Array<{ lat: number; lng: number }> = [];
+        const step = (upcomingIntermediates.length - 1) / (MAX_WAYPOINTS - 1);
+        for (let i = 0; i < MAX_WAYPOINTS; i++) {
+          sampled.push(upcomingIntermediates[Math.round(i * step)]);
+        }
+        selectedIntermediates = sampled;
+      }
       const intermediateWaypoints = selectedIntermediates
         .map((s) => `${s.lat},${s.lng}`)
         .join('|');
@@ -25445,9 +25573,12 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
   const nextStopIndex = projection.segmentProgress > 0.1
     ? Math.min(Math.max(stops.length - 1, 0), projection.segmentIndex + 1)
     : Math.max(0, projection.segmentIndex);
-  const googleMapsRouteUrl = buildGoogleMapsRouteUrl(stops, {
+  const urlStops = stops.some((s) => !s.isBypassed) ? stops.filter((s) => !s.isBypassed) : stops;
+  const targetStartStopId = stops[nextStopIndex]?.id;
+  const urlStartIndex = Math.max(0, urlStops.findIndex((s) => s.id === targetStartStopId));
+  const googleMapsRouteUrl = buildGoogleMapsRouteUrl(urlStops, {
     livePosition: hasLiveGps ? { lat: activeBus.currentLat, lng: activeBus.currentLng } : null,
-    startFromStopIndex: hasLiveGps ? nextStopIndex : undefined,
+    startFromStopIndex: hasLiveGps ? urlStartIndex : undefined,
     lat: fallbackLat,
     lng: fallbackLng,
   });
@@ -25921,14 +26052,14 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                 const isPassed =
                   !isTripIdle &&
                   (st.globalIdx < localSegIdx ||
-                    (st.globalIdx === localSegIdx && segProg > 0.08));
-                const isCurrent = st.globalIdx === localSegIdx;
+                    (st.globalIdx === localSegIdx && segProg > 0.15));
+                const isCurrent = isTripIdle ? st.globalIdx === 0 : (st.globalIdx === localSegIdx && segProg <= 0.15);
                 const isHighlighted = st.id === targetHighlightStopId;
                 const isBypassed = st.isBypassed;
 
                 const nameY = st.isUpper ? st.y - 16 : st.y + 27;
                 const subY = st.isUpper ? st.y - 27 : st.y + 38;
-                const tagY = st.isUpper ? st.y - 40 : st.y + 44;
+                const tagY = st.isUpper ? st.y - 44 : st.y + 48;
 
                 return (
                   <g key={st.id} opacity={isBypassed ? 0.45 : 1}>
@@ -29959,37 +30090,33 @@ export function calculateStopEtaSeconds(
     return Math.max(0, firstLegSec);
   }
 
-  // Bus is travelling mid-segment toward stops[safeCurrentIdx + 1]: measure live leg directly to safeCurrentIdx + 1
-  const nextStop = stops[safeCurrentIdx + 1];
+  // Accumulate from live bus pos (or currentStop) through active (non-bypassed) stops strictly up to targetStopIndex
   let totalEtaSec = 0;
-  if (nextStop && !nextStop.isBypassed) {
-    const legKm = hasValidBusPos
-      ? haversineKm(currentLat, currentLng, nextStop.lat, nextStop.lng)
-      : currentStop
-        ? haversineKm(currentStop.lat, currentStop.lng, nextStop.lat, nextStop.lng)
-        : 0;
-    const legDriveSec = ((legKm * roadMultiplier) / effectiveSpeed) * 3600;
-    totalEtaSec += legDriveSec + 35 + segmentTrafficSec;
-  }
+  let prevLat = hasValidBusPos ? currentLat : currentStop.lat;
+  let prevLng = hasValidBusPos ? currentLng : currentStop.lng;
+  let prevId = hasValidBusPos ? null : currentStop.id;
+  let usedBusPos = hasValidBusPos;
 
-  // Strictly accumulate every remaining downstream stop segment so ETAs stay monotonic
-  for (let i = safeCurrentIdx + 1; i < targetStopIndex; i++) {
-    const fromStop = stops[i];
-    const toStop = stops[i + 1];
-    if (!fromStop || !toStop) continue;
-    if (toStop.isBypassed) continue;
+  for (let i = safeCurrentIdx + 1; i <= targetStopIndex; i++) {
+    const toStop = stops[i];
+    if (!toStop || toStop.isBypassed) continue;
 
-    const segmentKey = `${fromStop.id}->${toStop.id}`;
-    const learned = learnedSegmentMedians?.[segmentKey];
+    const segmentKey = !usedBusPos && prevId ? `${prevId}->${toStop.id}` : null;
+    const learned = segmentKey ? learnedSegmentMedians?.[segmentKey] : undefined;
 
     if (learned && learned.sampleCount >= 3) {
       totalEtaSec += learned.medianSec;
     } else {
-      const segKm = haversineKm(fromStop.lat, fromStop.lng, toStop.lat, toStop.lng);
+      const segKm = haversineKm(prevLat, prevLng, toStop.lat, toStop.lng);
       const segDriveSec = ((segKm * roadMultiplier) / effectiveSpeed) * 3600;
       const dwellSec = 35;
       totalEtaSec += segDriveSec + dwellSec + segmentTrafficSec;
     }
+
+    prevLat = toStop.lat;
+    prevLng = toStop.lng;
+    prevId = toStop.id;
+    usedBusPos = false;
   }
 
   return Math.max(30, Math.round(totalEtaSec));
@@ -30076,7 +30203,7 @@ export async function getGoogleMapsLiveEta(
   distanceText: string;
   source: 'GOOGLE_MAPS_DIRECTIONS' | 'GOOGLE_MAPS_TRAFFIC_ENGINE';
 }> {
-  if (window.google?.maps?.DirectionsService) {
+  if (typeof window !== 'undefined' && window.google?.maps?.DirectionsService) {
     try {
       const ds = new window.google.maps.DirectionsService();
       const res = await new Promise<any>((resolve) => {
@@ -30117,9 +30244,9 @@ export async function getGoogleMapsLiveEta(
   const distKm = Number(haversineKm(origin.lat, origin.lng, destination.lat, destination.lng).toFixed(2));
   const roadMultiplier = 1.28; // NH-163 Warangal highway arterial turn factor
   const actualRoadKm = distKm * roadMultiplier;
-  const effectiveSpeed = Math.max(18, speedKmh || 34);
+  const effectiveSpeed = Math.max(18, Number.isFinite(speedKmh) ? speedKmh : 34);
   const travelTimeSec = Math.round((actualRoadKm / effectiveSpeed) * 3600);
-  const trafficDelaySec = trafficDelayMinutes * 60;
+  const trafficDelaySec = Math.max(0, Number.isFinite(trafficDelayMinutes) ? trafficDelayMinutes : 0) * 60;
   const totalSec = Math.max(45, travelTimeSec + trafficDelaySec);
 
   return {
@@ -31687,10 +31814,12 @@ export interface WatchdogCallbacks {
 
 class CommuteSafetyEngine {
   private activeWatchStop: (() => void) | null = null;
+  private watchGeneration = 0;
   private hasFired1KmWakeUp = false;
   private hasEnteredDropGeofence = false;
   private minDistanceToDropMeters = Infinity;
   private prevDistanceToDropMeters: number | null = null;
+  private lowSpeedAnchorDistanceMeters: number | null = null;
   private lowSpeedStartTime: number | null = null;
 
   public startStudentSafetyWatch(
@@ -31701,16 +31830,19 @@ class CommuteSafetyEngine {
   ): void {
     // Reset trip state flags
     this.stopSafetyWatch();
+    const gen = ++this.watchGeneration;
     this.hasFired1KmWakeUp = false;
     this.hasEnteredDropGeofence = false;
     this.minDistanceToDropMeters = Infinity;
     this.prevDistanceToDropMeters = null;
+    this.lowSpeedAnchorDistanceMeters = null;
     this.lowSpeedStartTime = null;
 
     console.log(`[SafetyEngine] Activated watchdog for ${student.name} -> Target Stop: ${targetDropStop.name}`);
 
     // Watch student's live phone GPS coordinates
     void nativeDeviceService.watchLiveGps((lat, lng, speedKmh) => {
+      if (this.watchGeneration !== gen) return;
       // 1. Distance to assigned drop stop
       const distToDropMeters = this.distanceMeters(
         lat,
@@ -31790,13 +31922,15 @@ class CommuteSafetyEngine {
       const busLoc = callbacks.getBusLocation ? callbacks.getBusLocation() : null;
       const isSeparatedFromBus = busLoc ? this.distanceMeters(lat, lng, busLoc.lat, busLoc.lng) >= 60 : false;
 
+      const anchorDist = this.lowSpeedAnchorDistanceMeters ?? this.prevDistanceToDropMeters;
       const isDistanceStagnantOrIncreasing =
-        this.prevDistanceToDropMeters !== null &&
-        distToDropMeters >= this.prevDistanceToDropMeters - 15;
+        anchorDist !== null &&
+        distToDropMeters >= anchorDist - 25;
 
       if (earlierStop && speedKmh < 4 && isSeparatedFromBus && isDistanceStagnantOrIncreasing) {
         if (!this.lowSpeedStartTime) {
           this.lowSpeedStartTime = Date.now();
+          this.lowSpeedAnchorDistanceMeters = distToDropMeters;
         } else if (Date.now() - this.lowSpeedStartTime > 90000) {
           // 90 seconds of pedestrian speed at an earlier stop with non-progressing distance
           callbacks.onEarlyExitAlert(earlierStop.name);
@@ -31817,14 +31951,20 @@ class CommuteSafetyEngine {
         }
       } else {
         this.lowSpeedStartTime = null;
+        this.lowSpeedAnchorDistanceMeters = null;
       }
       this.prevDistanceToDropMeters = distToDropMeters;
     }).then((stop) => {
+      if (this.watchGeneration !== gen) {
+        stop();
+        return;
+      }
       this.activeWatchStop = stop;
     });
   }
 
   public stopSafetyWatch(): void {
+    this.watchGeneration += 1;
     if (this.activeWatchStop) {
       this.activeWatchStop();
       this.activeWatchStop = null;

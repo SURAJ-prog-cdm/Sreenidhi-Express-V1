@@ -181,37 +181,33 @@ export function calculateStopEtaSeconds(
     return Math.max(0, firstLegSec);
   }
 
-  // Bus is travelling mid-segment toward stops[safeCurrentIdx + 1]: measure live leg directly to safeCurrentIdx + 1
-  const nextStop = stops[safeCurrentIdx + 1];
+  // Accumulate from live bus pos (or currentStop) through active (non-bypassed) stops strictly up to targetStopIndex
   let totalEtaSec = 0;
-  if (nextStop && !nextStop.isBypassed) {
-    const legKm = hasValidBusPos
-      ? haversineKm(currentLat, currentLng, nextStop.lat, nextStop.lng)
-      : currentStop
-        ? haversineKm(currentStop.lat, currentStop.lng, nextStop.lat, nextStop.lng)
-        : 0;
-    const legDriveSec = ((legKm * roadMultiplier) / effectiveSpeed) * 3600;
-    totalEtaSec += legDriveSec + 35 + segmentTrafficSec;
-  }
+  let prevLat = hasValidBusPos ? currentLat : currentStop.lat;
+  let prevLng = hasValidBusPos ? currentLng : currentStop.lng;
+  let prevId = hasValidBusPos ? null : currentStop.id;
+  let usedBusPos = hasValidBusPos;
 
-  // Strictly accumulate every remaining downstream stop segment so ETAs stay monotonic
-  for (let i = safeCurrentIdx + 1; i < targetStopIndex; i++) {
-    const fromStop = stops[i];
-    const toStop = stops[i + 1];
-    if (!fromStop || !toStop) continue;
-    if (toStop.isBypassed) continue;
+  for (let i = safeCurrentIdx + 1; i <= targetStopIndex; i++) {
+    const toStop = stops[i];
+    if (!toStop || toStop.isBypassed) continue;
 
-    const segmentKey = `${fromStop.id}->${toStop.id}`;
-    const learned = learnedSegmentMedians?.[segmentKey];
+    const segmentKey = !usedBusPos && prevId ? `${prevId}->${toStop.id}` : null;
+    const learned = segmentKey ? learnedSegmentMedians?.[segmentKey] : undefined;
 
     if (learned && learned.sampleCount >= 3) {
       totalEtaSec += learned.medianSec;
     } else {
-      const segKm = haversineKm(fromStop.lat, fromStop.lng, toStop.lat, toStop.lng);
+      const segKm = haversineKm(prevLat, prevLng, toStop.lat, toStop.lng);
       const segDriveSec = ((segKm * roadMultiplier) / effectiveSpeed) * 3600;
       const dwellSec = 35;
       totalEtaSec += segDriveSec + dwellSec + segmentTrafficSec;
     }
+
+    prevLat = toStop.lat;
+    prevLng = toStop.lng;
+    prevId = toStop.id;
+    usedBusPos = false;
   }
 
   return Math.max(30, Math.round(totalEtaSec));
@@ -298,7 +294,7 @@ export async function getGoogleMapsLiveEta(
   distanceText: string;
   source: 'GOOGLE_MAPS_DIRECTIONS' | 'GOOGLE_MAPS_TRAFFIC_ENGINE';
 }> {
-  if (window.google?.maps?.DirectionsService) {
+  if (typeof window !== 'undefined' && window.google?.maps?.DirectionsService) {
     try {
       const ds = new window.google.maps.DirectionsService();
       const res = await new Promise<any>((resolve) => {
@@ -339,9 +335,9 @@ export async function getGoogleMapsLiveEta(
   const distKm = Number(haversineKm(origin.lat, origin.lng, destination.lat, destination.lng).toFixed(2));
   const roadMultiplier = 1.28; // NH-163 Warangal highway arterial turn factor
   const actualRoadKm = distKm * roadMultiplier;
-  const effectiveSpeed = Math.max(18, speedKmh || 34);
+  const effectiveSpeed = Math.max(18, Number.isFinite(speedKmh) ? speedKmh : 34);
   const travelTimeSec = Math.round((actualRoadKm / effectiveSpeed) * 3600);
-  const trafficDelaySec = trafficDelayMinutes * 60;
+  const trafficDelaySec = Math.max(0, Number.isFinite(trafficDelayMinutes) ? trafficDelayMinutes : 0) * 60;
   const totalSec = Math.max(45, travelTimeSec + trafficDelaySec);
 
   return {

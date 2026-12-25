@@ -172,9 +172,12 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
   const nextStopIndex = projection.segmentProgress > 0.1
     ? Math.min(Math.max(stops.length - 1, 0), projection.segmentIndex + 1)
     : Math.max(0, projection.segmentIndex);
-  const googleMapsRouteUrl = buildGoogleMapsRouteUrl(stops, {
+  const urlStops = stops.some((s) => !s.isBypassed) ? stops.filter((s) => !s.isBypassed) : stops;
+  const targetStartStopId = stops[nextStopIndex]?.id;
+  const urlStartIndex = Math.max(0, urlStops.findIndex((s) => s.id === targetStartStopId));
+  const googleMapsRouteUrl = buildGoogleMapsRouteUrl(urlStops, {
     livePosition: hasLiveGps ? { lat: activeBus.currentLat, lng: activeBus.currentLng } : null,
-    startFromStopIndex: hasLiveGps ? nextStopIndex : undefined,
+    startFromStopIndex: hasLiveGps ? urlStartIndex : undefined,
     lat: fallbackLat,
     lng: fallbackLng,
   });
@@ -648,14 +651,14 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                 const isPassed =
                   !isTripIdle &&
                   (st.globalIdx < localSegIdx ||
-                    (st.globalIdx === localSegIdx && segProg > 0.08));
-                const isCurrent = st.globalIdx === localSegIdx;
+                    (st.globalIdx === localSegIdx && segProg > 0.15));
+                const isCurrent = isTripIdle ? st.globalIdx === 0 : (st.globalIdx === localSegIdx && segProg <= 0.15);
                 const isHighlighted = st.id === targetHighlightStopId;
                 const isBypassed = st.isBypassed;
 
                 const nameY = st.isUpper ? st.y - 16 : st.y + 27;
                 const subY = st.isUpper ? st.y - 27 : st.y + 38;
-                const tagY = st.isUpper ? st.y - 40 : st.y + 44;
+                const tagY = st.isUpper ? st.y - 44 : st.y + 48;
 
                 return (
                   <g key={st.id} opacity={isBypassed ? 0.45 : 1}>

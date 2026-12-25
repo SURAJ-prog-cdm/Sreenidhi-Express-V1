@@ -396,7 +396,7 @@ export const DriverConsole: React.FC = () => {
   const registeredStudentCount = Math.max(0, totalBooked - registeredFacultyCount);
   const boardedCount = Math.max(manualPassengerCount, busStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length);
   const notComingCount = busStudents.filter((s) => s.boardingStatus === 'NOT_COMING').length;
-  const waitingCount = Math.max(0, totalBooked - boardedCount - notComingCount);
+  const waitingCount = busStudents.filter((s) => s.boardingStatus !== 'ON_BOARD' && s.boardingStatus !== 'NOT_COMING').length;
 
   const currentStop = activeBus.stops[activeBus.currentStopIndex] || activeBus.stops[0];
 
@@ -557,10 +557,13 @@ export const DriverConsole: React.FC = () => {
           lastDepartedStopRef.current = { stopId: currentStop.id, timestampMs: Date.now() };
         }
         autoArrivedStopIdRef.current = null;
-        const stepsToAdvance = Math.min(
-          caughtStopIdx - activeBus.currentStopIndex,
-          Math.max(0, activeBus.stops.length - 1 - activeBus.currentStopIndex),
-        );
+        let stepsToAdvance = 0;
+        const limitIdx = Math.min(caughtStopIdx, activeBus.stops.length - 1);
+        for (let idx = activeBus.currentStopIndex + 1; idx <= limitIdx; idx++) {
+          if (!activeBus.stops[idx]?.isBypassed) {
+            stepsToAdvance += 1;
+          }
+        }
         for (let s = 0; s < stepsToAdvance; s++) {
           stepBusForward(activeBus.routeId);
         }
@@ -966,23 +969,24 @@ export const DriverConsole: React.FC = () => {
                   const stopStudents = busStudents.filter((s) => s.pickupStopId === stop.id);
                   const stopBoarded = stopStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length;
                   const isStopExpanded = expandedStopIds[stop.id] ?? isCurrent;
-                  const stopEtaMin =
+                  const stopEtaSec =
                     tripRunning && !isPassed
-                      ? Math.max(
-                          1,
-                          Math.round(
-                            calculateStopEtaSeconds(
-                              activeBus.currentLat,
-                              activeBus.currentLng,
-                              activeBus.stops,
-                              effectiveCurrentIdx,
-                              idx,
-                              activeBus.speedKmh,
-                              activeBus.trafficDelayMinutes
-                            ) / 60
-                          )
+                      ? calculateStopEtaSeconds(
+                          activeBus.currentLat,
+                          activeBus.currentLng,
+                          activeBus.stops,
+                          effectiveCurrentIdx,
+                          idx,
+                          activeBus.speedKmh,
+                          activeBus.trafficDelayMinutes
                         )
                       : null;
+                  const stopEtaLabel =
+                    stopEtaSec === null
+                      ? null
+                      : isCurrent && stopEtaSec <= 45
+                        ? 'At Stop'
+                        : `ETA ~${Math.max(1, Math.round(stopEtaSec / 60))} min`;
 
                   return (
                     <div
@@ -1026,9 +1030,9 @@ export const DriverConsole: React.FC = () => {
                             </div>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
                               {stop.areaClusterName} • Sched: {stop.scheduledMorningTime}
-                              {stopEtaMin !== null && (
+                              {stopEtaLabel !== null && (
                                 <span className="ml-1.5 font-mono font-bold text-[#4F46E5] dark:text-cyan-300">
-                                  • ETA ~{stopEtaMin} min
+                                  • {stopEtaLabel}
                                 </span>
                               )}
                             </p>

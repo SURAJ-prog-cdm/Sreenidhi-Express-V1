@@ -156,7 +156,7 @@ export function advanceMonotonicStopIndex(
   isGpsProjected: boolean,
   totalStops: number,
 ): number {
-  const safeTotal = Math.max(0, Math.floor(totalStops));
+  const safeTotal = Number.isFinite(totalStops) ? Math.max(0, Math.floor(totalStops)) : 0;
   if (safeTotal === 0) return 0;
   const maxIdx = safeTotal - 1;
   const safeCurr = Math.max(0, Math.min(Math.floor(currentStopIndex || 0), maxIdx));
@@ -192,7 +192,7 @@ export function filterAndSmoothGpsSample(
 ): { accepted: boolean; reason?: string; smoothed: GpsFixSample | null; nextBuffer: GpsFixSample[] } {
   const lat = Number(candidate.lat);
   const lng = Number(candidate.lng);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+  if (!isValidGpsCoord(lat, lng)) {
     return { accepted: false, reason: 'INVALID_COORDS', smoothed: null, nextBuffer: buffer };
   }
   const acc = candidate.accuracyM != null && Number.isFinite(Number(candidate.accuracyM)) ? Number(candidate.accuracyM) : null;
@@ -203,10 +203,14 @@ export function filterAndSmoothGpsSample(
   const prev = buffer.length > 0 ? buffer[buffer.length - 1] : null;
   if (prev) {
     const dtSec = (nowMs - (prev.timestampMs ?? nowMs)) / 1000;
-    if (dtSec > 0) {
-      const distM = haversineMeters(prev.lat, prev.lng, lat, lng);
+    const distM = haversineMeters(prev.lat, prev.lng, lat, lng);
+    if (dtSec <= 0) {
+      if (distM > 150) {
+        return { accepted: false, reason: 'JUMP_REJECTED', smoothed: null, nextBuffer: buffer };
+      }
+    } else {
       const speedKmh = (distM / dtSec) * 3.6;
-      // Ignore realistic GPS jitter <= 150m; reject impossible > 120 km/h long teleports
+      // Ignore realistic GPS jitter <= 150m; reject impossible > maxJumpKmh long teleports
       if (distM > 150 && speedKmh > maxJumpKmh) {
         return { accepted: false, reason: 'JUMP_REJECTED', smoothed: null, nextBuffer: buffer };
       }
@@ -282,7 +286,15 @@ export function buildGoogleMapsRouteUrl(
       const upcomingIntermediates = waypointStart < validStops.length - 1
         ? validStops.slice(waypointStart, -1)
         : [];
-      const selectedIntermediates = upcomingIntermediates.slice(0, MAX_WAYPOINTS);
+      let selectedIntermediates = upcomingIntermediates;
+      if (upcomingIntermediates.length > MAX_WAYPOINTS) {
+        const sampled: Array<{ lat: number; lng: number }> = [];
+        const step = (upcomingIntermediates.length - 1) / (MAX_WAYPOINTS - 1);
+        for (let i = 0; i < MAX_WAYPOINTS; i++) {
+          sampled.push(upcomingIntermediates[Math.round(i * step)]);
+        }
+        selectedIntermediates = sampled;
+      }
       const intermediateWaypoints = selectedIntermediates
         .map((s) => `${s.lat},${s.lng}`)
         .join('|');

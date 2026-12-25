@@ -14,10 +14,12 @@ export interface WatchdogCallbacks {
 
 class CommuteSafetyEngine {
   private activeWatchStop: (() => void) | null = null;
+  private watchGeneration = 0;
   private hasFired1KmWakeUp = false;
   private hasEnteredDropGeofence = false;
   private minDistanceToDropMeters = Infinity;
   private prevDistanceToDropMeters: number | null = null;
+  private lowSpeedAnchorDistanceMeters: number | null = null;
   private lowSpeedStartTime: number | null = null;
 
   public startStudentSafetyWatch(
@@ -28,16 +30,19 @@ class CommuteSafetyEngine {
   ): void {
     // Reset trip state flags
     this.stopSafetyWatch();
+    const gen = ++this.watchGeneration;
     this.hasFired1KmWakeUp = false;
     this.hasEnteredDropGeofence = false;
     this.minDistanceToDropMeters = Infinity;
     this.prevDistanceToDropMeters = null;
+    this.lowSpeedAnchorDistanceMeters = null;
     this.lowSpeedStartTime = null;
 
     console.log(`[SafetyEngine] Activated watchdog for ${student.name} -> Target Stop: ${targetDropStop.name}`);
 
     // Watch student's live phone GPS coordinates
     void nativeDeviceService.watchLiveGps((lat, lng, speedKmh) => {
+      if (this.watchGeneration !== gen) return;
       // 1. Distance to assigned drop stop
       const distToDropMeters = this.distanceMeters(
         lat,
@@ -117,13 +122,15 @@ class CommuteSafetyEngine {
       const busLoc = callbacks.getBusLocation ? callbacks.getBusLocation() : null;
       const isSeparatedFromBus = busLoc ? this.distanceMeters(lat, lng, busLoc.lat, busLoc.lng) >= 60 : false;
 
+      const anchorDist = this.lowSpeedAnchorDistanceMeters ?? this.prevDistanceToDropMeters;
       const isDistanceStagnantOrIncreasing =
-        this.prevDistanceToDropMeters !== null &&
-        distToDropMeters >= this.prevDistanceToDropMeters - 15;
+        anchorDist !== null &&
+        distToDropMeters >= anchorDist - 25;
 
       if (earlierStop && speedKmh < 4 && isSeparatedFromBus && isDistanceStagnantOrIncreasing) {
         if (!this.lowSpeedStartTime) {
           this.lowSpeedStartTime = Date.now();
+          this.lowSpeedAnchorDistanceMeters = distToDropMeters;
         } else if (Date.now() - this.lowSpeedStartTime > 90000) {
           // 90 seconds of pedestrian speed at an earlier stop with non-progressing distance
           callbacks.onEarlyExitAlert(earlierStop.name);
@@ -144,14 +151,20 @@ class CommuteSafetyEngine {
         }
       } else {
         this.lowSpeedStartTime = null;
+        this.lowSpeedAnchorDistanceMeters = null;
       }
       this.prevDistanceToDropMeters = distToDropMeters;
     }).then((stop) => {
+      if (this.watchGeneration !== gen) {
+        stop();
+        return;
+      }
       this.activeWatchStop = stop;
     });
   }
 
   public stopSafetyWatch(): void {
+    this.watchGeneration += 1;
     if (this.activeWatchStop) {
       this.activeWatchStop();
       this.activeWatchStop = null;
