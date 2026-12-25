@@ -123,7 +123,7 @@ export const ParentPortal: React.FC = () => {
       let finalSource = 'Live GPS + Road ETA';
       const hasLearned = Object.keys(learnedMedians).length > 0;
 
-      if (res.source === 'GOOGLE_MAPS_DIRECTIONS') {
+      if (res.source === 'GOOGLE_MAPS_DIRECTIONS' && safeTargetIndex > liveStopIdx) {
         finalSeconds = res.seconds;
         finalSource = 'Google Maps Directions';
       } else if (hasLearned) {

@@ -650,12 +650,15 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   // Real-time GPS safety watchdog: oversleep and early-exit detection for active commuters
   useEffect(() => {
+    const watchedRouteId = activeBus.routeId;
     if (currentUser?.role === 'STUDENT' && activeStudent?.boardingStatus === 'ON_BOARD') {
+      const targetBus = busesRef.current.find((b) => b.routeId === watchedRouteId) ?? activeBus;
+      const directed = getDirectedStops(targetBus);
       const dropStop =
-        activeBus.stops.find((s) => s.id === activeStudent.defaultDropStopId) ||
-        activeBus.stops[activeBus.stops.length - 1];
+        directed.find((s) => s.id === activeStudent.defaultDropStopId) ||
+        directed[directed.length - 1];
       if (dropStop) {
-        commuteSafetyEngine.startStudentSafetyWatch(activeStudent, dropStop, activeBus.stops, {
+        commuteSafetyEngine.startStudentSafetyWatch(activeStudent, dropStop, directed, {
           onWakeUpAlert: (stopName, dist) => {
             pushToast('info', 'Wake-Up Alarm', `Approaching ${stopName} (~${dist}m). Prepare to alight.`);
           },
@@ -665,7 +668,10 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           onEarlyExitAlert: (stopName) => {
             pushToast('info', 'Early Alight Recorded', `Unscheduled early exit recorded at ${stopName}.`);
           },
-          getBusLocation: () => ({ lat: activeBus.currentLat, lng: activeBus.currentLng }),
+          getBusLocation: () => {
+            const live = busesRef.current.find((b) => b.routeId === watchedRouteId);
+            return live ? { lat: live.currentLat, lng: live.currentLng } : null;
+          },
         });
       }
     } else {
@@ -674,7 +680,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     return () => {
       commuteSafetyEngine.stopSafetyWatch();
     };
-  }, [currentUser?.role, activeStudent?.boardingStatus, activeStudent?.defaultDropStopId, activeBus.stops]);
+  }, [currentUser?.role, activeStudent?.boardingStatus, activeStudent?.defaultDropStopId, activeBus.routeId, tripDirection, getDirectedStops]);
 
   const getBusOccupiedSeats = useCallback(
     (routeId: string) => {
@@ -804,7 +810,15 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             nextIdx++;
           }
           if (nextIdx >= directedStops.length) {
-            nextIdx = IS_DEMO_MODE ? 0 : Math.max(0, directedStops.length - 1);
+            if (IS_DEMO_MODE) {
+              nextIdx = 0;
+            } else {
+              let lastActive = directedStops.length - 1;
+              while (lastActive > 0 && directedStops[lastActive].isBypassed) {
+                lastActive--;
+              }
+              nextIdx = lastActive;
+            }
           }
 
           const stop = directedStops[nextIdx];

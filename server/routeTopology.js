@@ -776,7 +776,7 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
     for (const stop of route.stops) {
       for (const alias of stop.aliases || []) {
         const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-        if (lower === aliasNorm) {
+        if (lower.length > 0 && lower === aliasNorm) {
           return {
             stopId: stop.id,
             stopName: stop.name,
@@ -824,7 +824,11 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
   for (const [rKey, rObj] of Object.entries(ROUTE_TOPOLOGY)) {
     if (rKey === normRoute) continue;
     for (const stop of rObj.stops) {
-      if (stop.id.toLowerCase() === raw.toLowerCase()) {
+      if (
+        stop.id.toLowerCase() === raw.toLowerCase() ||
+        stop.name.toLowerCase() === raw.toLowerCase() ||
+        stop.shortName.toLowerCase() === raw.toLowerCase()
+      ) {
         return {
           stopId: stop.id,
           stopName: stop.name,

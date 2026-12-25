@@ -173,8 +173,14 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
     ? Math.min(Math.max(stops.length - 1, 0), projection.segmentIndex + 1)
     : Math.max(0, projection.segmentIndex);
   const urlStops = stops.some((s) => !s.isBypassed) ? stops.filter((s) => !s.isBypassed) : stops;
-  const targetStartStopId = stops[nextStopIndex]?.id;
-  const urlStartIndex = Math.max(0, urlStops.findIndex((s) => s.id === targetStartStopId));
+  let urlStartIndex = Math.max(0, urlStops.length - 1);
+  for (let i = nextStopIndex; i < stops.length; i++) {
+    const foundIdx = urlStops.findIndex((s) => s.id === stops[i].id);
+    if (foundIdx >= 0) {
+      urlStartIndex = foundIdx;
+      break;
+    }
+  }
   const googleMapsRouteUrl = buildGoogleMapsRouteUrl(urlStops, {
     livePosition: hasLiveGps ? { lat: activeBus.currentLat, lng: activeBus.currentLng } : null,
     startFromStopIndex: hasLiveGps ? urlStartIndex : undefined,

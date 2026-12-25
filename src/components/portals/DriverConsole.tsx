@@ -1219,16 +1219,24 @@ export const DriverConsole: React.FC = () => {
 
               {(() => {
                 const activeStops = activeBus.stops.filter((s) => !s.isBypassed);
+                const targetUrlStops = activeStops.length > 0 ? activeStops : activeBus.stops;
+                const rawCurrIdx = Math.max(0, activeBus.currentStopIndex || 0);
+                let mappedStartIdx = Math.max(0, targetUrlStops.length - 1);
+                for (let i = rawCurrIdx; i < activeBus.stops.length; i++) {
+                  const foundIdx = targetUrlStops.findIndex((s) => s.id === activeBus.stops[i].id);
+                  if (foundIdx >= 0) {
+                    mappedStartIdx = foundIdx;
+                    break;
+                  }
+                }
                 const googleMapsUrl = buildGoogleMapsRouteUrl(
-                  activeStops.length > 0 ? activeStops : activeBus.stops,
+                  targetUrlStops,
                   {
                     livePosition:
                       tripRunning || livePhoneGpsActive
                         ? { lat: activeBus.currentLat, lng: activeBus.currentLng }
                         : null,
-                    startFromStopIndex: tripRunning
-                      ? Math.max(0, activeBus.currentStopIndex || 0)
-                      : undefined,
+                    startFromStopIndex: tripRunning ? mappedStartIdx : undefined,
                     lat: activeBus.currentLat,
                     lng: activeBus.currentLng,
                   }

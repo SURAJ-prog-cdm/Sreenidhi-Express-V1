@@ -2965,6 +2965,8 @@ test('v20.6.3 math & logic hardening: ETA bypassed-leg, 0 km/h speed, routeTopol
   // 4. resolveStopForStudent cross-route reachability & generic word rejection
   const cross = resolveStopForStudent('UNASSIGNED', 'Tarnaka Junction', { allowCrossRoute: true });
   assert.ok(cross && cross.stopId === 'r14-s2');
+  const crossCanonical = resolveStopForStudent('UNASSIGNED', 'Sreenidhi University Campus', { allowSubstring: false, allowCrossRoute: true });
+  assert.ok(crossCanonical && crossCanonical.stopName === 'Sreenidhi University Campus');
   assert.equal(resolveStopForStudent('route-51', 'metro'), null);
 
   // 5. dbExtras: getPendingStopStudentCount ignores unverified users, bulkImportRiders doesn't hide unmapped under 'CENTRAL'

@@ -2151,7 +2151,7 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
     for (const stop of route.stops) {
       for (const alias of stop.aliases || []) {
         const aliasNorm = alias.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
-        if (lower === aliasNorm) {
+        if (lower.length > 0 && lower === aliasNorm) {
           return {
             stopId: stop.id,
             stopName: stop.name,
@@ -2199,7 +2199,11 @@ export function resolveStopForStudent(routeId, pickupStopText, { allowSubstring 
   for (const [rKey, rObj] of Object.entries(ROUTE_TOPOLOGY)) {
     if (rKey === normRoute) continue;
     for (const stop of rObj.stops) {
-      if (stop.id.toLowerCase() === raw.toLowerCase()) {
+      if (
+        stop.id.toLowerCase() === raw.toLowerCase() ||
+        stop.name.toLowerCase() === raw.toLowerCase() ||
+        stop.shortName.toLowerCase() === raw.toLowerCase()
+      ) {
         return {
           stopId: stop.id,
           stopName: stop.name,
@@ -12051,6 +12055,8 @@ test('v20.6.3 math & logic hardening: ETA bypassed-leg, 0 km/h speed, routeTopol
   // 4. resolveStopForStudent cross-route reachability & generic word rejection
   const cross = resolveStopForStudent('UNASSIGNED', 'Tarnaka Junction', { allowCrossRoute: true });
   assert.ok(cross && cross.stopId === 'r14-s2');
+  const crossCanonical = resolveStopForStudent('UNASSIGNED', 'Sreenidhi University Campus', { allowSubstring: false, allowCrossRoute: true });
+  assert.ok(crossCanonical && crossCanonical.stopName === 'Sreenidhi University Campus');
   assert.equal(resolveStopForStudent('route-51', 'metro'), null);
 
   // 5. dbExtras: getPendingStopStudentCount ignores unverified users, bulkImportRiders doesn't hide unmapped under 'CENTRAL'
@@ -14655,12 +14661,15 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   // Real-time GPS safety watchdog: oversleep and early-exit detection for active commuters
   useEffect(() => {
+    const watchedRouteId = activeBus.routeId;
     if (currentUser?.role === 'STUDENT' && activeStudent?.boardingStatus === 'ON_BOARD') {
+      const targetBus = busesRef.current.find((b) => b.routeId === watchedRouteId) ?? activeBus;
+      const directed = getDirectedStops(targetBus);
       const dropStop =
-        activeBus.stops.find((s) => s.id === activeStudent.defaultDropStopId) ||
-        activeBus.stops[activeBus.stops.length - 1];
+        directed.find((s) => s.id === activeStudent.defaultDropStopId) ||
+        directed[directed.length - 1];
       if (dropStop) {
-        commuteSafetyEngine.startStudentSafetyWatch(activeStudent, dropStop, activeBus.stops, {
+        commuteSafetyEngine.startStudentSafetyWatch(activeStudent, dropStop, directed, {
           onWakeUpAlert: (stopName, dist) => {
             pushToast('info', 'Wake-Up Alarm', `Approaching ${stopName} (~${dist}m). Prepare to alight.`);
           },
@@ -14670,7 +14679,10 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           onEarlyExitAlert: (stopName) => {
             pushToast('info', 'Early Alight Recorded', `Unscheduled early exit recorded at ${stopName}.`);
           },
-          getBusLocation: () => ({ lat: activeBus.currentLat, lng: activeBus.currentLng }),
+          getBusLocation: () => {
+            const live = busesRef.current.find((b) => b.routeId === watchedRouteId);
+            return live ? { lat: live.currentLat, lng: live.currentLng } : null;
+          },
         });
       }
     } else {
@@ -14679,7 +14691,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     return () => {
       commuteSafetyEngine.stopSafetyWatch();
     };
-  }, [currentUser?.role, activeStudent?.boardingStatus, activeStudent?.defaultDropStopId, activeBus.stops]);
+  }, [currentUser?.role, activeStudent?.boardingStatus, activeStudent?.defaultDropStopId, activeBus.routeId, tripDirection, getDirectedStops]);
 
   const getBusOccupiedSeats = useCallback(
     (routeId: string) => {
@@ -14809,7 +14821,15 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             nextIdx++;
           }
           if (nextIdx >= directedStops.length) {
-            nextIdx = IS_DEMO_MODE ? 0 : Math.max(0, directedStops.length - 1);
+            if (IS_DEMO_MODE) {
+              nextIdx = 0;
+            } else {
+              let lastActive = directedStops.length - 1;
+              while (lastActive > 0 && directedStops[lastActive].isBypassed) {
+                lastActive--;
+              }
+              nextIdx = lastActive;
+            }
           }
 
           const stop = directedStops[nextIdx];
@@ -18800,7 +18820,7 @@ export const StudentPortal: React.FC = () => {
       let finalSource = 'Live GPS + Road ETA';
       const hasLearned = Object.keys(learnedMedians).length > 0;
 
-      if (res.source === 'GOOGLE_MAPS_DIRECTIONS') {
+      if (res.source === 'GOOGLE_MAPS_DIRECTIONS' && safeTargetIndex > liveStopIdx) {
         finalSeconds = res.seconds;
         finalSource = 'Google Maps Directions';
       } else if (hasLearned) {
@@ -21497,16 +21517,24 @@ export const DriverConsole: React.FC = () => {
 
               {(() => {
                 const activeStops = activeBus.stops.filter((s) => !s.isBypassed);
+                const targetUrlStops = activeStops.length > 0 ? activeStops : activeBus.stops;
+                const rawCurrIdx = Math.max(0, activeBus.currentStopIndex || 0);
+                let mappedStartIdx = Math.max(0, targetUrlStops.length - 1);
+                for (let i = rawCurrIdx; i < activeBus.stops.length; i++) {
+                  const foundIdx = targetUrlStops.findIndex((s) => s.id === activeBus.stops[i].id);
+                  if (foundIdx >= 0) {
+                    mappedStartIdx = foundIdx;
+                    break;
+                  }
+                }
                 const googleMapsUrl = buildGoogleMapsRouteUrl(
-                  activeStops.length > 0 ? activeStops : activeBus.stops,
+                  targetUrlStops,
                   {
                     livePosition:
                       tripRunning || livePhoneGpsActive
                         ? { lat: activeBus.currentLat, lng: activeBus.currentLng }
                         : null,
-                    startFromStopIndex: tripRunning
-                      ? Math.max(0, activeBus.currentStopIndex || 0)
-                      : undefined,
+                    startFromStopIndex: tripRunning ? mappedStartIdx : undefined,
                     lat: activeBus.currentLat,
                     lng: activeBus.currentLng,
                   }
@@ -24484,7 +24512,7 @@ export const ParentPortal: React.FC = () => {
       let finalSource = 'Live GPS + Road ETA';
       const hasLearned = Object.keys(learnedMedians).length > 0;
 
-      if (res.source === 'GOOGLE_MAPS_DIRECTIONS') {
+      if (res.source === 'GOOGLE_MAPS_DIRECTIONS' && safeTargetIndex > liveStopIdx) {
         finalSeconds = res.seconds;
         finalSource = 'Google Maps Directions';
       } else if (hasLearned) {
@@ -25574,8 +25602,14 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
     ? Math.min(Math.max(stops.length - 1, 0), projection.segmentIndex + 1)
     : Math.max(0, projection.segmentIndex);
   const urlStops = stops.some((s) => !s.isBypassed) ? stops.filter((s) => !s.isBypassed) : stops;
-  const targetStartStopId = stops[nextStopIndex]?.id;
-  const urlStartIndex = Math.max(0, urlStops.findIndex((s) => s.id === targetStartStopId));
+  let urlStartIndex = Math.max(0, urlStops.length - 1);
+  for (let i = nextStopIndex; i < stops.length; i++) {
+    const foundIdx = urlStops.findIndex((s) => s.id === stops[i].id);
+    if (foundIdx >= 0) {
+      urlStartIndex = foundIdx;
+      break;
+    }
+  }
   const googleMapsRouteUrl = buildGoogleMapsRouteUrl(urlStops, {
     livePosition: hasLiveGps ? { lat: activeBus.currentLat, lng: activeBus.currentLng } : null,
     startFromStopIndex: hasLiveGps ? urlStartIndex : undefined,
