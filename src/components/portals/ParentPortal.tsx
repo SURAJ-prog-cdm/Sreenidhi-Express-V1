@@ -107,8 +107,11 @@ export const ParentPortal: React.FC = () => {
         Number.isFinite(activeBus.currentLng) &&
         (activeBus.gpsSource === 'DRIVER_GPS' || activeBus.gpsSource === 'CROWD_BACKUP' || activeBus.isBackupGps || activeBus.speedKmh > 0);
       const proj = hasLiveCoord ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBus.stops) : null;
+      const projAdvanceIdx = proj
+        ? (proj.isGpsProjected && proj.segmentProgress > 0.1 ? proj.segmentIndex + 1 : proj.segmentIndex)
+        : activeBus.currentStopIndex;
       const liveStopIdx = proj
-        ? Math.min(Math.max(activeBus.currentStopIndex, proj.segmentIndex), Math.max(0, activeBus.stops.length - 1))
+        ? Math.min(Math.max(activeBus.currentStopIndex, projAdvanceIdx), Math.max(0, activeBus.stops.length - 1))
         : activeBus.currentStopIndex;
 
       const res = await getGoogleMapsLiveEta(

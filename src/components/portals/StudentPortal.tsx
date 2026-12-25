@@ -330,8 +330,11 @@ export const StudentPortal: React.FC = () => {
       const liveProj = hasLiveCoord
         ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBus.stops)
         : null;
+      const projAdvanceIdx = liveProj
+        ? (liveProj.isGpsProjected && liveProj.segmentProgress > 0.1 ? liveProj.segmentIndex + 1 : liveProj.segmentIndex)
+        : activeBus.currentStopIndex;
       const liveStopIdx = liveProj
-        ? Math.min(Math.max(activeBus.currentStopIndex, liveProj.segmentIndex), Math.max(0, activeBus.stops.length - 1))
+        ? Math.min(Math.max(activeBus.currentStopIndex, projAdvanceIdx), Math.max(0, activeBus.stops.length - 1))
         : activeBus.currentStopIndex;
 
       const res = await getGoogleMapsLiveEta(
@@ -384,8 +387,8 @@ export const StudentPortal: React.FC = () => {
           second: '2-digit',
         });
         setEtaDetails({
-          distanceKm: res.distanceKm,
-          distanceText: res.distanceText,
+          distanceKm: finalSeconds === 0 ? 0 : res.distanceKm,
+          distanceText: finalSeconds === 0 ? 'At / Past Stop' : res.distanceText,
           source: finalSource,
           expectedClockTime: timeStr,
         });

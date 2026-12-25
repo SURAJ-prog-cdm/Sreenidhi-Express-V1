@@ -541,7 +541,7 @@ export const DriverConsole: React.FC = () => {
       let caughtDistM = Infinity;
       for (let idx = activeBus.currentStopIndex + 1; idx <= maxForwardIdx; idx++) {
         const candidate = activeBus.stops[idx];
-        if (!candidate) continue;
+        if (!candidate || candidate.isBypassed) continue;
         const candDistM = Math.round(
           haversineKm(activeBus.currentLat, activeBus.currentLng, candidate.lat, candidate.lng) * 1000,
         );

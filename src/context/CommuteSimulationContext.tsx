@@ -655,8 +655,10 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       const targetBus = busesRef.current.find((b) => b.routeId === watchedRouteId) ?? activeBus;
       const directed = getDirectedStops(targetBus);
       const dropStop =
-        directed.find((s) => s.id === activeStudent.defaultDropStopId) ||
-        directed[directed.length - 1];
+        tripDirection === 'MORNING_TO_CAMPUS'
+          ? directed[directed.length - 1]
+          : (directed.find((s) => s.id === (activeStudent.alternateReturnStopId || activeStudent.defaultDropStopId)) ||
+            directed[directed.length - 1]);
       if (dropStop) {
         commuteSafetyEngine.startStudentSafetyWatch(activeStudent, dropStop, directed, {
           onWakeUpAlert: (stopName, dist) => {
@@ -680,7 +682,16 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     return () => {
       commuteSafetyEngine.stopSafetyWatch();
     };
-  }, [currentUser?.role, activeStudent?.boardingStatus, activeStudent?.defaultDropStopId, activeBus.routeId, tripDirection, getDirectedStops]);
+  }, [
+    currentUser?.role,
+    activeStudent?.boardingStatus,
+    activeStudent?.defaultDropStopId,
+    activeStudent?.alternateReturnStopId,
+    activeStudent?.wakeUpAlarmEnabled,
+    activeBus.routeId,
+    tripDirection,
+    getDirectedStops,
+  ]);
 
   const getBusOccupiedSeats = useCallback(
     (routeId: string) => {
@@ -850,10 +861,21 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           nextIdx++;
         }
         if (nextIdx >= currentDirected.length) {
-          nextIdx = IS_DEMO_MODE ? 0 : Math.max(0, currentDirected.length - 1);
+          if (IS_DEMO_MODE) {
+            nextIdx = 0;
+          } else {
+            let lastActive = currentDirected.length - 1;
+            while (lastActive > 0 && currentDirected[lastActive].isBypassed) {
+              lastActive--;
+            }
+            nextIdx = lastActive;
+          }
         }
         const stop = currentDirected[nextIdx];
-        const dropStopId = stu.alternateReturnStopId || stu.defaultDropStopId;
+        const dropStopId =
+          tripDirection === 'MORNING_TO_CAMPUS'
+            ? currentDirected[currentDirected.length - 1]?.id
+            : (stu.alternateReturnStopId || stu.defaultDropStopId);
         const dropStop = currentDirected.find((s) => s.id === dropStopId);
         if (stop && dropStop) {
           const distKm = haversineKm(stop.lat, stop.lng, dropStop.lat, dropStop.lng);
