@@ -19,8 +19,8 @@ const {
   normalizeRoute, validateEvent, utcStamp, escapeHtml, HttpError, haversineKm, CSP_HEADER,
 } = await import('../server/security.js');
 const { createExtras, computeNextSpeedStats } = await import('../server/dbExtras.js');
-const { db, DB_FILE_PATH } = await import('../server/excelStorage.js');
-const { app, isPlanLocked, getFirstDepartureUtcMs } = await import('../server/index.js');
+const { db, DB_FILE_PATH, generateExcelFileFromDb } = await import('../server/excelStorage.js');
+const { app, liveBus, isPlanLocked, getFirstDepartureUtcMs } = await import('../server/index.js');
 const {
   isTursoConfigured,
   getTursoSyncStatus,
@@ -31,7 +31,7 @@ const {
 } = await import('../server/tursoSnapshot.js');
 const { advanceMonotonicStopIndex, buildGoogleMapsRouteUrl, projectGpsOntoStops, filterAndSmoothGpsSample } = await import('../src/services/corridorProjection.ts');
 const { calculateStopEtaSeconds, getGoogleMapsLiveEta } = await import('../src/services/mapsService.ts');
-const { resolveStopForStudent } = await import('../server/routeTopology.js');
+const { resolveStopForStudent, ROUTE_TOPOLOGY } = await import('../server/routeTopology.js');
 
 after(() => {
   try {
@@ -2993,6 +2993,559 @@ test('v20.6.3 math & logic hardening: ETA bypassed-leg, 0 km/h speed, routeTopol
   const opt = x.computeRouteOptimization('route-51', '2026-12-26', { persist: false });
   assert.ok(opt.unmappedStudents.some((u) => u.rollNumber === 'UNMAP01'));
   memDb.close?.();
+});
+
+test('v20.7.0 5-wave fixes: topology alignment, self-registered parent OTP, driver-pin reset, stop mismatch guard, and Excel columns', async () => {
+  // 1. Route topology aligns route-11 (JNTU/Ameerpet) and route-22 (Dilsukhnagar/Hayathnagar)
+  assert.ok(ROUTE_TOPOLOGY['route-11'], 'route-11 must exist in server ROUTE_TOPOLOGY');
+  assert.equal(ROUTE_TOPOLOGY['route-11'].stops[0].shortName, 'JNTU Metro');
+  assert.equal(ROUTE_TOPOLOGY['route-22'].stops[0].shortName, 'Dilsukhnagar');
+
+  // 2. Self-registered student (empty parent_phone) lets authenticated PARENT set parent_phone cleanly;
+  //    existing registered parent_phone still enforces 403 against mismatched phone.
+  const testRoll = 'SELFREG510';
+  const extras = createExtras(db);
+  db.prepare('DELETE FROM students WHERE roll_number = ?').run(testRoll);
+  db.prepare('DELETE FROM otp_verifications WHERE account_roll = ?').run(testRoll);
+  const pwHash = await hashPassword('password8');
+  extras.createPendingStudent({
+    rollNumber: testRoll,
+    name: 'Self Reg Student',
+    email: 'self@sreenidhi.edu.in',
+    passwordHash: pwHash,
+    studentPhone: '9123456789',
+    department: 'CSE-AI',
+    pickupStop: 'Erragadda',
+    routeId: 'route-51',
+    riderType: 'STUDENT',
+  });
+  extras.verifyStudentRegistration(testRoll, { approved: true, routeId: 'route-51', pickupStop: 'Erragadda' });
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const prevPinRow = db.prepare("SELECT pin_hash FROM driver_pins WHERE route_id = 'route-51'").get();
+  try {
+    const parentToken = signToken({ sub: `parent-${testRoll}`, role: 'PARENT', wardRoll: testRoll, routeId: 'route-51' });
+    const reqRes = await fetch(`${base}/api/otp/request`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${parentToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phoneNumber: '9888877777' }),
+    });
+    assert.equal(reqRes.status, 200, 'Parent of self-registered student with empty parent_phone must get 200');
+    const reqData = await reqRes.json();
+    assert.match(String(reqData.simulatedOtp || ''), /^\d{6}$/);
+
+    const verRes = await fetch(`${base}/api/otp/verify`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${parentToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phoneNumber: '9888877777', otp: reqData.simulatedOtp }),
+    });
+    assert.equal(verRes.status, 200);
+    assert.equal(extras.getStudentRow(testRoll).parent_phone, '9888877777');
+
+    // Now attempting a different phone for the same parent must fail 403
+    const hijackRes = await fetch(`${base}/api/otp/request`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${parentToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phoneNumber: '9000011111' }),
+    });
+    assert.equal(hijackRes.status, 403);
+
+    // 3. /api/driver/board-stop reports updated: false when student stop mismatches
+    const driverToken = signToken({
+      sub: 'driver-route-51',
+      name: 'Ram Chandra',
+      role: 'DRIVER',
+      routeId: 'route-51',
+      sessionVersion: extras.getDriverSessionVersion('route-51'),
+    });
+    const mismatchRes = await fetch(`${base}/api/driver/board-stop`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driverToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        stopName: 'Lalapet',
+        count: 1,
+        students: [{ rollNumber: testRoll, name: 'Self Reg Student' }],
+      }),
+    });
+    assert.equal(mismatchRes.status, 200);
+    const mismatchBody = await mismatchRes.json();
+    assert.equal(mismatchBody.updated, false);
+    assert.equal(mismatchBody.skippedCount, 1);
+
+    // 4. Admin driver-pin reset & health tursoSync telemetry
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', role: 'ADMIN' });
+    const stuForbidden = await fetch(`${base}/api/admin/routes/route-51/driver-pin`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${signToken({ sub: testRoll, role: 'STUDENT', routeId: 'route-51', sessionVersion: 0 })}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ newPin: '787878' }),
+    });
+    assert.equal(stuForbidden.status, 403);
+
+    const pinRes = await fetch(`${base}/api/admin/routes/route-51/driver-pin`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newPin: '787878' }),
+    });
+    assert.equal(pinRes.status, 200);
+
+    const drvLoginRes = await fetch(`${base}/api/driver/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ routeId: 'route-51', pin: '787878' }),
+    });
+    assert.equal(drvLoginRes.status, 200);
+
+    const healthRes = await fetch(`${base}/api/admin/health`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(healthRes.status, 200);
+    const healthBody = await healthRes.json();
+    assert.ok(healthBody.tursoSync && typeof healthBody.tursoSync.restoreBlocked === 'boolean');
+
+    // 5. Excel Students_Directory includes Phone / Mobile, Email, Verification Status
+    const wb = generateExcelFileFromDb();
+    const sheet = wb.Sheets.Students_Directory;
+    assert.ok(sheet);
+    const firstRow = Object.keys(sheet).filter((k) => /^[A-Z]+1$/.test(k)).map((k) => sheet[k].v);
+    assert.ok(firstRow.includes('Phone / Mobile'));
+    assert.ok(firstRow.includes('Email'));
+    assert.ok(firstRow.includes('Verification Status'));
+  } finally {
+    server.close();
+    db.prepare('DELETE FROM otp_verifications WHERE account_roll = ?').run(testRoll);
+    db.prepare('DELETE FROM students WHERE roll_number = ?').run(testRoll);
+    if (prevPinRow?.pin_hash) {
+      db.prepare("INSERT OR REPLACE INTO driver_pins (route_id, pin_hash, updated_at) VALUES ('route-51', ?, ?)")
+        .run(prevPinRow.pin_hash, Date.now());
+    } else {
+      db.prepare("DELETE FROM driver_pins WHERE route_id = 'route-51'").run();
+    }
+  }
+});
+
+test('v20.7.1 driver opt-out: DRIVER skips assigned-route student (200), rejects off-route (403), rejects already boarded (409)', async () => {
+  const extras = createExtras(db);
+  const stuRoll51 = 'OPT51DRV1';
+  const stuRoll14 = 'OPT14DRV2';
+  const stuRollBoarded = 'OPT51BRD3';
+  const pwHash = await hashPassword('password8');
+  for (const r of [stuRoll51, stuRoll14, stuRollBoarded]) {
+    db.prepare('DELETE FROM boarding_attendance WHERE roll_number = ?').run(r);
+    db.prepare('DELETE FROM students WHERE roll_number = ?').run(r);
+  }
+  extras.createPendingStudent({
+    rollNumber: stuRoll51,
+    name: 'Kiran Route51',
+    email: '',
+    passwordHash: pwHash,
+    studentPhone: '9111122221',
+    pickupStop: 'Erragadda',
+    routeId: 'route-51',
+    riderType: 'STUDENT',
+  });
+  extras.verifyStudentRegistration(stuRoll51, { approved: true, routeId: 'route-51', pickupStop: 'Erragadda' });
+
+  extras.createPendingStudent({
+    rollNumber: stuRoll14,
+    name: 'Riya Route14',
+    email: '',
+    passwordHash: pwHash,
+    studentPhone: '9111122222',
+    pickupStop: 'Tarnaka Junction',
+    routeId: 'route-14',
+    riderType: 'STUDENT',
+  });
+  extras.verifyStudentRegistration(stuRoll14, { approved: true, routeId: 'route-14', pickupStop: 'Tarnaka Junction' });
+
+  extras.createPendingStudent({
+    rollNumber: stuRollBoarded,
+    name: 'Asha Boarded',
+    email: '',
+    passwordHash: pwHash,
+    studentPhone: '9111122223',
+    pickupStop: 'Erragadda',
+    routeId: 'route-51',
+    riderType: 'STUDENT',
+  });
+  extras.verifyStudentRegistration(stuRollBoarded, { approved: true, routeId: 'route-51', pickupStop: 'Erragadda' });
+
+  db.prepare(`
+    INSERT INTO boarding_attendance (timestamp, roll_number, name, route_id, stop_name, event_type, check_in_method, notes)
+    VALUES (?, ?, 'Asha Boarded', 'route-51', 'Erragadda', 'BOARDED_CONFIRMED', 'STUDENT_SELF_TAP', 'boarded')
+  `).run(new Date().toISOString(), stuRollBoarded);
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const driver51Token = signToken({
+      sub: 'driver-route-51',
+      name: 'Ram Chandra',
+      role: 'DRIVER',
+      routeId: 'route-51',
+      sessionVersion: extras.getDriverSessionVersion('route-51'),
+    });
+
+    // (a) DRIVER opts out student on assigned route -> 200 + isOptedOutToday + DRIVER_CONSOLE_SKIP
+    const okRes = await fetch(`${base}/api/trips/opt-out`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: stuRoll51, note: 'Marked not coming by driver' }),
+    });
+    assert.equal(okRes.status, 200);
+    const okBody = await okRes.json();
+    assert.equal(okBody.success, true);
+    assert.equal(okBody.rollNumber, stuRoll51);
+    assert.equal(extras.isOptedOutToday(stuRoll51, 'route-51'), true);
+    const attRow = db.prepare(
+      "SELECT name, check_in_method FROM boarding_attendance WHERE roll_number = ? ORDER BY id DESC LIMIT 1"
+    ).get(stuRoll51);
+    assert.equal(attRow.name, 'Kiran Route51');
+    assert.equal(attRow.check_in_method, 'DRIVER_CONSOLE_SKIP');
+
+    // (b) DRIVER opts out student on different route -> 403
+    const crossRes = await fetch(`${base}/api/trips/opt-out`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: stuRoll14, note: 'Cross route attempt' }),
+    });
+    assert.equal(crossRes.status, 403);
+
+    // (c) Opting out already-boarded student -> 409 (both DRIVER and STUDENT)
+    const boardedDrvRes = await fetch(`${base}/api/trips/opt-out`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: stuRollBoarded, note: 'Already boarded' }),
+    });
+    assert.equal(boardedDrvRes.status, 409);
+
+    const stuBoardedToken = signToken({
+      sub: stuRollBoarded,
+      name: 'Asha Boarded',
+      role: 'STUDENT',
+      routeId: 'route-51',
+      sessionVersion: extras.getSessionVersion(stuRollBoarded),
+    });
+    const boardedStuRes = await fetch(`${base}/api/trips/opt-out`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuBoardedToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note: 'Already boarded self' }),
+    });
+    assert.equal(boardedStuRes.status, 409);
+  } finally {
+    server.close();
+    for (const r of [stuRoll51, stuRoll14, stuRollBoarded]) {
+      db.prepare('DELETE FROM boarding_attendance WHERE roll_number = ?').run(r);
+      db.prepare('DELETE FROM students WHERE roll_number = ?').run(r);
+    }
+  }
+});
+
+test('v20.7.2 full-audit fixes: canonical stop boarding/timers, UNLINKED_CHAT 200, 120 cap, TODAY_EVENING cutoff, route session bump, GPS STALE_ORDER, ETA tail delay', async () => {
+  const { hashPassword } = await import('../server/security.js');
+  const extras = createExtras(db);
+  const stuRasool = '26V2072R1';
+  const stuCampus = '26V2072R2';
+  const stuSelf = '26V2072S1';
+  const pwHash = await hashPassword('Pass12345!');
+
+  for (const [roll, name, stop, cluster, stopId] of [
+    [stuRasool, 'Rasool Student', 'Begumpet Rasoolpura', 'cluster-ameerpet-begumpet', 'r51-s5'],
+    [stuCampus, 'Evening Campus Student', 'Erragadda', 'cluster-erragadda-esi', 'r51-s1'],
+    [stuSelf, 'Self Cap Student', 'Erragadda', 'cluster-erragadda-esi', 'r51-s1'],
+  ]) {
+    db.prepare('DELETE FROM boarding_attendance WHERE roll_number = ?').run(roll);
+    db.prepare('DELETE FROM students WHERE roll_number = ?').run(roll);
+    db.prepare(`
+      INSERT INTO students (
+        roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone,
+        pass_status, registered_at, last_active, password_hash, verification_status,
+        session_version, stop_id, area_cluster_id
+      ) VALUES (?, ?, 'CSE', 'route-51', ?, 'Parent', '+91 98765 11111',
+        'ACTIVE', '2026-12-01', '2026-12-01', ?, 'VERIFIED', 0, ?, ?)
+    `).run(roll, name, stop, pwHash, stopId, cluster);
+  }
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const prevTgToken = process.env.TELEGRAM_BOT_TOKEN;
+  const prevState = extras.getTripState('route-51');
+  try {
+    const driver51Token = signToken({
+      sub: 'driver-route-51',
+      name: 'Ram Chandra',
+      role: 'DRIVER',
+      routeId: 'route-51',
+      sessionVersion: extras.getDriverSessionVersion('route-51'),
+    });
+
+    // 1a. Canonical stop_id matching: pickup_stop='Begumpet Rasoolpura' matches stopName='Rasoolpura'
+    const boardRes = await fetch(`${base}/api/driver/board-stop`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stopName: 'Rasoolpura', students: [{ rollNumber: stuRasool, name: 'Rasool Student' }] }),
+    });
+    assert.equal(boardRes.status, 200);
+    const boardBody = await boardRes.json();
+    assert.equal(boardBody.updated, true);
+
+    // 1b. Campus terminus boarding allows verified students from Erragadda for evening return shift
+    const campusRes = await fetch(`${base}/api/driver/board-stop`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stopName: 'Sreenidhi University Campus (Yamnampet)', students: [{ rollNumber: stuCampus, name: 'Evening Campus Student' }] }),
+    });
+    assert.equal(campusRes.status, 200);
+    const campusBody = await campusRes.json();
+    assert.equal(campusBody.updated, true);
+
+    // 1c. Canonical stop timer visibility for student at 'Begumpet Rasoolpura' when driver uses 'Rasoolpura'
+    const startTimerRes = await fetch(`${base}/api/trips/timer`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stopName: 'Rasoolpura', durationSeconds: 90 }),
+    });
+    assert.equal(startTimerRes.status, 200);
+
+    const stuRasoolToken = signToken({
+      sub: stuRasool,
+      name: 'Rasool Student',
+      role: 'STUDENT',
+      routeId: 'route-51',
+      sessionVersion: extras.getSessionVersion(stuRasool),
+    });
+    const timerRes = await fetch(`${base}/api/trips/timer/route-51`, {
+      headers: { Authorization: `Bearer ${stuRasoolToken}` },
+    });
+    assert.equal(timerRes.status, 200);
+    const timerBody = await timerRes.json();
+    assert.equal(timerBody.active, true);
+
+    // 2. /api/alerts/notify-parent returns 200 on UNLINKED_CHAT (never 502)
+    process.env.TELEGRAM_BOT_TOKEN = 'dummy-token-no-network-when-unlinked';
+    const notifyRes = await fetch(`${base}/api/alerts/notify-parent`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuRasoolToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ category: 'EARLY_EXIT' }),
+    });
+    assert.equal(notifyRes.status, 200);
+    const notifyBody = await notifyRes.json();
+    assert.equal(notifyBody.mode, 'UNLINKED_CHAT');
+
+    // 3. Self check-in respects capacity cap 120 (not 60)
+    extras.setTripState('route-51', true, 0, 65);
+    liveBus.set('route-51', {
+      routeId: 'route-51',
+      lat: 17.4558,
+      lng: 78.4294,
+      speedKmh: 20,
+      gps: true,
+      isBackupGps: false,
+      updatedAt: Date.now(),
+    });
+    const stuSelfToken = signToken({
+      sub: stuSelf,
+      name: 'Self Cap Student',
+      role: 'STUDENT',
+      routeId: 'route-51',
+      sessionVersion: extras.getSessionVersion(stuSelf),
+    });
+    const selfRes = await fetch(`${base}/api/boarding/self-checkin`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuSelfToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 17.4558, lng: 78.4294, accuracyM: 12 }),
+    });
+    assert.equal(selfRes.status, 200);
+    const selfBody = await selfRes.json();
+    assert.equal(selfBody.headcount, 66);
+
+    // 4. TODAY_EVENING cutoffIso is 16:10 IST (10:40 UTC), not morning 06:10 IST
+    const absRes = await fetch(`${base}/api/students/absence?day=TODAY_EVENING`, {
+      headers: { Authorization: `Bearer ${stuSelfToken}` },
+    });
+    assert.equal(absRes.status, 200);
+    const absBody = await absRes.json();
+    assert.ok(typeof absBody.cutoffIso === 'string' && absBody.cutoffIso.includes('T10:40:00'), `Expected 10:40 UTC evening cutoff, got ${absBody.cutoffIso}`);
+
+    // 5. Route change via updateStudentAdmin bumps session_version and revokes stale route JWT
+    const updRes = extras.updateStudentAdmin(stuSelf, { routeId: 'route-14' });
+    assert.equal(updRes.ok, true);
+    const postChangeRes = await fetch(`${base}/api/students/me`, {
+      headers: { Authorization: `Bearer ${stuSelfToken}` },
+    });
+    assert.equal(postChangeRes.status, 401);
+
+    // 6. filterAndSmoothGpsSample rejects negative dtSec as STALE_ORDER
+    const f0 = filterAndSmoothGpsSample([], { lat: 17.455, lng: 78.429, accuracyM: 10, timestampMs: 10_000 });
+    assert.equal(f0.accepted, true);
+    const staleOrder = filterAndSmoothGpsSample(f0.nextBuffer, { lat: 17.4551, lng: 78.4291, accuracyM: 10, timestampMs: 9_000 });
+    assert.equal(staleOrder.accepted, false);
+    assert.equal(staleOrder.reason, 'STALE_ORDER');
+
+    // 7. calculateStopEtaSeconds tail delay distribution & <50m arrival zero ETA
+    const testStops = [
+      { id: 's1', name: 'Stop 1', lat: 17.40, lng: 78.40, sequence: 1 },
+      { id: 's2', name: 'Stop 2', lat: 17.42, lng: 78.40, sequence: 2 },
+      { id: 's3', name: 'Stop 3', lat: 17.44, lng: 78.40, sequence: 3 },
+      { id: 's4', name: 'Stop 4', lat: 17.46, lng: 78.40, sequence: 4 },
+    ];
+    assert.equal(calculateStopEtaSeconds(17.40, 78.40, testStops, 0, 0, 30, 0), 0);
+    const noDelayTail = calculateStopEtaSeconds(17.44, 78.40, testStops, 2, 3, 30, 0);
+    const tenMinDelayTail = calculateStopEtaSeconds(17.44, 78.40, testStops, 2, 3, 30, 10);
+    assert.ok(tenMinDelayTail - noDelayTail >= 590, `Expected full 10m delay on final leg, got delta ${tenMinDelayTail - noDelayTail}s`);
+  } finally {
+    if (prevTgToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = prevTgToken;
+    extras.setTripState('route-51', Boolean(prevState?.running), prevState?.delayMinutes || 0, prevState?.headcount || 0);
+    extras.clearStopTimer('route-51');
+    liveBus.delete('route-51');
+    server.closeAllConnections?.();
+    server.close();
+    for (const r of [stuRasool, stuCampus, stuSelf]) {
+      db.prepare('DELETE FROM boarding_attendance WHERE roll_number = ?').run(r);
+      db.prepare('DELETE FROM students WHERE roll_number = ?').run(r);
+    }
+  }
+});
+
+test('v20.7.2 evening campus boarding: DRIVER boards route riders at SUH Campus even when pickup_stop is a morning home stop', async () => {
+  const { hashPassword } = await import('../server/security.js');
+  const extras = createExtras(db);
+  const stuEveningRoll = '26EVE51CAMP';
+  const pwHash = await hashPassword('Pass12345!');
+
+  db.prepare('DELETE FROM boarding_attendance WHERE roll_number = ?').run(stuEveningRoll);
+  db.prepare('DELETE FROM students WHERE roll_number = ?').run(stuEveningRoll);
+  db.prepare(`
+    INSERT INTO students (
+      roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone,
+      pass_status, registered_at, last_active, password_hash, verification_status,
+      session_version, stop_id, area_cluster_id
+    ) VALUES (?, 'Evening Rider', 'CSE', 'route-51', 'Moula Ali HB Colony', 'Parent', '+91 98765 22222',
+      'ACTIVE', '2026-12-01', '2026-12-01', ?, 'VERIFIED', 0, 'r51-s12', 'cluster-moulali-hb')
+  `).run(stuEveningRoll, pwHash);
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const prevState = extras.getTripState('route-51');
+  try {
+    const driver51Token = signToken({
+      sub: 'driver-route-51',
+      name: 'Ram Chandra',
+      role: 'DRIVER',
+      routeId: 'route-51',
+      sessionVersion: extras.getDriverSessionVersion('route-51'),
+    });
+
+    // Wrong non-campus stop still rejects mismatched rider
+    const mismatchRes = await fetch(`${base}/api/driver/board-stop`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stopName: 'Ameerpet', students: [{ rollNumber: stuEveningRoll, name: 'Evening Rider' }] }),
+    });
+    assert.equal(mismatchRes.status, 200);
+    const mismatchBody = await mismatchRes.json();
+    assert.equal(mismatchBody.updated, false);
+
+    // Boarding at SUH Campus accepts any verified Route 51 rider for evening return dispersal
+    const suhRes = await fetch(`${base}/api/driver/board-stop`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stopName: 'SUH Campus', students: [{ rollNumber: stuEveningRoll, name: 'Evening Rider' }] }),
+    });
+    assert.equal(suhRes.status, 200);
+    const suhBody = await suhRes.json();
+    assert.equal(suhBody.updated, true);
+    assert.ok(Array.isArray(suhBody.boardedRollNumbers) && suhBody.boardedRollNumbers.includes(stuEveningRoll));
+    assert.equal(extras.isBoardedToday(stuEveningRoll, 'route-51'), true);
+  } finally {
+    extras.setTripState('route-51', Boolean(prevState?.running), prevState?.delayMinutes || 0, prevState?.headcount || 0);
+    server.closeAllConnections?.();
+    server.close();
+    db.prepare('DELETE FROM boarding_attendance WHERE roll_number = ?').run(stuEveningRoll);
+    db.prepare('DELETE FROM students WHERE roll_number = ?').run(stuEveningRoll);
+  }
+});
+
+test('v20.7.3 full-audit fixes: normalizeRoute, numeric ID creation, null board-stop guard, slow ETA speed, PHONE_GPS & manifest', async () => {
+  const { normalizeRoute } = await import('../server/security.js');
+  assert.equal(normalizeRoute('Route 08 (Campus)'), 'route-8');
+  assert.equal(normalizeRoute('route-51'), 'route-51');
+
+  // Slow congestion speed (8 km/h) must be slower than 0 km/h fallback (18 km/h), and destination leg omits 35s dwell
+  const twoStops = [
+    { id: 's1', name: 'Stop 1', lat: 17.40, lng: 78.40, sequence: 1 },
+    { id: 's2', name: 'Stop 2', lat: 17.43, lng: 78.40, sequence: 2 },
+  ];
+  const etaSlow = calculateStopEtaSeconds(17.40, 78.40, twoStops, 0, 1, 8, 0);
+  const etaZero = calculateStopEtaSeconds(17.40, 78.40, twoStops, 0, 1, 0, 0);
+  assert.ok(etaSlow > etaZero, `8 km/h (${etaSlow}s) must yield longer ETA than 0 km/h fallback (${etaZero}s)`);
+
+  const extras = createExtras(db);
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const facRoll = 'FAC-2073';
+  const prevState = extras.getTripState('route-51');
+  try {
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+    const createRes = await fetch(`${base}/api/admin/students`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rollNumber: facRoll,
+        name: 'Faculty Dash Roll',
+        program: 'CSE',
+        routeId: 'route-51',
+        pickupStopId: 'Erragadda',
+        parentName: 'Emergency Contact',
+        parentPhone: '+91 98765 00073',
+      }),
+    });
+    assert.equal(createRes.status, 201);
+
+    // board-stop gracefully skips null entries in students array without 500
+    const driver51Token = signToken({
+      sub: 'driver-route-51',
+      name: 'Ram Chandra',
+      role: 'DRIVER',
+      routeId: 'route-51',
+      sessionVersion: extras.getDriverSessionVersion('route-51'),
+    });
+    const boardRes = await fetch(`${base}/api/driver/board-stop`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        stopName: 'Erragadda',
+        students: [null, { rollNumber: facRoll, name: 'Faculty Dash Roll' }],
+      }),
+    });
+    assert.equal(boardRes.status, 200);
+    const boardBody = await boardRes.json();
+    assert.equal(boardBody.updated, true);
+    assert.ok(boardBody.boardedRollNumbers.includes(facRoll));
+
+    // PHONE_GPS parity & Android foreground location permission
+    const fs = await import('node:fs');
+    for (const rel of [
+      'src/components/portals/StudentPortal.tsx',
+      'src/components/portals/ParentPortal.tsx',
+      'src/components/portals/DriverConsole.tsx',
+    ]) {
+      const src = fs.readFileSync(rel, 'utf8');
+      assert.ok(src.includes("'PHONE_GPS'"), `${rel} must recognize PHONE_GPS live telemetry`);
+    }
+    const manifestXml = fs.readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
+    assert.ok(manifestXml.includes('FOREGROUND_SERVICE_LOCATION'));
+  } finally {
+    extras.setTripState('route-51', Boolean(prevState?.running), prevState?.delayMinutes || 0, prevState?.headcount || 0);
+    server.closeAllConnections?.();
+    server.close();
+    db.prepare('DELETE FROM boarding_attendance WHERE roll_number = ?').run(facRoll);
+    db.prepare('DELETE FROM students WHERE roll_number = ?').run(facRoll);
+  }
 });
 
 

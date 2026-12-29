@@ -185,7 +185,18 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     structuredClone(INITIAL_BUS_FLEET).map((b) =>
       IS_DEMO_MODE
         ? b
-        : { ...b, status: 'BOARDING_AT_BAY' as const, speedKmh: 0, boardedCount: 0, crowdSourcedActiveCount: 0 }
+        : {
+            ...b,
+            status: 'BOARDING_AT_BAY' as const,
+            speedKmh: 0,
+            boardedCount: 0,
+            crowdSourcedActiveCount: 0,
+            currentStopIndex: 0,
+            segmentProgress: 0,
+            trafficDelayMinutes: 0,
+            currentLat: b.stops[0]?.lat ?? b.currentLat,
+            currentLng: b.stops[0]?.lng ?? b.currentLng,
+          }
     ),
   );
   const busesRef = useRef<BusVehicle[]>(buses);
@@ -315,7 +326,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           return {
             ...bus,
             flyoverBypassActive: next,
-            trafficDelayMinutes: next ? Math.max(2, bus.trafficDelayMinutes - 12) : bus.trafficDelayMinutes + 12,
+            trafficDelayMinutes: next ? Math.max(0, bus.trafficDelayMinutes - 12) : bus.trafficDelayMinutes + 12,
           };
         }),
       );
@@ -379,6 +390,10 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     gpsStopWatchRef.current?.();
     gpsStopWatchRef.current = null;
     setLivePhoneGpsActive(false);
+    setGpsConnectionStatus('IDLE');
+    setGpsAccuracyMeters(null);
+    void nativeDeviceService.releaseWakeLock();
+    commuteSafetyEngine.stopSafetyWatch();
     pushToast('info', 'Logged Out', 'You have signed out of Sreenidhi Express.');
     setActiveView('STUDENT_LOGIN');
   }, [handleSetCurrentUser, pushToast]);
@@ -404,18 +419,29 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     };
   }, []);
 
+  const currentUserRef = useRef(currentUser);
+  currentUserRef.current = currentUser;
+
   const syncAuthenticatedStudent = useCallback((profile: Record<string, unknown>) => {
-    const record = studentFromProfile(profile, buses, currentUser);
+    const record = studentFromProfile(profile, busesRef.current, currentUserRef.current);
     if (!record.rollNumber || !record.routeId || !record.pickupStopId) return;
     setStudents((previous) => {
-      const found = previous.some((student) => student.rollNumber.toUpperCase() === record.rollNumber);
-      return found
-        ? previous.map((student) => student.rollNumber.toUpperCase() === record.rollNumber ? { ...student, ...record } : student)
-        : [...previous, record];
+      const existing = previous.find((student) => student.rollNumber.toUpperCase() === record.rollNumber);
+      if (!existing) return [...previous, record];
+      return previous.map((student) =>
+        student.rollNumber.toUpperCase() === record.rollNumber
+          ? {
+              ...student,
+              ...record,
+              alternateReturnStopId: student.alternateReturnStopId ?? record.alternateReturnStopId,
+              wakeUpAlarmEnabled: student.wakeUpAlarmEnabled ?? record.wakeUpAlarmEnabled,
+            }
+          : student
+      );
     });
     setActiveStudentId(record.id);
     setActiveRouteId(record.routeId);
-  }, [buses, currentUser]);
+  }, []);
 
   useEffect(() => {
     if (!currentUser || (currentUser.role !== 'STUDENT' && currentUser.role !== 'PARENT') || !excelService.getAuthToken()) return;
@@ -471,8 +497,10 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       const catMap: Record<string, string> = {
         BUS_DELAY_ALERT: 'DELAY',
         BREAKDOWN_ALERT: 'BREAKDOWN',
+        BREAKDOWN_RESCUE: 'BREAKDOWN',
         CAMPUS_ARRIVAL: 'ARRIVED_CAMPUS',
         APPROACHING_STOP: 'PRE_ARRIVAL_10M',
+        PRE_ARRIVAL_10M: 'PRE_ARRIVAL_10M',
         BOARDED_CONFIRMED: 'BOARDED',
         MISSED_STOP: 'OVERSLEEP_MISSED_STOP',
         OVERSLEEP_EMERGENCY: 'OVERSLEEP_MISSED_STOP',
@@ -571,7 +599,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           .slice()
           .reverse();
         return [
-          { ...campusStop, sequence: 1, scheduledEveningTime: '05:10 PM' },
+          { ...campusStop, sequence: 1, scheduledEveningTime: campusStop.scheduledEveningTime || '05:10 PM' },
           ...boardingStops.map((s, idx) => ({ ...s, sequence: idx + 2 })),
         ];
       }
@@ -612,7 +640,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           program: '',
           routeId: effectiveRoute,
           pickupStopId: effectivePickup,
-          defaultDropStopId: 'University Main Bus Bay',
+          defaultDropStopId: effectivePickup || routeBus?.stops.slice(-1)[0]?.id || '',
           alternateReturnStopId: null,
           boardingStatus: 'WAITING',
           checkInMethod: 'NONE',
@@ -620,6 +648,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           parentPhoneMasked: '',
           wakeUpAlarmEnabled: true,
           bleRssiDbm: -72,
+          riderType: currentUser.riderType,
           mustChangePassword: Boolean(currentUser.mustChangePassword),
         } as StudentRecord;
       }
@@ -684,6 +713,9 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     };
   }, [
     currentUser?.role,
+    activeStudent?.rollNumber,
+    activeStudent?.name,
+    activeStudent?.routeId,
     activeStudent?.boardingStatus,
     activeStudent?.defaultDropStopId,
     activeStudent?.alternateReturnStopId,
@@ -691,6 +723,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     activeBus.routeId,
     tripDirection,
     getDirectedStops,
+    pushToast,
   ]);
 
   const getBusOccupiedSeats = useCallback(
@@ -750,31 +783,30 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     }
   }, [activeBus, apiStatus.firebaseMode]);
 
-  // 2-Minute Countdown Timer Ticker
+  // 2-Minute Countdown Timer Ticker (pure tick + side effects in separate effect)
   useEffect(() => {
     if (arrivalStage !== 'ARRIVED_2_MIN_TIMER') return;
     const timer = window.setInterval(() => {
-      setTwoMinCountdownSec((prev) => {
-        if (prev <= 1) {
-          setArrivalStage('TIMER_EXPIRED');
-          setStudents((curr) =>
-            curr.map((st) =>
-              st.id === activeStudentId && st.boardingStatus === 'WAITING'
-                ? { ...st, boardingStatus: 'UNACCOUNTED' }
-                : st,
-            ),
-          );
-          audioSpeechService.speakDriverAnnouncement(
-            '2 minute stop timer expired. Check unaccounted rider manifest before departing.',
-            driverVoiceEnabled,
-          );
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTwoMinCountdownSec((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [arrivalStage, activeStudentId, driverVoiceEnabled]);
+  }, [arrivalStage]);
+
+  useEffect(() => {
+    if (arrivalStage !== 'ARRIVED_2_MIN_TIMER' || twoMinCountdownSec > 0) return;
+    setArrivalStage('TIMER_EXPIRED');
+    setStudents((curr) =>
+      curr.map((st) =>
+        st.id === activeStudentId && st.boardingStatus === 'WAITING'
+          ? { ...st, boardingStatus: 'UNACCOUNTED' }
+          : st,
+      ),
+    );
+    audioSpeechService.speakDriverAnnouncement(
+      '2 minute stop timer expired. Check unaccounted rider manifest before departing.',
+      driverVoiceEnabled,
+    );
+  }, [arrivalStage, twoMinCountdownSec, activeStudentId, driverVoiceEnabled]);
 
   // Campus TV Countdown Ticker (demo-only; never overwrite an active ON_ROUTE trip)
   useEffect(() => {
@@ -807,7 +839,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
   // Step Bus Forward along non-bypassed stops
   const stepBusForward = useCallback(
-    (targetRouteId?: string) => {
+    (targetRouteId?: string, preserveLiveCoords = false) => {
       const rId = targetRouteId || activeRouteId;
       setBuses((prev) =>
         prev.map((bus) => {
@@ -833,12 +865,13 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           }
 
           const stop = directedStops[nextIdx];
+          if (!stop) return bus;
           const updated: BusVehicle = {
             ...bus,
             currentStopIndex: nextIdx,
             segmentProgress: 0,
-            currentLat: stop.lat,
-            currentLng: stop.lng,
+            currentLat: preserveLiveCoords ? bus.currentLat : stop.lat,
+            currentLng: preserveLiveCoords ? bus.currentLng : stop.lng,
             trafficDelayMinutes: bus.trafficDelayMinutes > 0 ? Math.max(0, bus.trafficDelayMinutes - 1) : 0,
           };
 
@@ -1023,7 +1056,14 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   const markStudentNotComing = useCallback(
     (studentId: string, note = 'Skipping today') => {
       const stu = students.find((s) => s.id === studentId || s.rollNumber.toUpperCase() === studentId.toUpperCase());
-      if (!stu) return;
+      if (!stu) {
+        const targetRoute = currentUser?.wardRouteId || activeRouteId || 'route-51';
+        const targetRoll = currentUser?.rollNumber || currentUser?.wardRoll;
+        setArrivalStage('CLEARED_SKIPPED');
+        setTwoMinCountdownSec(0);
+        void excelService.optOutStop(targetRoute, note, targetRoll);
+        return;
+      }
       setStudents((prev) =>
         prev.map((s) =>
           s.id === stu.id
@@ -1037,7 +1077,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       }
 
       // Broadcast student stop opt-out to server
-      void excelService.optOutStop(stu.routeId, note);
+      void excelService.optOutStop(stu.routeId, note, stu.rollNumber || stu.id);
 
       audioSpeechService.speakDriverAnnouncement(
         `${stu.name} marked not coming. No wait needed.`,
@@ -1070,7 +1110,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         `${stu.name} marked "Not Coming" (${note}). Driver doesn't need to wait.`,
       );
     },
-    [students, activeStudentId, driverVoiceEnabled, appendNotification, pushToast],
+    [students, activeStudentId, currentUser, activeRouteId, driverVoiceEnabled, appendNotification, pushToast],
   );
 
   const performBoarding = useCallback(
@@ -1157,6 +1197,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         ) ??
         students.find((s) => s.id === activeStudentId) ??
         students[0];
+      if (!target) return;
       performBoarding(target.id, 'PHYSICAL_ID_CARD');
     },
     [students, activeStudentId, performBoarding],
@@ -1356,12 +1397,18 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         if (res.routePlan) {
           applyOptimizationPlan(res.routePlan);
         }
+        const dayLabel =
+          day === 'TODAY'
+            ? 'Today'
+            : day === 'TODAY_EVENING'
+            ? "Today's Evening Return"
+            : 'Tomorrow';
         pushToast(
           'info',
-          notComing ? 'Marked Not Travelling Tomorrow' : 'Marked Travelling Tomorrow',
+          notComing ? `Marked Not Travelling (${dayLabel})` : `Marked Travelling (${dayLabel})`,
           notComing
-            ? 'Driver and transport office will not expect you at the stop tomorrow.'
-            : 'You are registered for tomorrow’s morning run.',
+            ? `Driver and transport office notified for ${dayLabel.toLowerCase()}.`
+            : `You are scheduled for ${dayLabel.toLowerCase()}'s bus run.`,
         );
         return { success: true, lockReason: res.lockReason ?? null };
       } else {
@@ -1486,8 +1533,8 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         ),
       );
 
-      const liters = Number((result.kmSaved * 0.25).toFixed(2));
-      const rupees = Math.round(liters * 97.5);
+      const liters = Number((result.kmSaved * 0.32).toFixed(2));
+      const rupees = Math.round(liters * 98);
       setFuelRoi((prev) => ({
         totalKmBypassed: Number((prev.totalKmBypassed + result.kmSaved).toFixed(1)),
         totalMinutesSaved: prev.totalMinutesSaved + result.minutesSaved,
@@ -1520,12 +1567,15 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   const simulateEarlyMetroExit = useCallback(
     (requestedStopId?: string) => {
       const stu = students.find((s) => s.id === activeStudentId) ?? students[0];
+      if (!stu) return;
       const bus = buses.find((b) => b.routeId === stu.routeId) ?? buses[0];
+      if (!bus || !bus.stops?.length) return;
       const metroStop =
         bus.stops.find((s) => s.id === requestedStopId) ??
         bus.stops.find((s) => Boolean(s.metroInterchange) && s.id !== stu.defaultDropStopId) ??
         bus.stops[4] ??
         bus.stops[0];
+      if (!metroStop) return;
 
       const stopIdx = bus.stops.findIndex((s) => s.id === metroStop.id);
       const timeStr = new Date().toLocaleTimeString('en-IN', {
@@ -1582,7 +1632,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       bus.stops.find((s) => s.areaClusterId === 'cluster-campus') ||
       bus.stops[bus.stops.length - 1];
     const eveningStops = [
-      { ...campusStop, sequence: 1, scheduledEveningTime: '05:10 PM' },
+      { ...campusStop, sequence: 1, scheduledEveningTime: campusStop.scheduledEveningTime || '05:10 PM' },
       ...bus.stops
         .filter((s) => s.areaClusterId !== 'cluster-campus')
         .slice()
@@ -1664,6 +1714,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         message: `Driver confirmed ${stu.name} has safely alighted from the bus after oversleep alert.`,
         channel: 'WHATSAPP_SMS_WEBHOOK',
         phoneNumber: stu.parentPhoneMasked,
+        rollNumber: stu.rollNumber,
       });
     });
 
@@ -1681,6 +1732,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       studentId?: string,
     ) => {
       const stu = students.find((s) => s.id === (studentId || activeStudentId)) ?? students[0];
+      if (!stu) return;
       const report: LostItemReport = {
         id: `lost-${Date.now()}`,
         studentId: stu.id,
@@ -1777,6 +1829,12 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         ),
       );
 
+      void excelService.reportIncident(
+        'BREAKDOWN',
+        `${brokenBus.routeNumber} breakdown near ${highwayStop?.name ?? 'corridor'}. Rescue ${rescue.routeNumber} (ETA ~${rescueEta}m) requested.`,
+        brokenBus.routeId,
+      );
+      void excelService.setTripDelay(rescueEta, brokenBus.routeId);
       audioSpeechService.speakDriverAnnouncement(
         `Breakdown protocol activated. Rescue ${rescue.routeNumber} paired, arriving in ${rescueEta} minutes.`,
         driverVoiceEnabled,
@@ -1978,6 +2036,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   const gpsGenerationRef = useRef(0);
   const activeRouteIdRef = useRef(activeRouteId);
   activeRouteIdRef.current = activeRouteId;
+  const deadZoneBreadcrumbsRef = useRef<Array<Record<string, any>>>([]);
 
   const setLivePhoneGps = useCallback(async (enabled: boolean): Promise<boolean> => {
     if (!enabled) {
@@ -2073,7 +2132,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           updatedAt: Date.now(),
         });
 
-        void excelService.sendBusTelemetry({
+        const telemetryPayload = {
           routeId: liveRouteId,
           lat,
           lng,
@@ -2083,6 +2142,13 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           currentStopIndex: nextTelemetryStopIndex,
           source: 'PHONE_GPS',
           timestamp: Date.now(),
+        };
+        void excelService.sendBusTelemetry(telemetryPayload).then((ok) => {
+          if (!ok) {
+            deadZoneBreadcrumbsRef.current = [...deadZoneBreadcrumbsRef.current, telemetryPayload].slice(-20);
+          } else {
+            deadZoneBreadcrumbsRef.current = [];
+          }
         });
       },
       (errMsg) => {
@@ -2182,13 +2248,35 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
   // Real-time server SSE bus location and telemetry subscription for students, parents, drivers and admins
   const [isBusLocationStale, setIsBusLocationStale] = useState<boolean>(false);
 
+  const getDirectedStopsRef = useRef(getDirectedStops);
+  getDirectedStopsRef.current = getDirectedStops;
+
+  // Flush latest buffered dead-zone breadcrumb when device reconnects
+  useEffect(() => {
+    const flushBreadcrumbOnOnline = () => {
+      const crumbs = deadZoneBreadcrumbsRef.current;
+      if (!crumbs.length || !livePhoneGpsActive) return;
+      const latest = crumbs[crumbs.length - 1];
+      if (!latest || Date.now() - Number(latest.timestamp || 0) > 90_000) {
+        deadZoneBreadcrumbsRef.current = [];
+        return;
+      }
+      void excelService.sendBusTelemetry({ ...latest, timestamp: Date.now() }).then((ok) => {
+        if (ok) deadZoneBreadcrumbsRef.current = [];
+      });
+    };
+    window.addEventListener('online', flushBreadcrumbOnOnline);
+    return () => window.removeEventListener('online', flushBreadcrumbOnOnline);
+  }, [livePhoneGpsActive]);
+
   useEffect(() => {
     if (!currentUser || !['STUDENT', 'PARENT', 'DRIVER', 'ADMIN'].includes(currentUser.role) || !excelService.getAuthToken()) return;
+    let cancelled = false;
     const route = activeRouteId || 'route-51';
     const unsub = excelService.subscribeBusLiveStream(
       route,
       (t: any) => {
-        if (!t || !t.routeId) return;
+        if (cancelled || !t || !t.routeId || !Number.isFinite(t.lat) || !Number.isFinite(t.lng)) return;
         if (!t.isBackupGps) {
           setIsBusLocationStale(false);
         }
@@ -2196,18 +2284,19 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           prev.map((b) => {
             if (b.routeId !== t.routeId) return b;
             const incomingIdx = typeof t.currentStopIndex === 'number' ? t.currentStopIndex : b.currentStopIndex;
-            const directed = getDirectedStops(b);
+            const baselineIdx = Math.max(b.currentStopIndex, incomingIdx);
+            const directed = getDirectedStopsRef.current(b);
             const proj =
               directed.length > 0 && Number.isFinite(t.lat) && Number.isFinite(t.lng)
-                ? projectGpsOntoStops(t.lat, t.lng, directed, incomingIdx, b.segmentProgress)
+                ? projectGpsOntoStops(t.lat, t.lng, directed, baselineIdx, b.segmentProgress)
                 : null;
             const resolvedStopIdx = proj?.isGpsProjected
-              ? advanceMonotonicStopIndex(incomingIdx, proj.segmentIndex, true, directed.length)
-              : incomingIdx;
+              ? advanceMonotonicStopIndex(baselineIdx, proj.segmentIndex, true, directed.length)
+              : baselineIdx;
             const resolvedProgress = proj?.isGpsProjected ? proj.segmentProgress : b.segmentProgress;
             return {
               ...b,
-              status: 'ON_ROUTE',
+              status: b.status === 'BREAKDOWN_RESCUE_ACTIVE' ? b.status : 'ON_ROUTE',
               currentLat: t.lat,
               currentLng: t.lng,
               speedKmh: typeof t.speedKmh === 'number' ? t.speedKmh : b.speedKmh,
@@ -2227,6 +2316,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
         );
       },
       (statusEvt: any) => {
+        if (cancelled) return;
         if (statusEvt.type === 'BUS_STALE') {
           setIsBusLocationStale(true);
         } else if (statusEvt.type === 'BUS_RECOVERED') {
@@ -2256,7 +2346,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
               if (running) {
                 return { ...b, status: 'ON_ROUTE' };
               }
-              const originStop = getDirectedStops(b)[0] ?? b.stops[0];
+              const originStop = getDirectedStopsRef.current(b)[0] ?? b.stops[0];
               return {
                 ...b,
                 status: 'BOARDING_AT_BAY',
@@ -2295,14 +2385,15 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           );
         } else if (statusEvt.type === 'HEADCOUNT_UPDATED' || statusEvt.type === 'TRIP_STATE_UPDATED') {
           const evtRoute = statusEvt.data?.routeId || route;
-          const nextHeadcount = Number(statusEvt.data?.headcount);
+          const rawHc = statusEvt.data?.headcount;
+          const nextHeadcount = rawHc !== undefined && rawHc !== null && rawHc !== '' ? Number(rawHc) : NaN;
           const nextRunning = statusEvt.data?.running;
           const nextDelay = statusEvt.data?.delayMinutes;
           setBuses((prev) =>
             prev.map((b) => {
               if (b.routeId !== evtRoute) return b;
               if (nextRunning === false) {
-                const originStop = getDirectedStops(b)[0] ?? b.stops[0];
+                const originStop = getDirectedStopsRef.current(b)[0] ?? b.stops[0];
                 return {
                   ...b,
                   boardedCount: Number.isFinite(nextHeadcount) ? nextHeadcount : 0,
@@ -2342,6 +2433,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           statusEvt.type === 'REGISTRATION_VERIFIED' ||
           statusEvt.type === 'ROSTER_UPDATED' ||
           statusEvt.type === 'TECH_FEEDBACK_UPDATED' ||
+          statusEvt.type === 'INCIDENT_REPORTED' ||
           statusEvt.type === 'PASSWORD_RESET_REQUESTED' ||
           statusEvt.type === 'PASSWORD_RESET_COMPLETED'
         ) {
@@ -2357,6 +2449,21 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             }).catch(() => {});
           }
         } else if (statusEvt.type === 'STOP_TIMER_STARTED') {
+          const evtRoute = statusEvt.data?.routeId || route;
+          if (evtRoute !== route) return;
+          if (currentUser.role === 'STUDENT' || currentUser.role === 'PARENT') {
+            const evtStop = normalStopName(statusEvt.data?.stopName || '');
+            const myBus = busesRef.current.find((b) => b.routeId === route) ?? busesRef.current[0];
+            const myPickup = activeStudentRef.current?.pickupStopId || '';
+            const myStopObj = myBus?.stops.find(
+              (s) => s.id === myPickup || normalStopName(s.name) === normalStopName(myPickup) || normalStopName(s.shortName) === normalStopName(myPickup)
+            );
+            const matchesMyStop =
+              !evtStop ||
+              (myStopObj && (normalStopName(myStopObj.name) === evtStop || normalStopName(myStopObj.shortName) === evtStop)) ||
+              normalStopName(myPickup) === evtStop;
+            if (!matchesMyStop) return;
+          }
           const duration = Number(statusEvt.data?.durationSeconds) || 120;
           setTwoMinCountdownSec(duration);
           setArrivalStage('ARRIVED_2_MIN_TIMER');
@@ -2405,6 +2512,17 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
           if (plan) applyOptimizationPlanRef.current(plan);
         } else if (statusEvt.type === 'STUDENT_SAFETY_ALERT' && statusEvt.data) {
           if (currentUser.role === 'DRIVER') {
+            const alertRoll = String(statusEvt.data.rollNumber || '').trim().toUpperCase();
+            const alertCat = String(statusEvt.data.category || '').toUpperCase();
+            if (alertRoll && alertCat.includes('OVERSLEEP')) {
+              setStudents((prev) =>
+                prev.map((s) =>
+                  s.rollNumber.toUpperCase() === alertRoll
+                    ? { ...s, boardingStatus: 'OVERSLEPT' }
+                    : s,
+                ),
+              );
+            }
             audioSpeechService.playOversleepEmergencyAlarm();
             pushToast(
               'danger',
@@ -2433,26 +2551,41 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
 
     // Initial check for active stop timer on server
     excelService.getStopTimer(route).then((res) => {
-      if (res && res.active && typeof res.remainingSeconds === 'number' && res.remainingSeconds > 0) {
-        setTwoMinCountdownSec(res.remainingSeconds);
-        setArrivalStage('ARRIVED_2_MIN_TIMER');
+      if (cancelled || !res || !res.active || typeof res.remainingSeconds !== 'number' || res.remainingSeconds <= 0) {
+        return;
       }
+      if (currentUser.role === 'STUDENT' || currentUser.role === 'PARENT') {
+        const evtStop = normalStopName(res.stopName || '');
+        const myBus = busesRef.current.find((b) => b.routeId === route) ?? busesRef.current[0];
+        const myPickup = activeStudentRef.current?.pickupStopId || '';
+        const myStopObj = myBus?.stops.find(
+          (s) => s.id === myPickup || normalStopName(s.name) === normalStopName(myPickup) || normalStopName(s.shortName) === normalStopName(myPickup)
+        );
+        const matchesMyStop =
+          !evtStop ||
+          (myStopObj && (normalStopName(myStopObj.name) === evtStop || normalStopName(myStopObj.shortName) === evtStop)) ||
+          normalStopName(myPickup) === evtStop;
+        if (!matchesMyStop) return;
+      }
+      setTwoMinCountdownSec(res.remainingSeconds);
+      setArrivalStage('ARRIVED_2_MIN_TIMER');
     });
 
     // Initial fetch for server-authoritative route optimization
     excelService.getRouteOptimization(route).then((plan) => {
-      if (plan && (plan.success || plan.routeId)) {
+      if (!cancelled && plan && (plan.success || plan.routeId)) {
         applyOptimizationPlanRef.current(plan);
       }
     });
 
     // Hydrate authoritative live trip state & headcount on mount for all portals (Student / Driver / Admin)
     excelService.getRouteTripState(route).then((st) => {
+      if (cancelled || !st.ok) return;
       setBuses((prev) =>
         prev.map((b) => {
           if (b.routeId !== route) return b;
           if (!st.running) {
-            const originStop = getDirectedStops(b)[0] ?? b.stops[0];
+            const originStop = getDirectedStopsRef.current(b)[0] ?? b.stops[0];
             return {
               ...b,
               driverName: st.driverName || b.driverName,
@@ -2480,7 +2613,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
             status: 'ON_ROUTE',
             trafficDelayMinutes: typeof st.delayMinutes === 'number' ? st.delayMinutes : b.trafficDelayMinutes,
             isBackupGps: Boolean(st.isBackupGps),
-            gpsSource: st.telemetrySource === 'CROWD_BACKUP' ? 'CROWD_BACKUP' : (b.gpsSource || 'DRIVER_GPS'),
+            gpsSource: st.isBackupGps ? 'CROWD_BACKUP' : (st.telemetrySource ? 'DRIVER_GPS' : undefined),
             minSpeedKmh: st.minSpeedKmh ?? b.minSpeedKmh,
             maxSpeedKmh: st.maxSpeedKmh ?? b.maxSpeedKmh,
             avgSpeedKmh: st.avgSpeedKmh ?? b.avgSpeedKmh,
@@ -2493,7 +2626,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     // Hydrate real SQLite student roster for Driver and Admin (never demo rows in prod)
     if (currentUser.role === 'ADMIN' || currentUser.role === 'DRIVER') {
       excelService.getAllStudents().then((rows) => {
-        if (!Array.isArray(rows) || rows.length === 0) return;
+        if (cancelled || !Array.isArray(rows) || rows.length === 0) return;
         const currentBuses = busesRef.current;
         const mapped = rows.map((r) => studentFromProfile(r, currentBuses, null));
         setStudents(mapped);
@@ -2501,6 +2634,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     }
 
     return () => {
+      cancelled = true;
       unsub();
     };
   }, [currentUser?.role, currentUser?.routeId, currentUser?.rollNumber, activeRouteId]);

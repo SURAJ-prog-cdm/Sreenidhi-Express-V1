@@ -5,7 +5,7 @@ import { excelService } from '../../services/excelService';
 interface PhoneOnboardingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  userType: 'STUDENT' | 'PARENT';
+  userType: 'STUDENT' | 'FACULTY' | 'PARENT';
   rollNumber: string;
   initialPhone?: string;
   onSuccess: (verifiedPhone: string, verified?: boolean) => void;
@@ -38,6 +38,20 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
     prevOpenRef.current = isOpen;
   }, [isOpen, initialPhone]);
 
+  const closeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(() => {
+    if (!isOpen && closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleRequestOtp = async (e: React.FormEvent) => {
@@ -63,7 +77,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
       if (data.verified === true) {
         setStep('VERIFIED');
         onSuccess(clean, true);
-        setTimeout(() => {
+        closeTimerRef.current = setTimeout(() => {
           onClose();
         }, 1800);
         return;
@@ -85,16 +99,17 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
       return;
     }
 
+    const apiUserType: 'STUDENT' | 'PARENT' = userType === 'PARENT' ? 'PARENT' : 'STUDENT';
     setLoading(true);
     try {
-      const data = await excelService.verifyOtp(phoneNumber, otp, userType, rollNumber);
+      const data = await excelService.verifyOtp(phoneNumber, otp, apiUserType, rollNumber);
       if (!data || !data.success) {
         throw new Error(data?.error || 'Invalid OTP code');
       }
 
       setStep('VERIFIED');
       onSuccess(phoneNumber, true);
-      setTimeout(() => {
+      closeTimerRef.current = setTimeout(() => {
         onClose();
       }, 1800);
     } catch (err: any) {
@@ -105,11 +120,18 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-md animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-md animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="phone-onboarding-title"
+    >
       <div className="prismatic-card animate-panel-in relative w-full max-w-md rounded-3xl p-6 text-slate-900 dark:text-slate-100">
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Close mobile alert setup"
           className="absolute top-4 right-4 p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-indigo-50 dark:hover:text-white dark:hover:bg-[#2E3646] transition-colors cursor-pointer"
           title="Close"
         >
@@ -122,8 +144,14 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
             <Smartphone className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center space-x-2 flex-wrap">
-              <span>{userType === 'PARENT' ? 'Parent Mobile Alerts' : 'Student Mobile Alerts'}</span>
+            <h3 id="phone-onboarding-title" className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center space-x-2 flex-wrap">
+              <span>
+                {userType === 'PARENT'
+                  ? 'Parent Mobile Alerts'
+                  : userType === 'FACULTY'
+                  ? 'Faculty Mobile Alerts'
+                  : 'Student Mobile Alerts'}
+              </span>
               <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4F46E5] border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700/40">
                 Official
               </span>
@@ -146,7 +174,11 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
           <form onSubmit={handleRequestOtp} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                {userType === 'PARENT' ? "Parent's Mobile Number" : "Student's Mobile Number"}
+                {userType === 'PARENT'
+                  ? "Parent's Mobile Number"
+                  : userType === 'FACULTY'
+                  ? "Faculty Member's Mobile Number"
+                  : "Student's Mobile Number"}
               </label>
               <div className="flex rounded-2xl overflow-hidden border border-slate-200 focus-within:border-[#4F46E5] transition-colors bg-[#F7F9FF] dark:border-[#2E3646] dark:bg-[#141821]">
                 <span className="inline-flex items-center px-3.5 bg-indigo-50/70 text-[#4F46E5] dark:bg-[#1E2430] dark:text-indigo-300 text-xs font-extrabold border-r border-slate-200 dark:border-[#2E3646]">

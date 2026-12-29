@@ -14,13 +14,13 @@ interface LiveTransitTrackerProps {
 }
 
 const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
-  routeId = 'route-14',
-  routeName = 'Secunderabad – Tarnaka – SNIST',
-  pickupStop = 'Tarnaka X Road',
+  routeId = 'route-51',
+  routeName = 'Erragadda – Ameerpet – SUH Campus',
+  pickupStop = 'Your Pickup Stop',
   isTripStarted = true,
   delayMinutes = 0,
-  formattedCountdown = '00:23:45',
-  studentName = 'Aarav Sharma',
+  formattedCountdown = '--:--',
+  studentName = 'Commuter',
 }) => {
   const { activeBus } = useLiveTelemetry();
   const { activeStudent } = useCommuteSimulation();
@@ -39,7 +39,13 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
     ? (destStop?.scheduledMorningTime || '08:35 AM')
     : (destStop?.scheduledEveningTime || '06:25 PM');
   const isBoarded = (activeStudent?.boardingStatus as string) === 'ON_BOARD';
+  const isNotComing = (activeStudent?.boardingStatus as string) === 'NOT_COMING';
+  const pickupIdx = activeBus?.stops?.findIndex(
+    (s: any) => s.id === activeStudent?.pickupStopId || s.name === pickupStop
+  ) ?? -1;
   const currentIdx = activeBus?.currentStopIndex ?? 0;
+  const passedPickupStop = isTripStarted && pickupIdx >= 0 && currentIdx > pickupIdx && !isBoarded && !isNotComing;
+  const isFacultyMember = activeStudent?.riderType === 'FACULTY' || /^(FAC-|4000|6000)/i.test(activeStudent?.rollNumber || '');
   const destIdx = Math.max(0, (activeBus?.stops?.length || 1) - 1);
   const reachedCampus = isTripStarted && currentIdx >= destIdx && isBoarded;
 
@@ -69,11 +75,27 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
     },
     {
       id: 3,
-      title: 'Student Boarded',
-      subtitle: isBoarded ? `${studentName} on board` : `${studentName} waiting`,
-      time: isBoarded ? 'On Board ✓' : isTripStarted ? 'Waiting' : 'Ready',
+      title: isFacultyMember ? 'Faculty Boarded' : 'Student Boarded',
+      subtitle: isBoarded
+        ? `${studentName} on board`
+        : isNotComing
+        ? `${studentName} marked Not Coming`
+        : passedPickupStop
+        ? `${studentName} did not board at stop`
+        : `${studentName} waiting`,
+      time: isBoarded
+        ? 'On Board ✓'
+        : isNotComing
+        ? 'Not Coming'
+        : passedPickupStop
+        ? 'Missed Stop'
+        : isTripStarted
+        ? 'Waiting'
+        : 'Ready',
       status: isBoarded
         ? 'completed'
+        : isNotComing
+        ? 'pending'
         : isTripStarted
         ? 'active'
         : 'pending',

@@ -31,6 +31,16 @@ import { LiveTransitTracker } from '../notifications/LiveTransitTracker';
 import { MobileAlertCard } from '../notifications/MobileAlertCard';
 import { SmsMessageDrawer } from '../notifications/SmsMessageDrawer';
 
+function hasLiveBusGpsSource(bus: { gpsSource?: string; isBackupGps?: boolean; speedKmh?: number }, includeSpeed = true): boolean {
+  return (
+    bus.gpsSource === 'DRIVER_GPS' ||
+    bus.gpsSource === 'PHONE_GPS' ||
+    bus.gpsSource === 'CROWD_BACKUP' ||
+    Boolean(bus.isBackupGps) ||
+    (includeSpeed && (bus.speedKmh ?? 0) > 0)
+  );
+}
+
 function formatHms(totalSec: number): string {
   const safe = Math.max(0, Math.floor(Number.isFinite(totalSec) ? totalSec : 0));
   const h = Math.floor(safe / 3600);
@@ -51,7 +61,14 @@ function formatArrivalClockWindow(totalSec: number): string {
   const start = new Date(nowMs + Math.max(0, totalSec - 60) * 1000);
   const end = new Date(nowMs + (totalSec + 120) * 1000);
   const fmt = (d: Date) =>
-    d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+    d
+      .toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
+      .replace(/\b(am|pm)\b/i, (m) => m.toUpperCase());
   return `${fmt(start)} – ${fmt(end)}`;
 }
 
@@ -94,6 +111,13 @@ export const StudentPortal: React.FC = () => {
     updateStudentEmail,
     resetTripBoarding,
     tripDirection,
+    wakeUpBannerStopName,
+    dismissWakeUpBanner,
+    toggleWakeUpAlarmPreference,
+    selectAlternateReturnStop,
+    setIsInstallModalOpen,
+    canInstallPwa,
+    triggerPwaInstall,
   } = useCommuteSimulation();
 
   const [emailDraft, setEmailDraft] = useState<string>(
@@ -115,7 +139,7 @@ export const StudentPortal: React.FC = () => {
   const [isGeneratingParentCode, setIsGeneratingParentCode] = useState<boolean>(false);
 
   // Real-time ticking Hour:Minute:Second countdown calculated by learned traffic / GPS
-  const [countdownSec, setCountdownSec] = useState<number>(872);
+  const [countdownSec, setCountdownSec] = useState<number>(0);
   const [learnedMedians, setLearnedMedians] = useState<Record<string, { medianSec: number; sampleCount: number }>>({});
   const [etaDetails, setEtaDetails] = useState<{
     distanceKm: number;
@@ -146,12 +170,27 @@ export const StudentPortal: React.FC = () => {
   const [liveFixAccuracyM, setLiveFixAccuracyM] = useState<number | null>(null);
   const autoCheckInCooldownRef = useRef<number>(0);
 
-  // Absence State ("Not Travelling" + 1h Pre-Departure Cutoff)
-  const [isAbsentTomorrow, setIsAbsentTomorrow] = useState(false);
-  const [absenceDay, setAbsenceDay] = useState<'TODAY' | 'TOMORROW'>('TOMORROW');
-  const [absenceLocked, setAbsenceLocked] = useState(false);
-  const [absenceLockReason, setAbsenceLockReason] = useState<string | null>(null);
+  // Absence State ("Not Travelling" + 1h Pre-Departure Cutoff), isolated per shift/day
+  const [absenceDay, setAbsenceDay] = useState<'TODAY' | 'TODAY_EVENING' | 'TOMORROW'>('TODAY');
+  const [absenceByDay, setAbsenceByDay] = useState<
+    Record<'TODAY' | 'TODAY_EVENING' | 'TOMORROW', { absent: boolean; locked: boolean; lockReason: string | null }>
+  >({
+    TODAY: { absent: false, locked: false, lockReason: null },
+    TODAY_EVENING: { absent: false, locked: false, lockReason: null },
+    TOMORROW: { absent: false, locked: false, lockReason: null },
+  });
+  const isAbsentTomorrow = absenceByDay[absenceDay].absent;
+  const absenceLocked = absenceByDay[absenceDay].locked;
+  const absenceLockReason = absenceByDay[absenceDay].lockReason;
+  const setIsAbsentTomorrow = (val: boolean) =>
+    setAbsenceByDay((prev) => ({ ...prev, [absenceDay]: { ...prev[absenceDay], absent: val } }));
+  const setAbsenceLocked = (val: boolean) =>
+    setAbsenceByDay((prev) => ({ ...prev, [absenceDay]: { ...prev[absenceDay], locked: val } }));
+  const setAbsenceLockReason = (val: string | null) =>
+    setAbsenceByDay((prev) => ({ ...prev, [absenceDay]: { ...prev[absenceDay], lockReason: val } }));
   const [isUpdatingAbsence, setIsUpdatingAbsence] = useState(false);
+  const [telegramLink, setTelegramLink] = useState<{ code: string; deepLink?: string } | null>(null);
+  const [isGeneratingTelegram, setIsGeneratingTelegram] = useState(false);
 
   // Two-Step SOS Confirmation State
   const [confirmSos, setConfirmSos] = useState(false);
@@ -165,6 +204,8 @@ export const StudentPortal: React.FC = () => {
   const [feedbackRating, setFeedbackRating] = useState(5);
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
+  const [isSubmittingApply, setIsSubmittingApply] = useState(false);
 
   // Mobile Phone & Notification States (E-Commerce Style Alerts)
   const [studentPhone, setStudentPhone] = useState<string>('');
@@ -176,6 +217,7 @@ export const StudentPortal: React.FC = () => {
 
   // Forced Temporary Password Change Modal State
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState<boolean>(false);
+  const [passwordCleared, setPasswordCleared] = useState<boolean>(false);
   const [currentPw, setCurrentPw] = useState<string>('');
   const [newPw, setNewPw] = useState<string>('');
   const [confirmPw, setConfirmPw] = useState<string>('');
@@ -183,16 +225,16 @@ export const StudentPortal: React.FC = () => {
   const [isSubmittingPw, setIsSubmittingPw] = useState<boolean>(false);
 
   useEffect(() => {
-    if (currentUser?.mustChangePassword || (activeStudent as any)?.mustChangePassword) {
+    if (!passwordCleared && (currentUser?.mustChangePassword || (activeStudent as any)?.mustChangePassword)) {
       setIsPasswordModalOpen(true);
     }
-  }, [currentUser?.mustChangePassword, (activeStudent as any)?.mustChangePassword]);
+  }, [passwordCleared, currentUser?.mustChangePassword, (activeStudent as any)?.mustChangePassword]);
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwError(null);
-    if (newPw.length < 10) {
-      setPwError('New password must be at least 10 characters.');
+    if (newPw.length < 8) {
+      setPwError('New password must be at least 8 characters.');
       return;
     }
     if (newPw !== confirmPw) {
@@ -203,11 +245,14 @@ export const StudentPortal: React.FC = () => {
     try {
       const res = await excelService.changePassword(currentPw, newPw);
       if (res.success) {
+        setPasswordCleared(true);
         setIsPasswordModalOpen(false);
-        if (res.token && currentUser) {
-          setCurrentUser({ ...currentUser, token: res.token, mustChangePassword: false });
-        } else if (currentUser) {
-          setCurrentUser({ ...currentUser, mustChangePassword: false });
+        if (currentUser) {
+          setCurrentUser({
+            ...currentUser,
+            ...(res.token ? { token: res.token } : {}),
+            mustChangePassword: false,
+          });
         }
         pushToast('success', 'Password Updated', 'Your temporary password has been permanently updated.');
       } else {
@@ -217,6 +262,9 @@ export const StudentPortal: React.FC = () => {
       setIsSubmittingPw(false);
     }
   };
+
+  const activeBusStatusRef = useRef(activeBus?.status);
+  activeBusStatusRef.current = activeBus?.status;
 
   // Load backend contact & bus states on mount (wait until forced temporary password change clears)
   useEffect(() => {
@@ -263,9 +311,15 @@ export const StudentPortal: React.FC = () => {
       excelService.getBusState(activeBus?.routeId || 'route-51')
         .then((data) => {
           if (!mounted || !data.success) return;
-          setIsTripActive(Boolean(data.running));
+          const runningNow = Boolean(data.running);
+          setIsTripActive(runningNow);
           setBusDelayMinutes(data.delayMinutes || 0);
-          if (!data.running) setLocalSelfBoarded(false);
+          if (!runningNow) {
+            setLocalSelfBoarded(false);
+            if (activeBusStatusRef.current === 'ON_ROUTE') {
+              resetTripBoarding(activeBus?.routeId || 'route-51');
+            }
+          }
         })
         .catch(() => {});
     }, 15_000);
@@ -304,8 +358,12 @@ export const StudentPortal: React.FC = () => {
   useEffect(() => {
     let isMounted = true;
     const calculateEta = async () => {
+      const targetStopId =
+        (tripDirection === 'EVENING_FROM_CAMPUS' && activeStudent?.alternateReturnStopId)
+          ? activeStudent.alternateReturnStopId
+          : (activeStudent?.pickupStopId || activeBus.stops[0]?.id);
       const studentStop =
-        activeBus.stops.find((s) => s.id === (activeStudent?.pickupStopId || activeBus.stops[0]?.id)) ||
+        activeBus.stops.find((s) => s.id === targetStopId) ||
         activeBus.stops[0];
       if (!studentStop) return;
 
@@ -326,7 +384,7 @@ export const StudentPortal: React.FC = () => {
       const hasLiveCoord =
         Number.isFinite(activeBus.currentLat) &&
         Number.isFinite(activeBus.currentLng) &&
-        (activeBus.gpsSource === 'DRIVER_GPS' || activeBus.gpsSource === 'CROWD_BACKUP' || activeBus.isBackupGps || activeBus.speedKmh > 0);
+        hasLiveBusGpsSource(activeBus, true);
       const liveProj = hasLiveCoord
         ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBus.stops)
         : null;
@@ -407,8 +465,11 @@ export const StudentPortal: React.FC = () => {
     activeBus.currentStopIndex,
     activeBus.status,
     activeBus.gpsSource,
+    activeBus.isBackupGps,
     activeBus.stops,
     activeStudent?.pickupStopId,
+    activeStudent?.alternateReturnStopId,
+    tripDirection,
     learnedMedians,
     isTripActive,
   ]);
@@ -425,8 +486,12 @@ export const StudentPortal: React.FC = () => {
   const studentRoll = currentUser?.role === 'STUDENT' ? (currentUser.rollNumber || activeStudent?.rollNumber || '') : (activeStudent?.rollNumber || '');
   const isFaculty = activeStudent?.riderType === 'FACULTY' || /^(FAC-|4000|6000)/i.test(studentRoll);
   const routeNumber = activeBus?.routeNumber || 'Route 51';
+  const effectiveStudentStopId =
+    (tripDirection === 'EVENING_FROM_CAMPUS' && activeStudent?.alternateReturnStopId)
+      ? activeStudent.alternateReturnStopId
+      : (activeStudent?.pickupStopId || activeBus.stops[0]?.id);
   const assignedStopName =
-    activeBus.stops.find((s) => s.id === (activeStudent?.pickupStopId || activeBus.stops[0]?.id))?.name ||
+    activeBus.stops.find((s) => s.id === effectiveStudentStopId)?.name ||
     activeBus.stops[0]?.name ||
     'Campus Terminal';
 
@@ -439,21 +504,25 @@ export const StudentPortal: React.FC = () => {
 
   const handleApplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingApply) return;
+    setIsSubmittingApply(true);
     try {
       const res = await excelService.submitApplication({
         requestType: applyServiceType,
-        title: 'Student Transit Hub Request',
+        title: isFaculty ? 'Faculty Transit Request' : 'Student Transit Request',
         description: applyReason,
       });
       if (res && res.success) {
         pushToast('success', 'Request Sent', 'Request sent! The Transport Office will review it soon.');
+        setShowApplyModal(false);
       } else {
         pushToast('danger', 'Submission Failed', 'Could not submit application.');
       }
     } catch (err: any) {
       pushToast('danger', 'Submission Failed', err?.message || 'Could not submit application.');
+    } finally {
+      setIsSubmittingApply(false);
     }
-    setShowApplyModal(false);
   };
 
   const handleGenerateParentCode = async () => {
@@ -511,9 +580,13 @@ export const StudentPortal: React.FC = () => {
     isSelfCheckingIn,
   ]);
 
+  const currentShiftDay: 'TODAY' | 'TODAY_EVENING' = isMorningIstShift() ? 'TODAY' : 'TODAY_EVENING';
+  const isAbsentCurrentShift =
+    absenceByDay[currentShiftDay].absent || activeStudent?.boardingStatus === 'NOT_COMING';
+
   useEffect(() => {
     const tripLive = isTripActive && (activeBus.status === 'ON_ROUTE' || activeBus.status === 'BREAKDOWN_RESCUE_ACTIVE');
-    if (!tripLive || !autoProximityEnabled || isOnBoardCleared || isAbsentTomorrow) {
+    if (!tripLive || !autoProximityEnabled || isOnBoardCleared || isAbsentCurrentShift) {
       setLiveFixDistanceM(null);
       setLiveFixAccuracyM(null);
       return;
@@ -532,7 +605,11 @@ export const StudentPortal: React.FC = () => {
         const distM = haversineMeters(lat, lng, snap.lat, snap.lng);
         setLiveFixDistanceM(Math.round(distM));
 
-        const busHasLiveGps = snap.gpsSource === 'DRIVER_GPS' || snap.gpsSource === 'CROWD_BACKUP' || snap.isBackupGps;
+        const busHasLiveGps =
+          snap.gpsSource === 'DRIVER_GPS' ||
+          snap.gpsSource === 'PHONE_GPS' ||
+          snap.gpsSource === 'CROWD_BACKUP' ||
+          snap.isBackupGps;
         if (!busHasLiveGps || accuracyM > 100 || distM > 150 + accuracyM) return;
         const now = Date.now();
         if (now - autoCheckInCooldownRef.current < 15_000 || snap.isSelfCheckingIn) return;
@@ -561,7 +638,7 @@ export const StudentPortal: React.FC = () => {
     isTripActive,
     autoProximityEnabled,
     isOnBoardCleared,
-    isAbsentTomorrow,
+    isAbsentCurrentShift,
     activeBus.status,
     pushToast,
   ]);
@@ -592,11 +669,17 @@ export const StudentPortal: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    void excelService.getAbsenceTomorrow(studentRoll, absenceDay).then((res) => {
+    const requestedDay = absenceDay;
+    void excelService.getAbsenceTomorrow(studentRoll, requestedDay).then((res) => {
       if (active) {
-        setIsAbsentTomorrow(Boolean(res.absentTomorrow));
-        setAbsenceLocked(Boolean(res.locked));
-        setAbsenceLockReason(res.lockReason ?? null);
+        setAbsenceByDay((prev) => ({
+          ...prev,
+          [requestedDay]: {
+            absent: Boolean(res.absentTomorrow),
+            locked: Boolean(res.locked),
+            lockReason: res.lockReason ?? null,
+          },
+        }));
       }
     });
     return () => {
@@ -623,9 +706,18 @@ export const StudentPortal: React.FC = () => {
 
   const handleConfirmSos = async () => {
     setIsSendingSos(true);
+    let coordNote = '';
+    try {
+      const fix = await nativeDeviceService.getCurrentFix();
+      coordNote = ` @ ${fix.lat.toFixed(5)},${fix.lng.toFixed(5)} (±${fix.accuracyM}m)`;
+    } catch {
+      if (Number.isFinite(activeBus?.currentLat) && Number.isFinite(activeBus?.currentLng)) {
+        coordNote = ` @ bus ${activeBus.currentLat.toFixed(5)},${activeBus.currentLng.toFixed(5)}`;
+      }
+    }
     const ok = await excelService.reportIncident(
       'SOS',
-      `Student SOS triggered by ${studentName} (${studentRoll}) at assigned stop ${assignedStopName}`,
+      `${isFaculty ? 'Faculty' : 'Student'} SOS triggered by ${studentName} (${studentRoll}) near ${assignedStopName}${coordNote}`,
       activeBus.routeId
     );
     setIsSendingSos(false);
@@ -633,41 +725,59 @@ export const StudentPortal: React.FC = () => {
     if (ok) {
       pushToast('danger', 'SOS Dispatched', 'Emergency notification dispatched to Transport Office and linked Parent.');
     } else {
-      pushToast('warning', 'SOS Recorded', 'Alert recorded on campus safety channel.');
+      pushToast('danger', 'SOS Delivery Failed', 'Server unreachable or offline. Please call Campus Transport Desk (+91 77999 56801) immediately.');
     }
   };
 
   const handleSubmitLost = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lostDescription.trim()) return;
+    if (!lostDescription.trim() || isSubmittingLost) return;
     setIsSubmittingLost(true);
     const ok = await excelService.reportLostItem(lostDescription.trim(), `${studentName} (${studentRoll})`);
     setIsSubmittingLost(false);
     if (ok) {
       setLostDescription('');
       pushToast('success', 'Reported to Transport Office', 'Staff will check the vehicle and notify you.');
+    } else {
+      pushToast('danger', 'Submission Failed', 'Could not send report. Check your internet connection.');
     }
   };
 
   const handleSubmitFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingFeedback) return;
+    setIsSubmittingFeedback(true);
     const ok = await excelService.submitFeedback(feedbackRating, feedbackMsg, activeBus.routeId);
+    setIsSubmittingFeedback(false);
     if (ok) {
       setFeedbackSubmitted(true);
       pushToast('success', 'Feedback Received', 'Thank you for rating your daily campus ride!');
+    } else {
+      pushToast('danger', 'Submission Failed', 'Could not save rating. Please try again when online.');
     }
   };
 
   const firstName = (studentName || 'Commuter').trim().split(/\s+/)[0] || 'Commuter';
   const routeNum = routeNumber.replace(/^Route\s*/i, '').trim() || routeNumber;
+  const studentTargetIdx = activeBus.stops.findIndex((s) => s.id === effectiveStudentStopId);
+  const busHasPassedStudentStop = Boolean(
+    isTripActive &&
+      studentTargetIdx >= 0 &&
+      activeBus.currentStopIndex > studentTargetIdx &&
+      !isOnBoardCleared
+  );
   const heroEtaLabel = !isTripActive
     ? 'Not Started'
     : arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0
       ? 'Arriving Now'
-      : formatEtaWindow(countdownSec);
+      : busHasPassedStudentStop
+        ? 'Passed Stop'
+        : formatEtaWindow(countdownSec);
   const clockWindowLabel = !isTripActive
     ? 'Waiting for Trip Start'
-    : formatArrivalClockWindow(countdownSec);
+    : busHasPassedStudentStop
+      ? 'Stop already passed'
+      : formatArrivalClockWindow(countdownSec);
   const recentUpdateText = (() => {
     if (arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0) {
       return `Bus arrived at ${assignedStopName} — 2-minute boarding timer active.`;
@@ -762,6 +872,32 @@ export const StudentPortal: React.FC = () => {
         </div>
       </div>
 
+      {/* 1 km Wake-Up Alarm Banner */}
+      {wakeUpBannerStopName && (
+        <div className="rounded-3xl border border-indigo-400/60 bg-indigo-50/95 p-3.5 shadow-sm dark:bg-indigo-950/50 dark:border-indigo-700/60">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <BellRing className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300 shrink-0 animate-bounce" />
+              <div>
+                <p className="text-xs font-black uppercase text-[#4F46E5] dark:text-cyan-300">
+                  Wake-Up Alarm (1 km Ahead)
+                </p>
+                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                  Approaching your stop: {wakeUpBannerStopName}. Please get ready to alight.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissWakeUpBanner}
+              className="tactile-btn rounded-xl bg-[#4F46E5] px-3 py-1.5 text-xs font-bold text-white cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* 2-Minute Stop Arrival Countdown & Not Coming Opt-Out Action */}
       {arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0 && (
         <div className="rounded-3xl border border-amber-400/50 bg-amber-50/95 p-3.5 shadow-sm dark:bg-amber-950/40 dark:border-amber-700/60 animate-pulse">
@@ -828,7 +964,11 @@ export const StudentPortal: React.FC = () => {
                     Live updates from riders on the bus
                   </span>
                 )}
-                {busDelayMinutes > 0 ? (
+                {!isTripActive ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-extrabold text-indigo-100 ring-1 ring-white/25 backdrop-blur-xs">
+                    Scheduled
+                  </span>
+                ) : busDelayMinutes > 0 ? (
                   <span className="inline-flex items-center rounded-full bg-amber-400/25 px-3 py-1 text-[11px] font-extrabold text-amber-50 ring-1 ring-amber-200/50 backdrop-blur-xs">
                     +{busDelayMinutes}m Delay
                   </span>
@@ -853,7 +993,7 @@ export const StudentPortal: React.FC = () => {
                 </p>
               </div>
               <div className="min-w-0 border-l border-white/20 pl-3">
-                <p className="text-[11px] font-semibold text-indigo-100/90">Next Stop:</p>
+                <p className="text-[11px] font-semibold text-indigo-100/90">Your Stop:</p>
                 <p className="mt-0.5 text-base sm:text-lg font-extrabold leading-snug text-white line-clamp-2">
                   {assignedStopName}
                 </p>
@@ -883,6 +1023,10 @@ export const StudentPortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  if (!showAbsenceBar && !isAbsentTomorrow) {
+                    setShowAbsenceBar(true);
+                    return;
+                  }
                   setShowAbsenceBar(true);
                   if (absenceLocked) {
                     pushToast(
@@ -901,7 +1045,11 @@ export const StudentPortal: React.FC = () => {
                     : 'bg-white/18 text-white ring-1 ring-white/20 hover:bg-white/28'
                 }`}
               >
-                {isAbsentTomorrow ? 'Not Coming ✓' : 'Not Coming'}
+                {isAbsentTomorrow
+                  ? `Not Coming (${absenceDay === 'TODAY' ? 'Today' : absenceDay === 'TODAY_EVENING' ? 'Evening' : 'Tomorrow'}) ✓`
+                  : showAbsenceBar
+                  ? `Confirm Skip (${absenceDay === 'TODAY' ? 'Today' : absenceDay === 'TODAY_EVENING' ? 'Evening' : 'Tomorrow'})`
+                  : 'Not Coming'}
               </button>
             </div>
             <div className="relative mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-indigo-100/90 leading-snug">
@@ -953,7 +1101,13 @@ export const StudentPortal: React.FC = () => {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs font-extrabold text-slate-900 dark:text-white">
-                        Not Coming ({absenceDay === 'TODAY' ? 'Today' : 'Tomorrow'})
+                        Not Coming (
+                        {absenceDay === 'TODAY'
+                          ? 'Today Morning'
+                          : absenceDay === 'TODAY_EVENING'
+                          ? 'Evening Return'
+                          : 'Tomorrow'}
+                        )
                       </span>
                       <div className="prismatic-subcard inline-flex rounded-xl p-0.5 text-[10px] font-bold">
                         <button
@@ -966,6 +1120,17 @@ export const StudentPortal: React.FC = () => {
                           }`}
                         >
                           Today
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAbsenceDay('TODAY_EVENING')}
+                          className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
+                            absenceDay === 'TODAY_EVENING'
+                              ? 'bg-[#4F46E5] text-white shadow-2xs'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          Evening
                         </button>
                         <button
                           type="button"
@@ -1126,18 +1291,21 @@ export const StudentPortal: React.FC = () => {
                   tripLive &&
                   Number.isFinite(activeBus.currentLat) &&
                   Number.isFinite(activeBus.currentLng) &&
-                  (activeBus.gpsSource === 'DRIVER_GPS' || activeBus.gpsSource === 'CROWD_BACKUP' || activeBus.isBackupGps || activeBus.speedKmh > 0);
+                  hasLiveBusGpsSource(activeBus, true);
                 const liveProj = hasLiveCoord
                   ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBus.stops)
                   : null;
+                const projAdvanceIdx = liveProj
+                  ? (liveProj.isGpsProjected && liveProj.segmentProgress > 0.1 ? liveProj.segmentIndex + 1 : liveProj.segmentIndex)
+                  : activeBus.currentStopIndex;
                 const effectiveCurrentIdx = tripLive
                   ? liveProj
-                    ? Math.min(Math.max(activeBus.currentStopIndex, liveProj.segmentIndex), Math.max(0, activeBus.stops.length - 1))
+                    ? Math.min(Math.max(activeBus.currentStopIndex, projAdvanceIdx), Math.max(0, activeBus.stops.length - 1))
                     : activeBus.currentStopIndex
                   : 0;
 
                 return activeBus.stops.map((stop, idx) => {
-                const isYourStop = stop.id === (activeStudent?.pickupStopId || activeBus.stops[0]?.id);
+                const isYourStop = stop.id === effectiveStudentStopId;
                 const isNextStop = tripLive ? idx === effectiveCurrentIdx : idx === 0;
                 const isPassed = tripLive && idx < effectiveCurrentIdx;
                 const scheduledStr = isMorningIstShift()
@@ -1384,7 +1552,7 @@ export const StudentPortal: React.FC = () => {
                       Parent Access Code
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Share this 8-digit code with your parent so they can track your bus.
+                      Share this 10-character code with your parent so they can track your bus.
                     </p>
                   </div>
                 </div>
@@ -1495,6 +1663,118 @@ export const StudentPortal: React.FC = () => {
             <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
+                  1 km Stop Wake-Up Alarm
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Play an alert chime 1 km before your destination stop.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => activeStudent?.id && toggleWakeUpAlarmPreference(activeStudent.id)}
+                className={`tactile-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                  activeStudent?.wakeUpAlarmEnabled !== false
+                    ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-400/50 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                }`}
+              >
+                {activeStudent?.wakeUpAlarmEnabled !== false ? 'Alarm ON' : 'Alarm OFF'}
+              </button>
+            </div>
+
+            <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] space-y-1.5">
+              <label className="block text-xs font-bold text-slate-900 dark:text-white">
+                Alternate Evening Drop Stop (Optional)
+              </label>
+              <select
+                aria-label="Alternate Evening Drop Stop"
+                value={activeStudent?.alternateReturnStopId || ''}
+                onChange={(e) => activeStudent?.id && selectAlternateReturnStop(activeStudent.id, e.target.value || null)}
+                className="w-full rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+              >
+                <option value="">Default Drop Stop ({assignedStopName})</option>
+                {(activeBus?.stops || [])
+                  .filter((s) => s.areaClusterId !== 'cluster-campus' && !/suh\s*campus/i.test(s.shortName || s.name))
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    Telegram Live Alerts (Optional)
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Link Telegram to receive safety alerts and 6-digit password reset codes.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isGeneratingTelegram}
+                  onClick={async () => {
+                    setIsGeneratingTelegram(true);
+                    try {
+                      const res = await excelService.createTelegramLinkCode();
+                      if (res?.code) {
+                        setTelegramLink(res);
+                        pushToast('success', 'Telegram Code Ready', `Send /start ${res.code} to the Sreenidhi Telegram Bot.`);
+                      } else {
+                        pushToast('warning', 'Unavailable', 'Could not create Telegram link code.');
+                      }
+                    } finally {
+                      setIsGeneratingTelegram(false);
+                    }
+                  }}
+                  className="tactile-btn shrink-0 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+                >
+                  {isGeneratingTelegram ? 'Generating...' : 'Connect Telegram'}
+                </button>
+              </div>
+              {telegramLink && (
+                <div className="prismatic-subcard flex flex-wrap items-center justify-between gap-2 rounded-2xl p-2.5 text-xs">
+                  <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                    /start {telegramLink.code}
+                  </span>
+                  {telegramLink.deepLink && (
+                    <a
+                      href={telegramLink.deepLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-lg bg-[#4F46E5] px-2.5 py-1 text-[11px] font-bold text-white"
+                    >
+                      Open Bot
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                  Install Mobile App (PWA)
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Add Sreenidhi Express to your phone home screen for 1-tap launch.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => (canInstallPwa ? void triggerPwaInstall() : setIsInstallModalOpen(true))}
+                className="tactile-btn shrink-0 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white dark:bg-white/10 cursor-pointer"
+              >
+                {canInstallPwa ? '1-Tap Install' : 'Install Guide'}
+              </button>
+            </div>
+
+            <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-slate-900 dark:text-white">
                   Help Share Bus Location (Backup)
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1576,6 +1856,7 @@ export const StudentPortal: React.FC = () => {
                     <button
                       key={star}
                       type="button"
+                      aria-label={`Rate ${star} out of 5 stars`}
                       onClick={() => setFeedbackRating(star)}
                       className="p-1 cursor-pointer transition hover:scale-110"
                     >
@@ -1604,9 +1885,10 @@ export const StudentPortal: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="electric-cta rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                  disabled={isSubmittingFeedback}
+                  className="electric-cta rounded-xl px-4 py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
                 >
-                  Submit Ride Feedback
+                  {isSubmittingFeedback ? 'Submitting...' : 'Submit Ride Feedback'}
                 </button>
               </form>
             ) : (
@@ -1659,9 +1941,14 @@ export const StudentPortal: React.FC = () => {
 
       {/* Transit Services Modal */}
       {showApplyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-md">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="transit-requests-title"
+        >
           <div className="prismatic-card animate-panel-in w-full max-w-sm rounded-3xl p-6">
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+            <h3 id="transit-requests-title" className="text-base font-extrabold text-slate-900 dark:text-white">
               Route &amp; Shuttle Requests
             </h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -1703,9 +1990,10 @@ export const StudentPortal: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="electric-cta flex-1 rounded-xl py-2 text-xs font-bold text-white cursor-pointer"
+                  disabled={isSubmittingApply}
+                  className="electric-cta flex-1 rounded-xl py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
                 >
-                  Submit
+                  {isSubmittingApply ? 'Sending...' : 'Submit'}
                 </button>
               </div>
             </form>
@@ -1717,7 +2005,7 @@ export const StudentPortal: React.FC = () => {
       <PhoneOnboardingModal
         isOpen={isPhoneModalOpen}
         onClose={() => setIsPhoneModalOpen(false)}
-        userType="STUDENT"
+        userType={isFaculty ? 'FACULTY' : 'STUDENT'}
         rollNumber={studentRoll}
         initialPhone={studentPhone}
         onSuccess={(verifiedPhone, verified) => {
@@ -1745,11 +2033,16 @@ export const StudentPortal: React.FC = () => {
 
       {/* Mandatory Forced Password Change Modal */}
       {isPasswordModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-md">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="force-pw-modal-title"
+        >
           <div className="prismatic-card animate-panel-in w-full max-w-sm rounded-3xl border-amber-300/80 p-6">
             <div className="flex items-center gap-2.5 text-amber-600 dark:text-amber-400">
               <ShieldAlert className="h-6 w-6" />
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+              <h3 id="force-pw-modal-title" className="text-base font-extrabold text-slate-900 dark:text-white">
                 Update Temporary Password
               </h3>
             </div>
@@ -1777,15 +2070,15 @@ export const StudentPortal: React.FC = () => {
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                  New Permanent Password (min 10 characters)
+                  New Permanent Password (min 8 characters)
                 </label>
                 <input
                   type="password"
                   value={newPw}
                   onChange={(e) => setNewPw(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
-                  placeholder="New password (10+ characters)"
-                  minLength={10}
+                  placeholder="New password (8+ characters)"
+                  minLength={8}
                   required
                 />
               </div>
@@ -1799,7 +2092,7 @@ export const StudentPortal: React.FC = () => {
                   onChange={(e) => setConfirmPw(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
                   placeholder="Confirm new password"
-                  minLength={10}
+                  minLength={8}
                   required
                 />
               </div>
@@ -1808,7 +2101,7 @@ export const StudentPortal: React.FC = () => {
                 disabled={isSubmittingPw}
                 className="electric-cta w-full mt-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
               >
-                {isSubmittingPw ? 'Updating Password...' : 'Save & Enter Student Portal'}
+                {isSubmittingPw ? 'Updating Password...' : 'Save & Enter Portal'}
               </button>
             </form>
           </div>

@@ -15,6 +15,14 @@ import { excelService } from '../../services/excelService';
 type AuthRole = 'PARENT' | 'STUDENT' | 'DRIVER' | 'ADMIN';
 const ENABLE_PARENT_PORTAL = import.meta.env.VITE_ENABLE_PARENT_PORTAL === 'true';
 
+function parseIndianPhone10(raw: string): string | null {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 10) return digits;
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  return null;
+}
+
 interface StudentLoginPageProps {
   initialRole?: AuthRole;
 }
@@ -53,6 +61,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regPhone, setRegPhone] = useState('');
+  const [regParentPhone, setRegParentPhone] = useState('');
+  const [regDepartment, setRegDepartment] = useState('');
   const [regPickupStop, setRegPickupStop] = useState('');
   const [regSuccessMsg, setRegSuccessMsg] = useState<string | null>(null);
 
@@ -126,14 +136,20 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
     try {
       const cleanRoll = studentRoll.trim().toUpperCase();
       if (!cleanRoll || !studentPassword) {
-        setAuthError('Enter your Roll Number and password.');
+        setAuthError('Enter your Roll Number / Faculty ID and password.');
         return;
       }
       const res = await excelService.loginStudent(cleanRoll, studentPassword);
       if (!res.success) { setAuthError(res.message); return; }
       const matched = students.find((s) => s.rollNumber.toUpperCase() === cleanRoll);
       const studentData = res.student || {};
-      const assignedRoute = studentData['Assigned Route'] || studentData.routeId || matched?.routeId || 'route-51';
+      const rawRoute = studentData['Assigned Route'] || studentData.routeId || matched?.routeId || 'route-51';
+      const routeNumMatch = String(rawRoute).match(/\d+/);
+      const assignedRoute = routeNumMatch ? `route-${Number(routeNumMatch[0])}` : String(rawRoute).trim().toLowerCase();
+      const resolvedRiderType =
+        String(studentData.riderType || matched?.riderType || '').toUpperCase() === 'FACULTY'
+          ? 'FACULTY'
+          : 'STUDENT';
       setActiveStudentId(matched?.id ?? `stu-${cleanRoll}`);
       setActiveRouteId(assignedRoute);
       setCurrentUser({
@@ -143,6 +159,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         rollNumber: cleanRoll,
         wardRouteId: assignedRoute,
         wardPickupStop: studentData['Pickup Stop'] || studentData.pickupStopId || matched?.pickupStopId,
+        riderType: resolvedRiderType,
         mustChangePassword: Boolean(studentData.mustChangePassword || studentData.must_change_password),
         loginTime: new Date().toISOString(),
       });
@@ -158,7 +175,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
     setAuthError(null);
     setRegSuccessMsg(null);
     const cleanRoll = regRoll.trim().toUpperCase();
-    const cleanPhone = regPhone.replace(/\D/g, '').slice(-10);
+    const cleanPhone = parseIndianPhone10(regPhone);
+    const cleanParentRaw = regParentPhone.replace(/\D/g, '');
+    const cleanParentPhone = cleanParentRaw ? parseIndianPhone10(regParentPhone) : '';
     const cleanEmail = regEmail.trim().toLowerCase();
     if (!cleanRoll || !regName.trim() || !regPickupStop.trim()) {
       setAuthError(
@@ -170,8 +189,12 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
       setAuthError('Enter a valid email address or leave it blank.');
       return;
     }
-    if (cleanPhone.length !== 10) {
-      setAuthError('Enter a valid 10-digit mobile number.');
+    if (!cleanPhone) {
+      setAuthError('Enter a valid 10-digit Indian mobile number (with optional +91 or 0 prefix).');
+      return;
+    }
+    if (cleanParentRaw && !cleanParentPhone) {
+      setAuthError('Parent / Emergency mobile number must be a valid 10-digit number or left blank.');
       return;
     }
     if (regPassword.length < 8) {
@@ -186,6 +209,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         email: cleanEmail,
         password: regPassword,
         studentPhone: cleanPhone,
+        parentPhone: cleanParentPhone || undefined,
+        department: regDepartment.trim() || undefined,
         pickupStop: regPickupStop.trim(),
         routeId: regRouteId || 'route-51',
         riderType: regRiderType,
@@ -209,9 +234,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
     setAuthError(null);
     setResetRequestedMsg(null);
     const cleanRoll = resetRoll.trim().toUpperCase();
-    const cleanPhone = resetContact.replace(/\D/g, '').slice(-10);
-    if (!cleanRoll || cleanPhone.length !== 10 || !resetPickupStop.trim()) {
-      setAuthError('Enter Roll / Employee ID, registered 10-digit mobile number, and Pickup Stop.');
+    const cleanPhone = parseIndianPhone10(resetContact);
+    if (!cleanRoll || !cleanPhone || !resetPickupStop.trim()) {
+      setAuthError('Enter Roll / Employee ID, a valid 10-digit registered mobile number, and Pickup Stop.');
       return;
     }
     if (resetNewPassword.length < 8) {
@@ -319,8 +344,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
   const handleDriverSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
-    if (!driverPin || driverPin.trim().length !== 6) {
-      setAuthError('Enter your Driver 6-Digit PIN.');
+    if (!driverPin || driverPin.trim().length < 6 || driverPin.trim().length > 12) {
+      setAuthError('Enter your Driver PIN (6–12 characters).');
       return;
     }
     setIsSubmitting(true);
@@ -330,9 +355,10 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
       setActiveRouteId(driverRoute);
       const selectedBus = buses.find((b) => b.routeId === driverRoute) || buses[0];
       setCurrentUser({
-        role: 'DRIVER', 
-        id: res.driver?.id ?? `driver-${driverRoute}`, 
-        name: selectedBus?.driverName || res.driver?.name || 'Driver',
+        role: 'DRIVER',
+        id: res.driver?.id ?? `driver-${driverRoute}`,
+        name: res.driver?.name || selectedBus?.driverName || 'Driver',
+        routeId: driverRoute,
         wardRouteId: driverRoute,
         loginTime: new Date().toISOString(),
       });
@@ -431,7 +457,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               type="button"
               onClick={() => {
                 setSelectedRole('PARENT');
+                setStudentAuthMode('LOGIN');
+                setDriverForgotMode(false);
                 setAuthError(null);
+                setLoginSuccessMsg(null);
+                setRegSuccessMsg(null);
+                setResetRequestedMsg(null);
+                setDriverResetFeedback(null);
               }}
               className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
                 selectedRole === 'PARENT'
@@ -458,7 +490,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             type="button"
             onClick={() => {
               setSelectedRole('STUDENT');
+              setStudentAuthMode('LOGIN');
+              setDriverForgotMode(false);
               setAuthError(null);
+              setLoginSuccessMsg(null);
+              setRegSuccessMsg(null);
+              setResetRequestedMsg(null);
+              setDriverResetFeedback(null);
             }}
             className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
               selectedRole === 'STUDENT'
@@ -484,7 +522,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             type="button"
             onClick={() => {
               setSelectedRole('DRIVER');
+              setStudentAuthMode('LOGIN');
+              setDriverForgotMode(false);
               setAuthError(null);
+              setLoginSuccessMsg(null);
+              setRegSuccessMsg(null);
+              setResetRequestedMsg(null);
+              setDriverResetFeedback(null);
             }}
             className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
               selectedRole === 'DRIVER'
@@ -524,7 +568,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             type="button"
             onClick={() => {
               setSelectedRole('ADMIN');
+              setStudentAuthMode('LOGIN');
+              setDriverForgotMode(false);
               setAuthError(null);
+              setLoginSuccessMsg(null);
+              setRegSuccessMsg(null);
+              setResetRequestedMsg(null);
+              setDriverResetFeedback(null);
             }}
             className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
               selectedRole === 'ADMIN'
@@ -576,7 +626,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 value={parentCode}
                 onChange={(e) => setParentCode(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                placeholder="Enter 8-character parent access code"
+                placeholder="Enter 10-character parent access code"
                 required
               />
             </div>
@@ -683,12 +733,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       type={showStudentPassword ? 'text' : 'password'}
                       value={studentPassword}
                       onChange={(e) => setStudentPassword(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                      className="w-full rounded-xl border border-slate-200 bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
                       placeholder="Enter your password"
                       required
                     />
                     <button
                       type="button"
+                      aria-label={showStudentPassword ? 'Hide password' : 'Show password'}
                       onClick={() => setShowStudentPassword(!showStudentPassword)}
                       className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700 cursor-pointer"
                     >
@@ -1061,6 +1112,31 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       required
                     />
                   </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      {regRiderType === 'FACULTY' ? 'Emergency Contact (Optional)' : 'Parent Mobile (Optional — 10 digits)'}
+                    </label>
+                    <input
+                      type="tel"
+                      value={regParentPhone}
+                      onChange={(e) => setRegParentPhone(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                      placeholder="9876543210 (optional)"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      {regRiderType === 'FACULTY' ? 'Department / Designation (Optional)' : 'Branch / Year (Optional)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={regDepartment}
+                      onChange={(e) => setRegDepartment(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                      placeholder={regRiderType === 'FACULTY' ? 'e.g. CSE / Asst. Prof' : 'e.g. II Year - CSE AI'}
+                      maxLength={60}
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
@@ -1151,6 +1227,11 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
 
         {selectedRole === 'DRIVER' && !driverForgotMode && (
           <form onSubmit={handleDriverSubmit} className="prismatic-subcard animate-panel-in mt-5 space-y-3 rounded-3xl p-4 sm:p-5">
+            {loginSuccessMsg && (
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200">
+                {loginSuccessMsg}
+              </div>
+            )}
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold text-slate-900 dark:text-white">
                 Driver Sign-In
@@ -1193,11 +1274,11 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               </div>
               <input
                 type="password"
-                maxLength={6}
+                maxLength={12}
                 value={driverPin}
                 onChange={(e) => setDriverPin(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-sm font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                placeholder="Enter 6-digit Driver PIN"
+                placeholder="Enter Driver PIN (6–12 chars)"
                 required
               />
             </div>
@@ -1295,14 +1376,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               </div>
               <div>
                 <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                  New 6-Digit PIN
+                  New PIN (6–12 chars)
                 </label>
                 <input
                   type="password"
-                  maxLength={6}
+                  maxLength={12}
                   value={driverNewPin}
-                  onChange={(e) => setDriverNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="New 6-digit PIN"
+                  onChange={(e) => setDriverNewPin(e.target.value.slice(0, 12))}
+                  placeholder="New Driver PIN"
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-center text-xs font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
                 />
               </div>
@@ -1335,6 +1416,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   setDriverForgotMode(false);
                   setDriverResetCode('');
                   setDriverNewPin('');
+                  setLoginSuccessMsg('New Driver PIN saved. You can sign in now.');
                 } else {
                   setDriverResetFeedback({ type: 'err', text: res.message });
                 }
@@ -1379,12 +1461,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   type={showAdminPassword ? 'text' : 'password'}
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                  className="w-full rounded-xl border border-slate-200 bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
                   placeholder="Password"
                   required
                 />
                 <button
                   type="button"
+                  aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowAdminPassword(!showAdminPassword)}
                   className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
@@ -1418,9 +1501,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         )}
 
         {/* Bottom Disclaimer */}
-        <p className="mt-8 text-center text-xs font-normal leading-relaxed text-slate-500 dark:text-slate-400">
-          By signing in you agree that a child&apos;s bus location is shared only with
-          that child&apos;s parent and the transport office during an active trip.
+        {isSubmitting && (
+          <p className="mt-4 text-center text-[11px] font-semibold text-[#4F46E5] dark:text-cyan-300 animate-pulse">
+            Connecting to Sreenidhi Express server (first wake-up on free hosting can take ~30–50s)...
+          </p>
+        )}
+        <p className="mt-6 text-center text-xs font-normal leading-relaxed text-slate-500 dark:text-slate-400">
+          By signing in you agree that live bus location is shared only with
+          authorized riders, linked parents, and the transport office during an active trip.
         </p>
       </div>
     </div>

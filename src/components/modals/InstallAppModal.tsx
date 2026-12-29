@@ -22,17 +22,23 @@ import { useCommuteSimulation } from '../../context/useCommuteSimulation';
 export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClose }) => {
   const { canInstallPwa, triggerPwaInstall } = useCommuteSimulation();
   const [activePlatform, setActivePlatform] = useState<'IOS' | 'ANDROID' | 'DESKTOP'>(() => {
-    if (typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
-      return 'IOS';
+    if (typeof navigator !== 'undefined') {
+      if (/iphone|ipad|ipod/i.test(navigator.userAgent)) return 'IOS';
+      if (/android/i.test(navigator.userAgent)) return 'ANDROID';
     }
-    return 'ANDROID';
+    return 'DESKTOP';
   });
   const [installFeedback, setInstallFeedback] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-md animate-fade-in">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-md animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="install-app-modal-title"
+    >
       <div className="prismatic-card animate-panel-in relative w-full max-w-lg overflow-hidden rounded-3xl p-6 text-slate-900 dark:text-slate-100">
         {/* Glow Highlights */}
         <div className="absolute -top-24 -left-24 h-48 w-48 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none" />
@@ -40,7 +46,9 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
 
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Close install guide"
           className="absolute top-4 right-4 rounded-xl p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -51,7 +59,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
           <SreenidhiLogo compact className="shrink-0" />
           <div className="min-w-0 flex-1 pr-8">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
+              <h2 id="install-app-modal-title" className="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
                 Install Sreenidhi Express
               </h2>
               <span className="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 border border-cyan-200 text-cyan-700 dark:bg-cyan-500/20 dark:border-cyan-500/30 dark:text-cyan-300">
@@ -67,6 +75,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
         {/* Platform Switcher Tabs */}
         <div className="prismatic-subcard flex items-center gap-1.5 my-5 p-1 rounded-2xl">
           <button
+            type="button"
             onClick={() => setActivePlatform('ANDROID')}
             className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
               activePlatform === 'ANDROID'
@@ -79,6 +88,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
           </button>
 
           <button
+            type="button"
             onClick={() => setActivePlatform('IOS')}
             className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
               activePlatform === 'IOS'
@@ -91,6 +101,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
           </button>
 
           <button
+            type="button"
             onClick={() => setActivePlatform('DESKTOP')}
             className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
               activePlatform === 'DESKTOP'

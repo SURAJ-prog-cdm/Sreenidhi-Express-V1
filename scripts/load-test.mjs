@@ -11,13 +11,14 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { signToken, JWT_SECRET } from '../server/security.js';
 
-const TARGET_URL = (process.env.LOAD_TEST_URL || 'http://127.0.0.1:3001').replace(/\/$/, '');
+const TARGET_URL_RAW = process.env.LOAD_TEST_URL ? process.env.LOAD_TEST_URL.replace(/\/$/, '') : '';
+let TARGET_URL = TARGET_URL_RAW || 'http://127.0.0.1:3001';
 const NUM_SSE_CLIENTS = Number(process.env.SSE_CLIENTS) || 50;
 const NUM_HTTP_REQUESTS = Number(process.env.HTTP_REQUESTS) || 100;
 
 console.log('==================================================================');
 console.log('🚀 SREENIDHI EXPRESS — CONCURRENCY & ₹0 LOAD BENCHMARK (v15)');
-console.log(`   Target:         ${TARGET_URL}`);
+console.log(`   Target:         ${TARGET_URL_RAW || 'Auto-detect / Ephemeral Local'}`);
 console.log(`   Target SSE:     ${NUM_SSE_CLIENTS} concurrent streams`);
 console.log(`   Target HTTP:    ${NUM_HTTP_REQUESTS} concurrent requests`);
 console.log('==================================================================\n');
@@ -25,9 +26,25 @@ console.log('==================================================================\
 let spawnedServer = null;
 let loadTempDir = null;
 
-async function checkHealth() {
+async function checkHealth(baseUrl) {
   try {
-    const res = await fetch(`${TARGET_URL}/api/health`, { signal: AbortSignal.timeout(2000) });
+    const res = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(2000) });
+    if (!res.ok) return false;
+    await res.arrayBuffer().catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function canAuthenticateTarget(baseUrl) {
+  try {
+    const tok = signToken({ sub: '26011CSEAI0109', role: 'STUDENT', routeId: 'route-51' });
+    const res = await fetch(`${baseUrl}/api/bus/state/route-51`, {
+      headers: { Authorization: `Bearer ${tok}` },
+      signal: AbortSignal.timeout(2000),
+    });
+    await res.arrayBuffer().catch(() => {});
     return res.ok;
   } catch {
     return false;
@@ -35,18 +52,26 @@ async function checkHealth() {
 }
 
 async function ensureServerRunning() {
-  const isUp = await checkHealth();
-  if (isUp) {
-    console.log('✔ Target server is already running and healthy.\n');
+  const portCandidate = TARGET_URL_RAW || 'http://127.0.0.1:3001';
+  const isUp = await checkHealth(portCandidate);
+  if (isUp && (TARGET_URL_RAW || (await canAuthenticateTarget(portCandidate)))) {
+    TARGET_URL = portCandidate;
+    console.log(`✔ Target server is already running and healthy (${TARGET_URL}).\n`);
     return;
   }
 
+  let port = '3001';
+  if (isUp) {
+    // Existing server on 3001 uses a different secret or seed; isolate benchmark on an open port
+    port = String(3200 + Math.floor(Math.random() * 500));
+  }
+  TARGET_URL = `http://127.0.0.1:${port}`;
   loadTempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sreenidhi-load-'));
-  console.log('ℹ No active server detected. Spawning ephemeral server on port 3001...');
+  console.log(`ℹ Spawning isolated ephemeral server on ${TARGET_URL}...`);
   spawnedServer = spawn(process.execPath, ['server/index.js'], {
     env: {
       ...process.env,
-      PORT: '3001',
+      PORT: port,
       NODE_ENV: 'development',
       JWT_SECRET,
       DATA_DIR: loadTempDir,
@@ -61,7 +86,7 @@ async function ensureServerRunning() {
 
   for (let attempt = 1; attempt <= 25; attempt++) {
     await new Promise((r) => setTimeout(r, 200));
-    if (await checkHealth()) {
+    if (await checkHealth(TARGET_URL)) {
       console.log(`✔ Ephemeral server booted successfully (attempt ${attempt}).\n`);
       return;
     }
@@ -158,6 +183,7 @@ async function runBenchmark() {
           headers,
           signal: AbortSignal.timeout(5000),
         });
+        await res.arrayBuffer().catch(() => {});
         const t1 = performance.now();
         latencies.push(t1 - t0);
         if (!res.ok) {

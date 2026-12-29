@@ -68,7 +68,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Erragadda–ESI Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '07:10 AM',
-        scheduledEveningTime: '06:25 PM',
+        scheduledEveningTime: '06:45 PM',
         metroInterchange: {
           stationName: 'Erragadda Metro',
           line: 'Red Line',
@@ -88,7 +88,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Erragadda–ESI Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '07:15 AM',
-        scheduledEveningTime: '06:20 PM',
+        scheduledEveningTime: '06:40 PM',
         metroInterchange: {
           stationName: 'ESI Hospital Metro',
           line: 'Red Line',
@@ -108,7 +108,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Ameerpet–Begumpet Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '07:22 AM',
-        scheduledEveningTime: '06:12 PM',
+        scheduledEveningTime: '06:33 PM',
         metroInterchange: {
           stationName: 'Ameerpet Interchange',
           line: 'Red/Blue Line',
@@ -128,7 +128,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Ameerpet–Begumpet Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '07:27 AM',
-        scheduledEveningTime: '06:07 PM',
+        scheduledEveningTime: '06:28 PM',
         returnTripEligible: true,
       },
       {
@@ -142,7 +142,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Ameerpet–Begumpet Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '07:32 AM',
-        scheduledEveningTime: '06:02 PM',
+        scheduledEveningTime: '06:23 PM',
         metroInterchange: {
           stationName: 'Rasoolpura Metro',
           line: 'Blue Line',
@@ -162,7 +162,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Sangeeth–Mettuguda Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '07:40 AM',
-        scheduledEveningTime: '05:54 PM',
+        scheduledEveningTime: '06:15 PM',
         returnTripEligible: true,
       },
       {
@@ -176,7 +176,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Sangeeth–Mettuguda Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '07:46 AM',
-        scheduledEveningTime: '05:48 PM',
+        scheduledEveningTime: '06:09 PM',
         metroInterchange: {
           stationName: 'Mettuguda Metro',
           line: 'Blue Line',
@@ -196,7 +196,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Tarnaka–Lalapet Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '07:52 AM',
-        scheduledEveningTime: '05:42 PM',
+        scheduledEveningTime: '06:03 PM',
         metroInterchange: {
           stationName: 'Tarnaka Metro',
           line: 'Blue Line',
@@ -216,7 +216,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Tarnaka–Lalapet Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '07:55 AM',
-        scheduledEveningTime: '05:39 PM',
+        scheduledEveningTime: '06:00 PM',
         returnTripEligible: true,
       },
       {
@@ -230,7 +230,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Tarnaka–Lalapet Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '08:00 AM',
-        scheduledEveningTime: '05:34 PM',
+        scheduledEveningTime: '05:55 PM',
         returnTripEligible: true,
       },
       {
@@ -244,7 +244,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Moula Ali–HB Colony Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '08:07 AM',
-        scheduledEveningTime: '05:27 PM',
+        scheduledEveningTime: '05:48 PM',
         returnTripEligible: true,
       },
       {
@@ -258,7 +258,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Moula Ali–HB Colony Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '08:11 AM',
-        scheduledEveningTime: '05:23 PM',
+        scheduledEveningTime: '05:44 PM',
         returnTripEligible: true,
       },
       {
@@ -272,7 +272,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         areaClusterName: 'Moula Ali–HB Colony Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '08:15 AM',
-        scheduledEveningTime: '05:19 PM',
+        scheduledEveningTime: '05:40 PM',
         returnTripEligible: true,
       },
       {
@@ -287,7 +287,7 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         geofenceRadiusMeters: 250,
         scheduledMorningTime: '08:45 AM',
         scheduledEveningTime: '05:10 PM',
-        returnTripEligible: true,
+        returnTripEligible: false,
       },
     ],
   },
@@ -551,8 +551,8 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         lat: 17.4018,
         lng: 78.5602,
         sequence: 3,
-        areaClusterId: 'cluster-uppal-15',
-        areaClusterName: 'Uppal–Narapally Cluster',
+        areaClusterId: 'cluster-uppal-boduppal',
+        areaClusterName: 'Uppal–Boduppal Cluster',
         geofenceRadiusMeters: 150,
         scheduledMorningTime: '08:05 AM',
         scheduledEveningTime: '04:48 PM',
@@ -565,8 +565,8 @@ export const INITIAL_BUS_FLEET: BusVehicle[] = [
         lat: 17.4270,
         lng: 78.6152,
         sequence: 4,
-        areaClusterId: 'cluster-uppal-15',
-        areaClusterName: 'Uppal–Narapally Cluster',
+        areaClusterId: 'cluster-narapally-ghatkesar',
+        areaClusterName: 'Narapally–Ghatkesar Cluster',
         geofenceRadiusMeters: 160,
         scheduledMorningTime: '08:25 AM',
         scheduledEveningTime: '04:32 PM',

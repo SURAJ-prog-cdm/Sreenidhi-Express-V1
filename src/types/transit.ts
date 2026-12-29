@@ -20,6 +20,7 @@ export interface AuthUserSession {
   wardRoll?: string;
   wardRouteId?: string;
   wardPickupStop?: string;
+  riderType?: 'STUDENT' | 'FACULTY';
   mustChangePassword?: boolean;
 }
 
@@ -143,7 +144,7 @@ export interface BusVehicle {
   speedKmh: number;
   gpsStatus?: 'CONNECTED' | 'RECONNECTING' | 'IDLE';
   gpsAccuracyMeters?: number | null;
-  gpsSource?: 'DRIVER_GPS' | 'CROWD_BACKUP';
+  gpsSource?: 'DRIVER_GPS' | 'PHONE_GPS' | 'CROWD_BACKUP';
   isBackupGps?: boolean;
   minSpeedKmh?: number | null;
   maxSpeedKmh?: number | null;
@@ -165,14 +166,20 @@ export interface NotificationLogEntry {
   timestamp: string;
   eventType:
     | 'PRE_ARRIVAL_10M'
+    | 'APPROACHING_STOP'
     | 'STOP_ARRIVAL_2M'
     | 'BOARDED_CONFIRMED'
+    | 'CAMPUS_ARRIVAL'
     | 'NOT_COMING_OPT_OUT'
     | 'EARLY_UNSCHEDULED_EXIT'
     | 'OVERSLEEP_EMERGENCY'
+    | 'MISSED_STOP'
+    | 'BUS_DELAY_ALERT'
     | 'AREA_SKIP_REROUTE'
     | 'LOST_ITEM_PING'
     | 'BREAKDOWN_RESCUE'
+    | 'BREAKDOWN_ALERT'
+    | 'EMERGENCY'
     | 'SCHEDULE_MODE_BROADCAST';
   recipient: 'PARENT' | 'STUDENT' | 'DRIVER' | 'ALL_FLEET';
   recipientLabel: string;

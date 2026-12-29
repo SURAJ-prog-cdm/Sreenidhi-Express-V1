@@ -15,8 +15,8 @@ const MobileBottomNavComponent: React.FC = () => {
     if (currentUser.role === 'ADMIN') {
       return [
         { id: 'ADMIN' as PortalView, label: 'Admin', icon: ShieldCheck },
-        { id: 'STUDENT' as PortalView, label: 'Student View', icon: GraduationCap },
-        { id: 'DRIVER' as PortalView, label: 'Driver View', icon: Bus },
+        { id: 'STUDENT' as PortalView, label: 'Student', icon: GraduationCap },
+        { id: 'DRIVER' as PortalView, label: 'Driver', icon: Bus },
       ];
     }
     if (currentUser.role === 'DRIVER') {

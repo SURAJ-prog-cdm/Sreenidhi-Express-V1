@@ -100,7 +100,7 @@ class ExcelService {
       const res = await fetch(`${this.serverBaseUrl}/api/health`, {
         method: 'GET',
         headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(2000),
+        signal: AbortSignal.timeout(15000),
       });
 
       if (res.ok) {
@@ -176,10 +176,10 @@ class ExcelService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rollNumber: cleanRoll, password }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(45000),
       });
     } catch {
-      return { success: false, message: 'Cannot reach the server. Check your connection and try again.' };
+      return { success: false, message: 'Cannot reach the server yet (it may be waking up from sleep). Please wait a few seconds and try again.' };
     }
     const data = await res.json().catch(() => ({}));
     // A rejected login is a rejected login: no "offline mirror" session is ever created from a 401/429/5xx.
@@ -200,7 +200,7 @@ class ExcelService {
   public async loginParent(code: string): Promise<{ success: boolean; parent?: any; message: string }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/parents/login`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code.trim() }), signal: AbortSignal.timeout(10000),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code.trim() }), signal: AbortSignal.timeout(45000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -215,14 +215,14 @@ class ExcelService {
       if (data.token) this.setAuthToken(data.token);
       return { success: true, parent: data.parent, message: 'Signed in' };
     } catch {
-      return { success: false, message: 'Cannot reach the server. Check your connection and try again.' };
+      return { success: false, message: 'Cannot reach the server yet (it may be waking up from sleep). Please wait a few seconds and try again.' };
     }
   }
 
   /** Student app → "Share with parent": 30-day portal code (a new code revokes the old one). */
   public async createParentAccessCode(): Promise<string | null> {
     try {
-      const res = await fetch(`${this.serverBaseUrl}/api/students/me/parent-access-code`, { method: 'POST', headers: this.authHeaders(), signal: AbortSignal.timeout(10000) });
+      const res = await fetch(`${this.serverBaseUrl}/api/students/me/parent-access-code`, { method: 'POST', headers: this.authHeaders(), signal: AbortSignal.timeout(45000) });
       return res.ok ? (await res.json()).code : null;
     } catch { return null; }
   }
@@ -233,7 +233,7 @@ class ExcelService {
         method: 'POST',
         headers: this.authHeaders(),
         body: JSON.stringify({ rollNumber }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(45000),
       });
       return res.ok ? await res.json() : { success: false };
     } catch {
@@ -248,7 +248,7 @@ class ExcelService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adminId: cleanId, password }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(45000),
       });
 
       if (res.ok) {
@@ -263,7 +263,7 @@ class ExcelService {
       console.error('[ExcelService] loginAdmin network error:', err);
       return {
         success: false,
-        message: 'Unable to connect to Sreenidhi Authentication Server. Please verify network connection.',
+        message: 'Unable to reach Sreenidhi Authentication Server (it may be waking up). Please try again in a few seconds.',
       };
     }
   }
@@ -275,7 +275,7 @@ class ExcelService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ routeId: cleanRoute, pin }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(45000),
       });
 
       if (res.ok) {
@@ -326,6 +326,14 @@ class ExcelService {
       if (stopped) return;
       try {
         const r = await fetch(`${this.serverBaseUrl}/api/bus/stream-ticket`, { method: 'POST', headers: this.authHeaders(), signal: AbortSignal.timeout(8000) });
+        if (r.status === 401) {
+          const refreshed = await this.refreshAuthSession();
+          if (refreshed.expired) {
+            stopped = true;
+            return;
+          }
+          throw new Error('ticket-refresh');
+        }
         if (!r.ok) throw new Error('ticket');
         const { ticket } = await r.json();
         if (stopped) return;
@@ -364,7 +372,7 @@ class ExcelService {
         method: 'POST',
         headers,
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(15000),
       });
       if (res.ok) {
         return await res.json();
@@ -554,7 +562,7 @@ class ExcelService {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/students`, {
         headers: this.authHeaders(),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(45000),
       });
       if (!res.ok) return [];
       const data = await res.json();
@@ -570,6 +578,8 @@ class ExcelService {
     email?: string;
     password: string;
     studentPhone: string;
+    parentPhone?: string;
+    department?: string;
     pickupStop: string;
     routeId?: string;
     riderType?: 'STUDENT' | 'FACULTY';
@@ -578,8 +588,13 @@ class ExcelService {
       const res = await fetch(`${this.serverBaseUrl}/api/students/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, email: payload.email ?? '' }),
-        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          ...payload,
+          email: payload.email ?? '',
+          parentPhone: payload.parentPhone ?? '',
+          department: payload.department ?? '',
+        }),
+        signal: AbortSignal.timeout(45000),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -698,7 +713,7 @@ class ExcelService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ routeId }),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(45000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -723,7 +738,7 @@ class ExcelService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ routeId, code, newPin }),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(45000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -747,6 +762,7 @@ class ExcelService {
       routeId?: string;
       pickupStop?: string;
       phone?: string;
+      parentPhone?: string;
       email?: string;
       verificationStatus?: string;
       newPassword?: string;
@@ -757,7 +773,7 @@ class ExcelService {
         method: 'PATCH',
         headers: this.authHeaders(),
         body: JSON.stringify(updates),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(45000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -919,6 +935,7 @@ class ExcelService {
         method: 'POST',
         headers: this.authHeaders(),
         body: JSON.stringify({ on, rollNumber, ...(day ? { day } : {}) }),
+        signal: AbortSignal.timeout(15000),
       });
       const data = await res.json().catch(() => ({}));
       return {
@@ -937,7 +954,7 @@ class ExcelService {
 
   public async getAbsenceTomorrow(
     rollNumber?: string,
-    day?: 'TODAY' | 'TOMORROW',
+    day?: 'TODAY' | 'TODAY_EVENING' | 'TOMORROW',
   ): Promise<{ absentTomorrow: boolean; locked?: boolean; lockReason?: string | null; cutoffIso?: string | null; routePlan?: any }> {
     try {
       const params = new URLSearchParams();
@@ -947,7 +964,7 @@ class ExcelService {
       const url = qs
         ? `${this.serverBaseUrl}/api/students/absence?${qs}`
         : `${this.serverBaseUrl}/api/students/absence`;
-      const res = await fetch(url, { headers: this.authHeaders() });
+      const res = await fetch(url, { headers: this.authHeaders(), signal: AbortSignal.timeout(15000) });
       if (!res.ok) return { absentTomorrow: false, lockReason: null };
       const data = await res.json();
       return {
@@ -967,7 +984,7 @@ class ExcelService {
       const url = day
         ? `${this.serverBaseUrl}/api/routes/${encodeURIComponent(routeId)}/optimization?day=${encodeURIComponent(day)}`
         : `${this.serverBaseUrl}/api/routes/${encodeURIComponent(routeId)}/optimization`;
-      const res = await fetch(url, { headers: this.authHeaders() });
+      const res = await fetch(url, { headers: this.authHeaders(), signal: AbortSignal.timeout(15000) });
       if (!res.ok) return null;
       return await res.json();
     } catch {
@@ -986,6 +1003,7 @@ class ExcelService {
         method: 'POST',
         headers: this.authHeaders(),
         body: JSON.stringify({ action, clusterId, day }),
+        signal: AbortSignal.timeout(15000),
       });
       const data = await res.json().catch(() => ({}));
       return { success: res.ok, plan: data.plan, error: data.error };
@@ -996,6 +1014,7 @@ class ExcelService {
 
   /* ---------------- Trip State, Headcount, Crowd Backup GPS & Delay ---------------- */
   public async getRouteTripState(routeId: string): Promise<{
+    ok: boolean;
     running: boolean;
     delayMinutes: number;
     headcount: number;
@@ -1012,10 +1031,11 @@ class ExcelService {
     driverName?: string | null;
   }> {
     try {
-      const res = await fetch(`${this.serverBaseUrl}/api/bus/state/${encodeURIComponent(routeId)}`, { headers: this.authHeaders() });
-      if (!res.ok) return { running: false, delayMinutes: 0, headcount: 0, startedAt: null, expectedTomorrow: 0, absentTomorrowCount: 0, hasRosterData: false };
+      const res = await fetch(`${this.serverBaseUrl}/api/bus/state/${encodeURIComponent(routeId)}`, { headers: this.authHeaders(), signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return { ok: false, running: false, delayMinutes: 0, headcount: 0, startedAt: null, expectedTomorrow: 0, absentTomorrowCount: 0, hasRosterData: false };
       const d = await res.json();
       return {
+        ok: true,
         running: Boolean(d.running),
         delayMinutes: Number(d.delayMinutes || 0),
         headcount: Number(d.headcount || 0),
@@ -1032,7 +1052,7 @@ class ExcelService {
         driverName: d.driverName ?? null,
       };
     } catch {
-      return { running: false, delayMinutes: 0, headcount: 0, startedAt: null, expectedTomorrow: 0, absentTomorrowCount: 0, hasRosterData: false };
+      return { ok: false, running: false, delayMinutes: 0, headcount: 0, startedAt: null, expectedTomorrow: 0, absentTomorrowCount: 0, hasRosterData: false };
     }
   }
 
@@ -1042,13 +1062,44 @@ class ExcelService {
         method: 'POST',
         headers: this.authHeaders(),
         body: JSON.stringify({ driverName }),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(45000),
       });
       if (!res.ok) return { success: false };
       const data = await res.json();
       return { success: true, driverName: data.driverName };
     } catch {
       return { success: false };
+    }
+  }
+
+  public async resetRouteDriverPin(routeId: string, newPin: string): Promise<{ success: boolean; message?: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/admin/routes/${encodeURIComponent(routeId)}/driver-pin`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        body: JSON.stringify({ newPin }),
+        signal: AbortSignal.timeout(45000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { success: false, message: data.error || 'Could not update driver PIN' };
+      return { success: true };
+    } catch {
+      return { success: false, message: 'Network error updating driver PIN' };
+    }
+  }
+
+  public async issueTempStudentPassword(rollNumber: string): Promise<{ success: boolean; temporaryPassword?: string; message?: string }> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/admin/students/${encodeURIComponent(rollNumber)}/password`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        signal: AbortSignal.timeout(45000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { success: false, message: data.error || 'Could not reset password' };
+      return { success: true, temporaryPassword: data.temporaryPassword };
+    } catch {
+      return { success: false, message: 'Network error resetting password' };
     }
   }
 
@@ -1082,7 +1133,7 @@ class ExcelService {
     }
   }
 
-  public async setTripRunning(running: boolean, routeId: string = 'route-14'): Promise<boolean> {
+  public async setTripRunning(running: boolean, routeId: string = 'route-51'): Promise<boolean> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/bus/trip`, {
         method: 'POST',
@@ -1095,7 +1146,7 @@ class ExcelService {
     }
   }
 
-  public async setTripDelay(delayMinutes: number, routeId: string = 'route-14'): Promise<boolean> {
+  public async setTripDelay(delayMinutes: number, routeId: string = 'route-51'): Promise<boolean> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/bus/delay`, {
         method: 'POST',
@@ -1109,7 +1160,7 @@ class ExcelService {
   }
 
   /* ---------------- Incidents & Announcements ---------------- */
-  public async reportIncident(kind: 'SOS' | 'BREAKDOWN', msg: string, routeId: string = 'route-14'): Promise<boolean> {
+  public async reportIncident(kind: 'SOS' | 'BREAKDOWN', msg: string, routeId: string = 'route-51'): Promise<boolean> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/incidents`, {
         method: 'POST',
@@ -1157,7 +1208,7 @@ class ExcelService {
     }
   }
 
-  public async createAnnouncement(msg: string, routeId: string = 'route-14'): Promise<boolean> {
+  public async createAnnouncement(msg: string, routeId: string = 'route-51'): Promise<boolean> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/announcements`, {
         method: 'POST',
@@ -1220,7 +1271,7 @@ class ExcelService {
   }
 
   /* ---------------- Ride Feedback ---------------- */
-  public async submitFeedback(rating: number, msg: string, routeId: string = 'route-14'): Promise<boolean> {
+  public async submitFeedback(rating: number, msg: string, routeId: string = 'route-51'): Promise<boolean> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/feedback`, {
         method: 'POST',
@@ -1287,7 +1338,7 @@ class ExcelService {
     id: number,
     status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED',
     adminNote = ''
-  ): Promise<{ success: boolean; item?: any }> {
+  ): Promise<{ success: boolean; item?: any; message?: string }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/admin/technical-feedback/${id}`, {
         method: 'PATCH',
@@ -1296,10 +1347,10 @@ class ExcelService {
         signal: AbortSignal.timeout(8000),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) return { success: false };
+      if (!res.ok) return { success: false, message: data.error || 'Could not update technical report' };
       return { success: true, item: data.item };
     } catch {
-      return { success: false };
+      return { success: false, message: 'Network error updating technical report' };
     }
   }
 
@@ -1423,13 +1474,13 @@ class ExcelService {
     stopName: string, 
     count: number = 1, 
     students?: Array<{ rollNumber: string; name: string }>
-  ): Promise<{ success: boolean; headcount?: number }> {
+  ): Promise<{ success: boolean; updated?: boolean; headcount?: number; skippedCount?: number; boardedRollNumbers?: string[] }> {
     try {
       const r = await fetch(`${this.serverBaseUrl}/api/driver/board-stop`, {
         method: 'POST',
         headers: this.authHeaders(),
         body: JSON.stringify({ stopName, count, students }),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(15000),
       });
       return r.ok ? await r.json() : { success: false };
     } catch {
@@ -1443,6 +1494,7 @@ class ExcelService {
         method: 'POST',
         headers: this.authHeaders(),
         body: JSON.stringify({ stopName, durationSeconds }),
+        signal: AbortSignal.timeout(15000),
       });
       return r.ok;
     } catch {
@@ -1455,6 +1507,7 @@ class ExcelService {
       const r = await fetch(`${this.serverBaseUrl}/api/trips/clear-timer`, {
         method: 'POST',
         headers: this.authHeaders(),
+        signal: AbortSignal.timeout(15000),
       });
       return r.ok;
     } catch {
@@ -1466,6 +1519,7 @@ class ExcelService {
     try {
       const r = await fetch(`${this.serverBaseUrl}/api/trips/timer/${encodeURIComponent(routeId)}`, {
         headers: this.authHeaders(),
+        signal: AbortSignal.timeout(15000),
       });
       return r.ok ? await r.json() : { success: false, active: false };
     } catch {
@@ -1473,12 +1527,13 @@ class ExcelService {
     }
   }
 
-  public async optOutStop(routeId: string, note?: string): Promise<boolean> {
+  public async optOutStop(routeId: string, note?: string, rollNumber?: string): Promise<boolean> {
     try {
       const r = await fetch(`${this.serverBaseUrl}/api/trips/opt-out`, {
         method: 'POST',
         headers: this.authHeaders(),
-        body: JSON.stringify({ routeId, note }),
+        body: JSON.stringify({ routeId, note, ...(rollNumber ? { rollNumber } : {}) }),
+        signal: AbortSignal.timeout(15000),
       });
       return r.ok;
     } catch {
@@ -1488,9 +1543,10 @@ class ExcelService {
 
   public async getBusState(routeId: string): Promise<{ success: boolean; running?: boolean; delayMinutes?: number; assignedCount?: number; expectedTomorrow?: number }> {
     try {
-      const norm = (routeId || 'route-14').toLowerCase();
+      const norm = (routeId || 'route-51').toLowerCase();
       const r = await fetch(`${this.serverBaseUrl}/api/bus/state/${encodeURIComponent(norm)}`, {
         headers: this.authHeaders(),
+        signal: AbortSignal.timeout(15000),
       });
       return r.ok ? await r.json() : { success: false };
     } catch {
@@ -1798,13 +1854,20 @@ class ExcelService {
     walBytes: number;
     lastBackupFile: string | null;
     lastBackupAt: number | null;
+    tursoSync?: {
+      enabled: boolean;
+      lastRestoredAt: string | null;
+      lastUploadedAt: string | null;
+      lastError: string | null;
+      restoreBlocked?: boolean;
+    };
     uptimeSec: number;
     memoryMb: number;
   } | null> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/admin/health`, {
         headers: this.authHeaders(),
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(15000),
       });
       return res.ok ? await res.json() : null;
     } catch {

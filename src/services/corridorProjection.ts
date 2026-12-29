@@ -203,8 +203,11 @@ export function filterAndSmoothGpsSample(
   const prev = buffer.length > 0 ? buffer[buffer.length - 1] : null;
   if (prev) {
     const dtSec = (nowMs - (prev.timestampMs ?? nowMs)) / 1000;
+    if (dtSec < 0) {
+      return { accepted: false, reason: 'STALE_ORDER', smoothed: null, nextBuffer: buffer };
+    }
     const distM = haversineMeters(prev.lat, prev.lng, lat, lng);
-    if (dtSec <= 0) {
+    if (dtSec === 0) {
       if (distM > 150) {
         return { accepted: false, reason: 'JUMP_REJECTED', smoothed: null, nextBuffer: buffer };
       }

@@ -417,8 +417,8 @@ class FirebaseService {
       const cred = await signInWithEmailAndPassword(this.auth, email, pass);
       return { success: true, user: cred.user };
     } catch (err: any) {
-      // If user does not exist yet in Firebase Auth, attempt auto-provision on first login
-      if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+      // Auto-provision only when account does not exist yet
+      if (err.code === 'auth/user-not-found') {
         try {
           const newCred = await createUserWithEmailAndPassword(this.auth, email, pass);
           return { success: true, user: newCred.user };

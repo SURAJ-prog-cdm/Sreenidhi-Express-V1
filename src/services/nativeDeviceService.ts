@@ -10,6 +10,7 @@ class NativeDeviceService {
   private wakeLockSentinel: any = null;
   private shouldKeepWakeLock = false;
   private wakeLockVisibilityBound = false;
+  private notifSeq = 1;
 
   public isWakeLockActive(): boolean {
     return Boolean(this.wakeLockSentinel && !this.wakeLockSentinel.released);
@@ -47,7 +48,7 @@ class NativeDeviceService {
     this.shouldKeepWakeLock = false;
     try {
       if (this.wakeLockSentinel) {
-        this.wakeLockSentinel.release();
+        void Promise.resolve(this.wakeLockSentinel.release()).catch(() => {});
         this.wakeLockSentinel = null;
         console.log('[NativeDeviceService] Screen wake lock released');
       }
@@ -124,10 +125,11 @@ class NativeDeviceService {
   public async sendMobileNotification(title: string, body: string): Promise<void> {
     if (this.isNative()) {
       try {
+        const notifId = this.notifSeq++;
         await LocalNotifications.schedule({
           notifications: [
             {
-              id: Math.floor(Date.now() % 2147483647),
+              id: notifId,
               title,
               body,
               schedule: { at: new Date(Date.now() + 150) },
@@ -161,6 +163,8 @@ class NativeDeviceService {
     const WATCHDOG_TIMEOUT_MS = 15_000;
     let buffer: GpsFixSample[] = [];
     let lastRaw: { lat: number; lng: number; t: number } | null = null;
+    let prevFallbackSpeedKmh: number | null = null;
+    let consecutiveJumpRejects = 0;
     let lastFixActivityMs = Date.now();
     let stopped = false;
     let activeClearWatch: (() => void) | null = null;
@@ -171,7 +175,12 @@ class NativeDeviceService {
     ) => {
       if (stopped) return;
       const fixTs = Number.isFinite(t) && t > 0 ? t : Date.now();
+      if (typeof c.accuracy === 'number' && Number.isFinite(c.accuracy) && c.accuracy <= 200) {
+        // Any coarse/cold-start fix means OS GPS is alive; don't restart watch every 15s while locking satellites
+        lastFixActivityMs = Date.now();
+      }
       let kmh = 0;
+      let usedFallbackSpeed = false;
       if (typeof c.speed === 'number' && Number.isFinite(c.speed) && c.speed >= 0) {
         kmh = c.speed * 3.6;
       } else if (lastRaw && fixTs > lastRaw.t) {
@@ -183,22 +192,34 @@ class NativeDeviceService {
           0,
           Math.min(1, Math.sin(dLat / 2) ** 2 + Math.cos(rad(lastRaw.lat)) * Math.cos(rad(c.latitude)) * Math.sin(dLng / 2) ** 2)
         );
-        kmh = (2 * R * Math.asin(Math.sqrt(h))) / ((fixTs - lastRaw.t) / 3.6e6);
+        const distKm = 2 * R * Math.asin(Math.sqrt(h));
+        const distM = distKm * 1000;
+        const rawKmh = distM < 12 ? 0 : distKm / ((fixTs - lastRaw.t) / 3.6e6);
+        const smoothedKmh = prevFallbackSpeedKmh === null ? rawKmh : prevFallbackSpeedKmh * 0.6 + rawKmh * 0.4;
+        kmh = smoothedKmh < 2 ? 0 : smoothedKmh;
+        usedFallbackSpeed = true;
       }
 
-      const smoothedRes = filterAndSmoothGpsSample(
-        buffer,
-        {
-          lat: c.latitude,
-          lng: c.longitude,
-          accuracyM: c.accuracy ?? null,
-          speedKmh: kmh,
-          heading: c.heading ?? null,
-          timestampMs: fixTs,
-        },
-        MAX_ACCURACY_M,
-        120,
-      );
+      const sample: GpsFixSample = {
+        lat: c.latitude,
+        lng: c.longitude,
+        accuracyM: c.accuracy ?? null,
+        speedKmh: kmh,
+        heading: c.heading ?? null,
+        timestampMs: fixTs,
+      };
+      let smoothedRes = filterAndSmoothGpsSample(buffer, sample, MAX_ACCURACY_M, 120);
+
+      if (!smoothedRes.accepted && smoothedRes.reason === 'JUMP_REJECTED') {
+        consecutiveJumpRejects += 1;
+        if (consecutiveJumpRejects >= 3) {
+          buffer = [];
+          lastRaw = null;
+          prevFallbackSpeedKmh = null;
+          consecutiveJumpRejects = 0;
+          smoothedRes = filterAndSmoothGpsSample([], sample, MAX_ACCURACY_M, 120);
+        }
+      }
 
       if (!smoothedRes.accepted || !smoothedRes.smoothed) {
         if (smoothedRes.reason === 'LOW_ACCURACY') {
@@ -207,6 +228,8 @@ class NativeDeviceService {
         return;
       }
 
+      prevFallbackSpeedKmh = usedFallbackSpeed ? kmh : (typeof c.speed === 'number' && Number.isFinite(c.speed) && c.speed >= 0 ? c.speed * 3.6 : prevFallbackSpeedKmh);
+      consecutiveJumpRejects = 0;
       buffer = smoothedRes.nextBuffer;
       lastRaw = { lat: c.latitude, lng: c.longitude, t: fixTs };
       lastFixActivityMs = Date.now();
@@ -226,10 +249,15 @@ class NativeDeviceService {
       if (stopped) return false;
       activeClearWatch?.();
       activeClearWatch = null;
+      buffer = [];
+      lastRaw = null;
+      prevFallbackSpeedKmh = null;
+      consecutiveJumpRejects = 0;
 
       if (this.isNative()) {
         try {
           const perm = await Geolocation.requestPermissions();
+          if (stopped) return false;
           if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
             onError?.('Location permission denied. Enable it in Settings to share the bus position.');
             return false;
@@ -237,6 +265,7 @@ class NativeDeviceService {
           const watchId = await Geolocation.watchPosition(
             { enableHighAccuracy: true, timeout: 15000, maximumAge: 3000 },
             (pos, err) => {
+              if (stopped) return;
               if (err) {
                 onStatusChange?.('RECONNECTING');
                 onError?.(err.message);
@@ -245,6 +274,10 @@ class NativeDeviceService {
               if (pos) handle(pos.coords, pos.timestamp);
             },
           );
+          if (stopped) {
+            void Geolocation.clearWatch({ id: watchId });
+            return false;
+          }
           activeClearWatch = () => { void Geolocation.clearWatch({ id: watchId }); };
           return true;
         } catch (err) {
@@ -308,18 +341,68 @@ class NativeDeviceService {
       if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
         throw new Error('Location permission denied. Enable GPS or ask your driver to mark you on board.');
       }
-      const pos = await Geolocation.getCurrentPosition({
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 4000,
+      return new Promise((resolve, reject) => {
+        let best: { lat: number; lng: number; accuracyM: number } | null = null;
+        let settled = false;
+        let watchId: string | null = null;
+        let timerId: ReturnType<typeof setTimeout> | null = null;
+
+        const finish = (res: { lat: number; lng: number; accuracyM: number } | null, errMsg?: string) => {
+          if (settled) return;
+          settled = true;
+          if (watchId !== null) void Geolocation.clearWatch({ id: watchId });
+          if (timerId !== null) clearTimeout(timerId);
+          if (res) resolve(res);
+          else reject(new Error(errMsg || 'Unable to get high-accuracy GPS fix.'));
+        };
+
+        timerId = setTimeout(() => {
+          if (best) {
+            finish(best);
+          } else {
+            void Geolocation.getCurrentPosition({
+              enableHighAccuracy: true,
+              timeout: 6000,
+              maximumAge: 6000,
+            }).then(
+              (pos) =>
+                finish({
+                  lat: pos.coords.latitude,
+                  lng: pos.coords.longitude,
+                  accuracyM:
+                    typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy)
+                      ? Math.round(pos.coords.accuracy)
+                      : 25,
+                }),
+              (err) => finish(null, err instanceof Error ? err.message : 'Unable to get high-accuracy GPS fix.'),
+            );
+          }
+        }, 4200);
+
+        void Geolocation.watchPosition(
+          { enableHighAccuracy: true, timeout: 9000, maximumAge: 4000 },
+          (pos, err) => {
+            if (err || !pos) return;
+            const acc =
+              typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy)
+                ? Math.round(pos.coords.accuracy)
+                : 25;
+            const candidate = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: acc };
+            if (!best || candidate.accuracyM < best.accuracyM) {
+              best = candidate;
+            }
+            if (candidate.accuracyM <= 70) {
+              finish(candidate);
+            }
+          },
+        ).then((id) => {
+          if (settled) {
+            void Geolocation.clearWatch({ id });
+          } else {
+            watchId = id;
+          }
+        }).catch(() => {});
       });
-      return {
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude,
-        accuracyM: typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy)
-          ? Math.round(pos.coords.accuracy)
-          : 25,
-      };
     }
 
     if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {

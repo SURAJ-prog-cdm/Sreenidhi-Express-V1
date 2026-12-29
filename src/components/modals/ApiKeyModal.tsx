@@ -63,6 +63,7 @@ const ApiKeyModalInner: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsApiKeyModalOpen(false)}
+            aria-label="Close API Key Manager"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-5 w-5" />
@@ -226,7 +227,7 @@ const ApiKeyModalInner: React.FC = () => {
 };
 
 export const ApiKeyModal: React.FC = () => {
-  const { isApiKeyModalOpen } = useCommuteSimulation();
+  const { isApiKeyModalOpen, apiConfig } = useCommuteSimulation();
   if (!isApiKeyModalOpen) return null;
-  return <ApiKeyModalInner />;
+  return <ApiKeyModalInner key={JSON.stringify(apiConfig)} />;
 };

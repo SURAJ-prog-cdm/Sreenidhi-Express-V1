@@ -38,7 +38,18 @@ export const newEventId = () =>
 
 /** Decode (NOT verify) the JWT subject — only used to match queued events to the logged-in user; the server does real verification. */
 export function subOf(token: string | null): string {
-  try { return JSON.parse(atob(token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub ?? ''; } catch { return ''; }
+  if (!token) return '__ANON__';
+  try {
+    const parts = token.split('.');
+    if (parts.length < 2) return '__ANON__';
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json).sub || '__ANON__';
+  } catch {
+    return '__ANON__';
+  }
 }
 
 export async function enqueue(sheetName: string, data: Record<string, unknown>, owner: string, priority: 0 | 1 = 0): Promise<string> {
@@ -82,9 +93,19 @@ export async function flush(opts: FlushOptions): Promise<void> {
       } catch { return schedule(opts); }                       // offline / timeout → keep everything, back off
       if (res.status === 401) { opts.onAuthExpired?.(); return; } // keep the queue; resume after re-login
       if (!res.ok) return schedule(opts);
-      const { results } = (await res.json()) as { results: { eventId: string; ok: boolean; status?: number }[] };
+      let parsed: { results?: { eventId: string; ok: boolean; status?: number }[] } | null = null;
+      try {
+        parsed = await res.json();
+      } catch {
+        return schedule(opts);
+      }
+      const results = Array.isArray(parsed?.results) ? parsed.results : null;
+      if (!results) return schedule(opts);
       // delete accepted/duplicate events AND permanently-rejected ones (4xx) so one bad row never blocks the rest
       const done = results.filter((r) => r.ok || (r.status && r.status < 500 && r.status !== 401 && r.status !== 429)).map((r) => r.eventId);
+      if (done.length === 0) {
+        return schedule(opts);
+      }
       await tx('readwrite', (s) => { done.forEach((id) => s.delete(id)); });
       failures = 0;
     }

@@ -18,6 +18,10 @@ services:
         value: "false"
       - key: VITE_ENABLE_PARENT_PORTAL
         value: "true"
+      - key: VITE_ENABLE_HIGHWAY_CORRIDOR_MODE
+        value: "false"
+      - key: ENABLE_SELF_SERVICE_PASSWORD_RESET
+        value: "false"
       - key: JWT_SECRET
         generateValue: true
       - key: GATE_SECRET
@@ -47,4 +51,12 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: CARTO_API_KEY
         sync: false

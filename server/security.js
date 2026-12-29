@@ -207,8 +207,9 @@ export const escapeHtml = (s) =>
 
 /** 'Route 14 (Secunderabad)' | 'ROUTE-14' | 'route-14' -> 'route-14'. Adjust if your ids are zero-padded. */
 export function normalizeRoute(s) {
-  const m = /(\d+)/.exec(String(s ?? ''));
-  return m ? `route-${parseInt(m[1], 10)}` : String(s ?? '').trim().toLowerCase();
+  const raw = String(s ?? '').trim();
+  const m = /\broute[\s_-]*(\d+)\b/i.exec(raw) || /(\d+)/.exec(raw);
+  return m ? `route-${parseInt(m[1], 10)}` : raw.toLowerCase();
 }
 
 export function haversineKm(a, b) {
@@ -268,6 +269,7 @@ export function validateEvent(user, sheetName, data) {
   if (user.role === 'STUDENT') {
     row['Roll Number'] = user.sub;            // identity comes from the token, never the body
     row['Student Name'] = user.name;
+    if (user.routeId) row['Route ID'] = normalizeRoute(user.routeId);
     if (sheetName === 'Boarding_Attendance' && !STUDENT_BOARDING_EVENTS.has(row['Event Type'])) {
       throw new HttpError(403, 'Students cannot self-report that event type');
     }

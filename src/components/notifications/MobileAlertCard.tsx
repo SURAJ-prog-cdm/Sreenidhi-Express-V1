@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Smartphone, Bell, Check, Send } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Smartphone, Bell, Check, Clock, Send } from 'lucide-react';
 import { excelService } from '../../services/excelService';
 import { useCommuteSimulation } from '../../context/useCommuteSimulation';
 
@@ -42,8 +42,10 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
     emergency_broadcast: true
   });
   const [testSent, setTestSent] = useState(false);
+  const testTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let active = true;
     if ('Notification' in window) {
       setPushStatus(Notification.permission);
     }
@@ -51,7 +53,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
     // Fetch saved preferences via authenticated service
     excelService.getNotificationPreferences(rollNumber, apiUserType)
       .then((prefs) => {
-        if (prefs) {
+        if (active && prefs) {
           setPreferences({
             trip_started: Boolean(prefs.trip_started),
             approaching_stop: Boolean(prefs.approaching_stop),
@@ -63,14 +65,25 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
         }
       })
       .catch((e) => console.error('Failed to load preferences', e));
+
+    return () => {
+      active = false;
+      if (testTimerRef.current) clearTimeout(testTimerRef.current);
+    };
   }, [rollNumber, apiUserType]);
 
   const requestPushPermission = async () => {
     if (!('Notification' in window)) {
-      alert('This browser does not support desktop/mobile push notifications.');
+      pushToast?.('warning', 'Push Not Supported', 'This browser does not support desktop or mobile push notifications.');
       return;
     }
-    const permission = await Notification.requestPermission();
+    let permission: NotificationPermission = 'default';
+    try {
+      permission = await Notification.requestPermission();
+    } catch {
+      pushToast?.('warning', 'Permission Blocked', 'Could not request browser notification permission.');
+      return;
+    }
     setPushStatus(permission);
     if (permission === 'granted') {
       try {
@@ -110,18 +123,25 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
   };
 
   const togglePreference = async (key: keyof typeof preferences) => {
+    const previous = preferences;
     const updated = { ...preferences, [key]: !preferences[key] };
     setPreferences(updated);
     try {
-      await excelService.saveNotificationPreferences(updated, rollNumber, apiUserType);
+      const ok = await excelService.saveNotificationPreferences(updated, rollNumber, apiUserType);
+      if (!ok) {
+        setPreferences(previous);
+        pushToast?.('danger', 'Could Not Save Setting', 'Please try again when online.');
+      }
     } catch (e) {
+      setPreferences(previous);
+      pushToast?.('danger', 'Could Not Save Setting', 'Please try again when online.');
       console.error('Failed to save preference', e);
     }
   };
 
   const handleSendTestNotification = () => {
     setTestSent(true);
-    const busName = (activeBus as any)?.routeName || (activeBus as any)?.routeNumber || activeBus?.routeId || 'Route 14';
+    const busName = (activeBus as any)?.routeName || (activeBus as any)?.routeNumber || activeBus?.routeId || 'Route 51';
     const driverName = activeBus?.driverName || 'Designated Driver';
     const stopName = activeBus?.stops?.[activeBus.currentStopIndex]?.name || 'your pickup stop';
     const title = `⏱️ 5-Minute Warning: ${busName} Approaching`;
@@ -143,7 +163,8 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
     }
 
     if (onNotificationSent) onNotificationSent();
-    setTimeout(() => setTestSent(false), 3000);
+    if (testTimerRef.current) clearTimeout(testTimerRef.current);
+    testTimerRef.current = setTimeout(() => setTestSent(false), 3000);
   };
 
   return (
@@ -174,10 +195,16 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
               <span className="text-xs font-mono text-[#4F46E5] dark:text-cyan-300 font-bold">
                 {formatIndianPhone(phoneNumber)}
               </span>
-              <span className="flex items-center text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700/40">
-                <Check className="w-3 h-3 mr-0.5" /> {isVerified ? 'Verified' : 'Unverified'}
+              <span className={`flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                isVerified
+                  ? 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700/40'
+                  : 'text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/40'
+              }`}>
+                {isVerified ? <Check className="w-3 h-3 mr-0.5" /> : <Clock className="w-3 h-3 mr-0.5" />}
+                {isVerified ? 'Verified' : 'Saved (Unverified)'}
               </span>
               <button
+                type="button"
                 onClick={onOpenPhoneModal}
                 className="text-xs font-bold text-[#4F46E5] hover:underline dark:text-indigo-400 ml-1 cursor-pointer"
               >
@@ -186,6 +213,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
             </div>
           ) : (
             <button
+              type="button"
               onClick={onOpenPhoneModal}
               className="electric-cta px-3.5 py-2 rounded-xl text-white text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
             >
@@ -217,6 +245,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
             </span>
           ) : (
             <button
+              type="button"
               onClick={requestPushPermission}
               className="tactile-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-[#4F46E5] text-xs font-bold border border-indigo-200 dark:bg-[#1E2430] dark:text-indigo-300 dark:border-[#2E3646] cursor-pointer"
             >
@@ -246,10 +275,13 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
           ].map((item) => {
             const active = preferences[item.key as keyof typeof preferences];
             return (
-              <div
+              <button
                 key={item.key}
+                type="button"
+                role="switch"
+                aria-checked={active}
                 onClick={() => togglePreference(item.key as keyof typeof preferences)}
-                className={`p-3 rounded-2xl border cursor-pointer transition-all flex items-start justify-between space-x-2 ${
+                className={`w-full text-left p-3 rounded-2xl border cursor-pointer transition-all flex items-start justify-between space-x-2 ${
                   active
                     ? 'bg-gradient-to-br from-indigo-50/75 via-white to-cyan-50/60 border-indigo-200 shadow-2xs dark:bg-[#1E2430] dark:border-indigo-500/40'
                     : 'bg-[#F7F9FF]/70 border-slate-200/80 opacity-65 dark:bg-[#141821]/60 dark:border-[#2E3646]'
@@ -270,7 +302,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
                     }`}
                   />
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -282,6 +314,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
           Preview how live arrival alerts look on your phone:
         </span>
         <button
+          type="button"
           onClick={handleSendTestNotification}
           disabled={testSent}
           className="electric-cta px-3.5 py-2 rounded-xl text-white text-xs font-bold flex items-center space-x-1.5 disabled:opacity-60 cursor-pointer"

@@ -1,5 +1,5 @@
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.6.2';
+const CACHE_NAME = 'sreenidhi-express-v20.7.3';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -9,7 +9,6 @@ const PRECACHE_URLS = [
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
   '/sreenidhi_express_logo.jpg',
-  '/favicon.svg',
   '/app-icon.svg',
 ];
 
@@ -62,7 +61,9 @@ self.addEventListener('fetch', (event) => {
         .then((networkRes) => {
           if (networkRes && networkRes.ok) {
             const resClone = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone)).catch(() => {})
+            );
           }
           return networkRes;
         })
@@ -84,7 +85,9 @@ self.addEventListener('fetch', (event) => {
         .then((networkRes) => {
           if (networkRes && networkRes.ok) {
             const resClone = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone)).catch(() => {})
+            );
           }
           return networkRes;
         })
@@ -93,9 +96,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static hashed Vite assets (/assets/*, icons, fonts): Cache-First with network fallback and runtime caching
-  const isStaticAsset =
-    url.pathname.startsWith('/assets/') ||
+  // Hashed Vite bundles (/assets/*): immutable Cache-First with runtime caching
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req)
+          .then((networkRes) => {
+            const ct = networkRes.headers.get('content-type') || '';
+            if (networkRes && networkRes.ok && !ct.includes('text/html')) {
+              const resClone = networkRes.clone();
+              event.waitUntil(
+                caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone)).catch(() => {})
+              );
+            }
+            return networkRes;
+          })
+          .catch(() => cached || Response.error());
+      })
+    );
+    return;
+  }
+
+  // Unhashed public static files (icons, pwa scripts, fonts): Network-First so deploys never leave stale assets pinned
+  const isPublicAsset =
     url.pathname.endsWith('.svg') ||
     url.pathname.endsWith('.png') ||
     url.pathname.endsWith('.jpg') ||
@@ -105,21 +129,20 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.css') ||
     url.pathname.endsWith('.js');
 
-  if (isStaticAsset) {
+  if (isPublicAsset) {
     event.respondWith(
-      caches.match(req).then((cached) => {
-        if (cached) return cached;
-        return fetch(req)
-          .then((networkRes) => {
-            const ct = networkRes.headers.get('content-type') || '';
-            if (networkRes && networkRes.ok && !ct.includes('text/html')) {
-              const resClone = networkRes.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
-            }
-            return networkRes;
-          })
-          .catch(() => cached || Response.error());
-      })
+      fetch(req)
+        .then((networkRes) => {
+          const ct = networkRes.headers.get('content-type') || '';
+          if (networkRes && networkRes.ok && !ct.includes('text/html')) {
+            const resClone = networkRes.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone)).catch(() => {})
+            );
+          }
+          return networkRes;
+        })
+        .catch(async () => (await caches.match(req)) || Response.error())
     );
     return;
   }
@@ -142,7 +165,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body: data.body || '',
     icon: '/sreenidhi_express_logo.jpg',
-    badge: '/app-icon.svg',
+    badge: '/pwa-192x192.png',
     data: { url: data.url || '/' }
   };
 
@@ -154,10 +177,18 @@ self.addEventListener('notificationclick', (event) => {
   const targetUrl = event.notification.data?.url || '/';
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
       for (const client of clientList) {
         if (client.url && 'focus' in client) {
-          return client.focus();
+          await client.focus();
+          if ('navigate' in client && typeof targetUrl === 'string' && !client.url.endsWith(targetUrl)) {
+            try {
+              await client.navigate(targetUrl);
+            } catch {
+              // Cross-route SPA state handles same-origin window focus cleanly
+            }
+          }
+          return client;
         }
       }
       if (self.clients.openWindow) {

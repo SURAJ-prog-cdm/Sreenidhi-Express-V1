@@ -135,7 +135,12 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
   const speedRounded = isTripIdle ? 0 : Math.round(activeBus.speedKmh || 0);
   const routeCodeMatch = activeBus.routeNumber.match(/\d+/);
   const routeShortCode = routeCodeMatch ? `R${routeCodeMatch[0]}` : activeBus.routeNumber.slice(0, 5);
-  const morningShift = isMorningShiftIst();
+  const morningShift =
+    stops[0]?.areaClusterId === 'cluster-campus' || /suh\s*campus/i.test(stops[0]?.shortName || stops[0]?.name || '')
+      ? false
+      : stops.length > 1 && (stops[stops.length - 1]?.areaClusterId === 'cluster-campus' || /suh\s*campus/i.test(stops[stops.length - 1]?.shortName || stops[stops.length - 1]?.name || ''))
+        ? true
+        : isMorningShiftIst();
 
   // Compute remaining distance to highlighted stop ONLY while trip is active (never stuck after trip ends)
   let distanceToHighlightText = '';
@@ -278,6 +283,17 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
     return { x: last.x, y: last.y };
   })();
 
+  const atFinalTerminus =
+    !isTripIdle &&
+    metroStations.length >= 2 &&
+    (projection.segmentIndex >= metroStations.length - 1 ||
+      (localSegIdx >= metroStations.length - 2 && segProg >= 0.92));
+  const activeStationIdx = isTripIdle
+    ? 0
+    : atFinalTerminus
+      ? metroStations.length - 1
+      : localSegIdx;
+
   // Build exact curved passed track path from start of route up to (busPt.x, busPt.y)
   const passedTrackPathD = (() => {
     if (metroStations.length === 0) return '';
@@ -300,8 +316,8 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
   // Clamp bus pin icon and speed callout inside SVG safe bounds
   const busX = Math.max(18, Math.min(viewWidth - 18, busPt.x));
   const busY = Math.max(36, Math.min(viewHeight - 28, busPt.y));
-  const pillCenterX = Math.max(38, Math.min(viewWidth - 38, busPt.x));
-  const pillY = Math.max(15, busY - 26);
+  const pillCenterX = Math.max(44, Math.min(viewWidth - 44, busPt.x));
+  const pillY = Math.max(22, busY - 26);
 
   // Measure horizontal overflow dynamically for responsive scroll hint visibility
   useEffect(() => {
@@ -656,9 +672,11 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
               {metroStations.map((st) => {
                 const isPassed =
                   !isTripIdle &&
-                  (st.globalIdx < localSegIdx ||
-                    (st.globalIdx === localSegIdx && segProg > 0.15));
-                const isCurrent = isTripIdle ? st.globalIdx === 0 : (st.globalIdx === localSegIdx && segProg <= 0.15);
+                  (st.globalIdx < activeStationIdx ||
+                    (st.globalIdx === activeStationIdx && !atFinalTerminus && segProg > 0.15));
+                const isCurrent = isTripIdle
+                  ? st.globalIdx === 0
+                  : st.globalIdx === activeStationIdx && (atFinalTerminus || segProg <= 0.15);
                 const isHighlighted = st.id === targetHighlightStopId;
                 const isBypassed = st.isBypassed;
 
@@ -910,7 +928,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-[#F7F9FF] px-3.5 py-2.5 text-[11px] dark:border-[#2E3646] dark:bg-[#141821]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-cyan-300">
-            {isTripIdle ? 'Stop 1 (Start)' : `Stop ${stops.length > 0 ? projection.segmentIndex + 1 : 0} of ${stops.length}`}
+            {isTripIdle ? 'Stop 1 (Start)' : `Stop ${stops.length > 0 ? activeStationIdx + 1 : 0} of ${stops.length}`}
           </span>
           {distanceToHighlightText && (
             <span className="font-semibold text-slate-600 dark:text-slate-300 truncate">

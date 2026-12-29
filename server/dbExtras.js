@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { resolveStopForStudent, ROUTE_TOPOLOGY, normalizeRouteTopologyId } from './routeTopology.js';
-import { hashPassword } from './security.js';
+import { hashPassword, hashPasswordAsync } from './security.js';
 
 const LEGACY_ROUTE_51_SEED_ROLLS = [
   '26011CSEAI0109', '26011CSEAI0052', '26011CSEAI0072', '26011CSEAI0152', '26011CSEAI0112',
@@ -613,8 +613,9 @@ export function createExtras(db) {
 
   /* Route Helper & Exact Absence / Headcount Engine */
   function extractRouteNum(routeId) {
-    const m = String(routeId || '').match(/\d+/);
-    return m ? parseInt(m[0], 10) : null;
+    const raw = String(routeId || '').trim();
+    const m = /\broute[\s_-]*(\d+)\b/i.exec(raw) || /\d+/.exec(raw);
+    return m ? parseInt(m[0].replace(/\D+/g, ''), 10) : null;
   }
 
   function getIstDayStartUtcIso() {
@@ -695,6 +696,13 @@ export function createExtras(db) {
   };
 
   const stopKey = (value) => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const sameStopForRoute = (routeId, a, b) => {
+    const normRoute = normalizeRouteTopologyId(routeId);
+    const ra = resolveStopForStudent(normRoute, a, { allowSubstring: false });
+    const rb = resolveStopForStudent(normRoute, b, { allowSubstring: false });
+    if (ra && rb) return ra.stopId === rb.stopId;
+    return stopKey(a) === stopKey(b);
+  };
 
   /* Boarding idempotency checker (scoped after latest closed trip boundary for return-trip reset) */
   const tripBoundary = (routeNum) => {
@@ -758,7 +766,7 @@ export function createExtras(db) {
     const rows = db.prepare("SELECT roll_number, route_id, pickup_stop FROM students WHERE (verification_status IS NULL OR verification_status = 'VERIFIED')").all();
     return rows.filter((row) =>
       extractRouteNum(row.route_id) === routeNum &&
-      stopKey(row.pickup_stop) === stopKey(stopName) &&
+      sameStopForRoute(routeId, row.pickup_stop, stopName) &&
       !isBoardedToday(row.roll_number, routeId) &&
       !isOptedOutToday(row.roll_number, routeId)
     ).length;
@@ -766,7 +774,7 @@ export function createExtras(db) {
 
   const clearStopTimerIfNoPending = (routeId, stopName) => {
     const timer = getStopTimer(routeId);
-    if (!timer || stopKey(timer.stopName) !== stopKey(stopName)) return false;
+    if (!timer || !sameStopForRoute(routeId, timer.stopName, stopName)) return false;
     if (getPendingStopStudentCount(routeId, stopName) > 0) return false;
     clearStopTimer(routeId);
     return true;
@@ -788,14 +796,14 @@ export function createExtras(db) {
   };
   const countAbsencesForRoute = (routeId, day) => {
     const num = extractRouteNum(routeId);
-    if (!num) return 0;
-    const numPad = num < 10 ? '0' + num : String(num);
+    if (num === null) return 0;
+    const { clause, args } = routeSqlMatches(num);
     const r = db.prepare(`SELECT COUNT(*) as c FROM absences a
       JOIN students s ON a.roll_number = s.roll_number
-      WHERE (s.route_id = ? OR s.route_id = ? OR s.route_id = ? OR s.route_id LIKE ? OR s.route_id LIKE ? OR s.route_id LIKE ? OR s.route_id LIKE ?)
+      WHERE ${clause}
         AND (s.verification_status IS NULL OR s.verification_status = 'VERIFIED')
         AND a.day = ?`)
-      .get(`route-${num}`, `Route ${num}`, `Route ${numPad}`, `Route ${num} %`, `Route ${numPad} %`, `Route ${num}-%`, `Route ${numPad}-%`, day);
+      .get(...args, day);
     return r?.c || 0;
   };
 
@@ -898,7 +906,7 @@ export function createExtras(db) {
   /* Incidents (SOS & Breakdowns) */
   const createIncident = (kind, who, routeId, msg) => {
     const r = db.prepare('INSERT INTO incidents (ts, kind, who, route_id, msg, open) VALUES (?,?,?,?,?,1)')
-      .run(Date.now(), kind, who, routeId || 'route-14', msg);
+      .run(Date.now(), kind, who, routeId || 'route-51', msg);
     return r.lastInsertRowid;
   };
   const listIncidents = (openOnly) => {
@@ -949,7 +957,7 @@ export function createExtras(db) {
   /* Ride Feedback */
   const saveFeedback = (roll, name, routeId, rating, msg) => {
     const r = db.prepare('INSERT INTO ride_feedback (ts, roll_number, student_name, route_id, rating, msg) VALUES (?,?,?,?,?,?)')
-      .run(Date.now(), roll, name, routeId || 'route-14', rating, msg);
+      .run(Date.now(), roll, name, routeId || 'route-51', rating, msg);
     return r.lastInsertRowid;
   };
   const listFeedback = () =>
@@ -1204,7 +1212,12 @@ export function createExtras(db) {
 
   const updateParentPhone = (roll, phone) => {
     return db.prepare('UPDATE students SET parent_phone = ?, parent_phone_verified = 1 WHERE roll_number = ?')
-      .run(phone, roll).changes > 0;
+      .run(phone, normalizeRoll(roll)).changes > 0;
+  };
+
+  const saveUnverifiedParentPhone = (roll, phone) => {
+    return db.prepare('UPDATE students SET parent_phone = ?, parent_phone_verified = 0 WHERE roll_number = ?')
+      .run(phone, normalizeRoll(roll)).changes > 0;
   };
 
   const updateStudentPhoneVerified = (roll) => {
@@ -1616,8 +1629,13 @@ export function createExtras(db) {
       );
       return subs.filter((sub) => {
         const uType = String(sub.user_type || '').trim().toUpperCase();
-        if (uType === 'DRIVER' || uType === 'ADMIN') return true;
         const subRoll = String(sub.roll_number || '').trim().toUpperCase();
+        if (uType === 'DRIVER') {
+          const drvNum = extractRouteNum(subRoll);
+          const targetNum = extractRouteNum(normRoute);
+          return drvNum === null || drvNum === targetNum;
+        }
+        if (uType === 'ADMIN') return true;
         return studentRoutes.get(subRoll) === normRoute;
       });
     }
@@ -1722,15 +1740,24 @@ export function createExtras(db) {
         const passwordHash = hashPassword(temporaryPassword);
 
         const routeNorm = normalizeRouteTopologyId(routeId);
+        if (!ROUTE_TOPOLOGY[routeNorm]) {
+          errors.push({
+            row: rowIdx,
+            rollNumber: rollNumber || 'UNKNOWN',
+            error: `Unknown route "${routeId}"`,
+          });
+          continue;
+        }
         const resolved = resolveStopForStudent(routeNorm, pickupStop);
         const stopId = resolved?.stopId || null;
         const clusterId = resolved?.areaClusterId || null;
-        const rawType = (row.riderType || row.rider_type || '').toUpperCase();
+        const rawType = String(row.riderType ?? row.rider_type ?? '').trim().toUpperCase();
         const riderType = rawType === 'FACULTY' ? 'FACULTY' : 'STUDENT';
-        const gender = row.gender || 'M';
-        const program = row.program || (riderType === 'FACULTY' ? 'Faculty Member' : 'Engineering');
-        const parentName = row.parentName || row.parent_name || (riderType === 'FACULTY' ? 'N/A' : 'Parent');
-        const parentPhone = row.parentPhone || row.parent_phone || '+91 00000 00000';
+        const safeStr = (v, fb) => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : fb);
+        const gender = safeStr(row.gender, 'M');
+        const program = safeStr(row.program, riderType === 'FACULTY' ? 'Faculty Member' : 'Engineering');
+        const parentName = safeStr(row.parentName ?? row.parent_name, riderType === 'FACULTY' ? 'N/A' : 'Parent');
+        const parentPhone = safeStr(row.parentPhone ?? row.parent_phone, '+91 00000 00000');
 
         db.prepare(`
           INSERT INTO students (
@@ -1763,6 +1790,135 @@ export function createExtras(db) {
           pickupStop,
           riderType,
           temporaryPassword,
+        });
+      }
+
+      return {
+        success: true,
+        createdCount,
+        skippedExistingCount,
+        errors,
+        credentials,
+      };
+    });
+  }
+
+  async function bulkImportRidersAsync(riders) {
+    if (!Array.isArray(riders)) return { success: false, error: 'riders must be an array' };
+    const maxRows = 500;
+    const slice = riders.slice(0, maxRows);
+    const errors = [];
+    const prepared = [];
+
+    for (let i = 0; i < slice.length; i++) {
+      const row = slice[i];
+      const rowIdx = i + 1;
+      const rawRoll = typeof row?.rollNumber === 'string' ? row.rollNumber : (typeof row?.roll_number === 'string' ? row.roll_number : '');
+      const rollNumber = rawRoll.trim().toUpperCase();
+      const name = typeof row?.name === 'string' ? row.name.trim() : (typeof row?.student_name === 'string' ? row.student_name.trim() : '');
+      const routeId = typeof row?.routeId === 'string' ? row.routeId.trim() : (typeof row?.route_id === 'string' ? row.route_id.trim() : '');
+      const pickupStop = typeof row?.pickupStop === 'string' ? row.pickupStop.trim() : (typeof row?.pickup_stop === 'string' ? row.pickup_stop.trim() : '');
+
+      if (!rollNumber || !name || !routeId || !pickupStop) {
+        errors.push({
+          row: rowIdx,
+          rollNumber: rollNumber || 'UNKNOWN',
+          error: 'Missing required field (rollNumber, name, routeId, pickupStop)',
+        });
+        continue;
+      }
+
+      const routeNorm = normalizeRouteTopologyId(routeId);
+      if (!ROUTE_TOPOLOGY[routeNorm]) {
+        errors.push({
+          row: rowIdx,
+          rollNumber: rollNumber || 'UNKNOWN',
+          error: `Unknown route "${routeId}"`,
+        });
+        continue;
+      }
+      const resolved = resolveStopForStudent(routeNorm, pickupStop);
+      const stopId = resolved?.stopId || null;
+      const clusterId = resolved?.areaClusterId || null;
+      const rawType = String(row.riderType ?? row.rider_type ?? '').trim().toUpperCase();
+      const riderType = rawType === 'FACULTY' ? 'FACULTY' : 'STUDENT';
+      const safeStr = (v, fb) => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : fb);
+      const gender = safeStr(row.gender, 'M');
+      const program = safeStr(row.program, riderType === 'FACULTY' ? 'Faculty Member' : 'Engineering');
+      const parentName = safeStr(row.parentName ?? row.parent_name, riderType === 'FACULTY' ? 'N/A' : 'Parent');
+      const parentPhone = safeStr(row.parentPhone ?? row.parent_phone, '+91 00000 00000');
+      const temporaryPassword = crypto.randomBytes(6).toString('base64url');
+      prepared.push({
+        rollNumber,
+        name,
+        program,
+        routeNorm,
+        pickupStop,
+        parentName,
+        parentPhone,
+        stopId,
+        clusterId,
+        riderType,
+        gender,
+        temporaryPassword,
+      });
+    }
+
+    // Hash asynchronously in small batches outside the SQLite transaction to keep event loop responsive
+    const hashedPasswords = new Array(prepared.length);
+    for (let i = 0; i < prepared.length; i += 10) {
+      const chunk = prepared.slice(i, i + 10);
+      const chunkHashes = await Promise.all(chunk.map((item) => hashPasswordAsync(item.temporaryPassword)));
+      for (let j = 0; j < chunkHashes.length; j++) {
+        hashedPasswords[i + j] = chunkHashes[j];
+      }
+    }
+
+    return tx(() => {
+      let createdCount = 0;
+      let skippedExistingCount = 0;
+      const credentials = [];
+      const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+
+      const insertStmt = db.prepare(`
+        INSERT INTO students (
+          roll_number, name, program, route_id, pickup_stop, parent_name, parent_phone,
+          pass_status, fee_status, registered_at, last_active, password_hash, stop_id,
+          area_cluster_id, rider_type, gender, must_change_password
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE', 'PAID', ?, ?, ?, ?, ?, ?, ?, 1)
+      `);
+      const existsStmt = db.prepare('SELECT roll_number FROM students WHERE roll_number = ?');
+
+      for (let i = 0; i < prepared.length; i++) {
+        const item = prepared[i];
+        if (existsStmt.get(item.rollNumber)) {
+          skippedExistingCount++;
+          continue;
+        }
+        insertStmt.run(
+          item.rollNumber,
+          item.name,
+          item.program,
+          item.routeNorm,
+          item.pickupStop,
+          item.parentName,
+          item.parentPhone,
+          now,
+          now,
+          hashedPasswords[i],
+          item.stopId,
+          item.clusterId,
+          item.riderType,
+          item.gender
+        );
+        createdCount++;
+        credentials.push({
+          rollNumber: item.rollNumber,
+          name: item.name,
+          routeId: item.routeNorm,
+          pickupStop: item.pickupStop,
+          riderType: item.riderType,
+          temporaryPassword: item.temporaryPassword,
         });
       }
 
@@ -1863,14 +2019,16 @@ export function createExtras(db) {
   }
 
   /* ---------------- Self-Signup & Transport Office 1-Click Verification ---------------- */
-  function createPendingStudent({ rollNumber, name, email, passwordHash, studentPhone, pickupStop, routeId, riderType }) {
+  function createPendingStudent({ rollNumber, name, email, passwordHash, studentPhone, parentPhone, department, pickupStop, routeId, riderType }) {
     const roll = String(rollNumber || '').trim().toUpperCase();
     if (!roll) return false;
     const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
     const cleanPhone = String(studentPhone || '').replace(/\D/g, '').slice(-10);
+    const cleanParentPhone = String(parentPhone || '').replace(/\D/g, '').slice(-10);
     const cleanRoute = routeId ? normalizeRouteTopologyId(String(routeId).trim()) : 'route-51';
     const cleanRiderType = String(riderType || '').trim().toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT';
-    const programLabel = cleanRiderType === 'FACULTY' ? 'Faculty' : 'B.Tech';
+    const cleanDept = typeof department === 'string' && department.trim() ? department.trim().slice(0, 60) : '';
+    const programLabel = cleanDept || (cleanRiderType === 'FACULTY' ? 'Faculty' : 'B.Tech');
     const cleanStop = String(pickupStop || '').trim();
     const resolved = resolveStopForStudent(cleanRoute, cleanStop);
     const r = db.prepare(`
@@ -1881,7 +2039,7 @@ export function createExtras(db) {
         registered_at, last_active, password_hash,
         student_phone, student_phone_verified, must_change_password,
         rider_type, verification_status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Parent', '', 'ACTIVE', 'PAID', ?, ?, ?, ?, 0, 0, ?, 'PENDING_VERIFICATION')
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', 'PAID', ?, ?, ?, ?, 0, 0, ?, 'PENDING_VERIFICATION')
     `).run(
       roll,
       String(name || '').trim(),
@@ -1891,6 +2049,8 @@ export function createExtras(db) {
       cleanStop,
       resolved?.stopId || null,
       resolved?.areaClusterId || null,
+      cleanRiderType === 'FACULTY' ? 'Emergency Contact' : 'Parent',
+      cleanParentPhone.length === 10 ? cleanParentPhone : '',
       now,
       now,
       passwordHash || null,
@@ -2053,6 +2213,10 @@ export function createExtras(db) {
         updates.phone != null
           ? String(updates.phone).replace(/\D/g, '').slice(-10)
           : (existing.student_phone || '');
+      const nextParentPhone =
+        updates.parentPhone !== undefined
+          ? String(updates.parentPhone || '').replace(/\D/g, '').slice(-10)
+          : (existing.parent_phone || '');
       const nextEmail =
         updates.email != null
           ? String(updates.email).trim().toLowerCase()
@@ -2062,7 +2226,8 @@ export function createExtras(db) {
         ? rawVerif
         : (existing.verification_status || 'VERIFIED');
       const nextPassHash = newPasswordHash || existing.password_hash;
-      const bumpSession = newPasswordHash || nextRoll !== existing.roll_number || nextVerif === 'REJECTED' ? 1 : 0;
+      const routeChanged = nextRoute !== existing.route_id;
+      const bumpSession = newPasswordHash || nextRoll !== existing.roll_number || nextVerif === 'REJECTED' || routeChanged ? 1 : 0;
 
       db.prepare(`
         UPDATE students
@@ -2075,6 +2240,7 @@ export function createExtras(db) {
             stop_id = ?,
             area_cluster_id = ?,
             student_phone = ?,
+            parent_phone = ?,
             email = ?,
             verification_status = ?,
             password_hash = ?,
@@ -2091,6 +2257,7 @@ export function createExtras(db) {
         nextStopId,
         nextClusterId,
         nextPhone,
+        nextParentPhone,
         nextEmail,
         nextVerif,
         nextPassHash,
@@ -2237,12 +2404,12 @@ export function createExtras(db) {
     createIncident, listIncidents, resolveIncident, createAnnouncement, listAnnouncements, deleteAnnouncement,
     reportLostItem, listLostItems, resolveLostItem, saveFeedback, listFeedback,
     saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, saveDriverResetCode, verifyDriverResetCode, getDriverPinHash, getDriverSessionVersion, setDriverPinHash, listActivePasswordResetRequests,
-    updateStudentPhone, saveUnverifiedStudentPhone, updateParentPhone, updateStudentPhoneVerified, updateParentPhoneVerified, logNotification, listNotifications,
+    updateStudentPhone, saveUnverifiedStudentPhone, updateParentPhone, saveUnverifiedParentPhone, updateStudentPhoneVerified, updateParentPhoneVerified, logNotification, listNotifications,
     getNotificationPreferences, saveNotificationPreferences,
     setStopTimer, getStopTimer, clearStopTimer, clearStopTimerIfNoPending, getPendingStopStudentCount, closeTripBoarding, isBoardedToday, isOptedOutToday,
     computeRouteOptimization, setRoutePlanLock, setClusterOverride, getRoutePlan,
     savePushSubscription, deletePushSubscription, listPushSubscriptions,
-    recordStopSegmentDuration, getHistoricalSegmentMedians, bulkImportRiders,
+    recordStopSegmentDuration, getHistoricalSegmentMedians, bulkImportRiders, bulkImportRidersAsync,
     getCachedRouteGeometry, saveCachedRouteGeometry,
     recordStopDwell, hasRecentStopDwell, getDriverUtilityLogs,
     createPendingStudent, listPendingVerifications, verifyStudentRegistration,

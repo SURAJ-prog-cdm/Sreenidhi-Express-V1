@@ -26,15 +26,18 @@ class FirebaseSyncService {
     }
 
     try {
+      const SYNC_APP_NAME = 'transitpulse-sync';
       for (const existing of getApps()) {
-        await deleteApp(existing);
+        if (existing.name === SYNC_APP_NAME) {
+          await deleteApp(existing);
+        }
       }
       this.app = initializeApp({
         apiKey: cfg.firebaseApiKey.trim(),
         authDomain: cfg.firebaseAuthDomain.trim() || `${cfg.firebaseProjectId.trim()}.firebaseapp.com`,
         databaseURL: cfg.firebaseDatabaseUrl.trim(),
         projectId: cfg.firebaseProjectId.trim(),
-      });
+      }, SYNC_APP_NAME);
       this.db = getDatabase(this.app);
       this.activeSignature = sig;
       return true;

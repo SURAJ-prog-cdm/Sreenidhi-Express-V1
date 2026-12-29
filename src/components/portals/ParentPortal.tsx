@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Phone,
   PhoneCall,
@@ -33,11 +33,18 @@ export const ParentPortal: React.FC = () => {
     setAbsenceTomorrow,
     resetTripBoarding,
     tripDirection,
+    lastAdminEvent,
   } = useCommuteSimulation();
 
   const [isAbsentTomorrow, setIsAbsentTomorrow] = useState(false);
+  const [absenceDay, setAbsenceDay] = useState<'TODAY' | 'TODAY_EVENING' | 'TOMORROW'>('TODAY');
+  const [absenceLocked, setAbsenceLocked] = useState(false);
+  const [absenceLockReason, setAbsenceLockReason] = useState<string | null>(null);
   const [isUpdatingAbsence, setIsUpdatingAbsence] = useState(false);
   const [openIncidents, setOpenIncidents] = useState<any[]>([]);
+  const [announcements, setAnnouncements] = useState<any[]>([]);
+  const [telegramLink, setTelegramLink] = useState<{ code: string; deepLink?: string } | null>(null);
+  const [isGeneratingTelegram, setIsGeneratingTelegram] = useState(false);
   const [lostDescription, setLostDescription] = useState('');
   const [isSubmittingLost, setIsSubmittingLost] = useState(false);
 
@@ -64,7 +71,7 @@ export const ParentPortal: React.FC = () => {
   );
   const highlightStopId = studentStop?.id || activeStudent?.pickupStopId || activeBus?.stops[0]?.id || '';
 
-  const [countdownSec, setCountdownSec] = useState<number>(720);
+  const [countdownSec, setCountdownSec] = useState<number>(0);
   const [learnedMedians, setLearnedMedians] = useState<Record<string, { medianSec: number; sampleCount: number }>>({});
   const [etaSource, setEtaSource] = useState<string>('Live GPS + Road ETA');
 
@@ -105,7 +112,11 @@ export const ParentPortal: React.FC = () => {
       const hasLiveCoord =
         Number.isFinite(activeBus.currentLat) &&
         Number.isFinite(activeBus.currentLng) &&
-        (activeBus.gpsSource === 'DRIVER_GPS' || activeBus.gpsSource === 'CROWD_BACKUP' || activeBus.isBackupGps || activeBus.speedKmh > 0);
+        (activeBus.gpsSource === 'DRIVER_GPS' ||
+          activeBus.gpsSource === 'PHONE_GPS' ||
+          activeBus.gpsSource === 'CROWD_BACKUP' ||
+          activeBus.isBackupGps ||
+          activeBus.speedKmh > 0);
       const proj = hasLiveCoord ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBus.stops) : null;
       const projAdvanceIdx = proj
         ? (proj.isGpsProjected && proj.segmentProgress > 0.1 ? proj.segmentIndex + 1 : proj.segmentIndex)
@@ -194,19 +205,69 @@ export const ParentPortal: React.FC = () => {
   };
   const displayCountdownHms = formatHms(countdownSec);
 
-  const busCurrentStopIndex = activeBus?.currentStopIndex ?? 0;
-  const nextStopName =
-    activeBus?.stops[Math.min(busCurrentStopIndex + 1, Math.max((activeBus?.stops?.length || 1) - 1, 0))]?.name ||
-    'Sreenidhi Campus';
+  const activeBusStops = activeBus?.stops || [];
+  const hasLiveCoord =
+    Boolean(isTripActive) &&
+    Number.isFinite(activeBus?.currentLat) &&
+    Number.isFinite(activeBus?.currentLng) &&
+    (activeBus?.gpsSource === 'DRIVER_GPS' ||
+      activeBus?.gpsSource === 'PHONE_GPS' ||
+      activeBus?.gpsSource === 'CROWD_BACKUP' ||
+      activeBus?.isBackupGps ||
+      (activeBus?.speedKmh ?? 0) > 0);
+  const liveProj = hasLiveCoord && activeBusStops.length > 0
+    ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBusStops)
+    : null;
+  const projStopIdx = liveProj
+    ? (liveProj.isGpsProjected && liveProj.segmentProgress > 0.1 ? liveProj.segmentIndex + 1 : liveProj.segmentIndex)
+    : (activeBus?.currentStopIndex ?? 0);
+  const busCurrentStopIndex = isTripActive
+    ? Math.min(Math.max(activeBus?.currentStopIndex ?? 0, projStopIdx), Math.max(activeBusStops.length - 1, 0))
+    : 0;
+  const nextStopName = !isTripActive
+    ? activeBusStops[0]?.name || 'Starting Stop'
+    : activeBusStops[busCurrentStopIndex]?.name || 'Sreenidhi Campus';
 
-  // Load absence, incidents, contact info & bus state on mount
+  const activeBusStatusRef = useRef(activeBus?.status);
+  activeBusStatusRef.current = activeBus?.status;
+  const activeBusSpeedRef = useRef(activeBus?.speedKmh ?? 0);
+  activeBusSpeedRef.current = activeBus?.speedKmh ?? 0;
+
+  useEffect(() => {
+    if (!lastAdminEvent) return;
+    if (lastAdminEvent.type === 'INCIDENT_REPORTED' || lastAdminEvent.type === 'TRIP_STATE_UPDATED') {
+      void excelService.fetchIncidents(true)
+        .then((incs) => setOpenIncidents(incs.filter((i) => i.route_id === wardRouteId || i.route_id === 'ALL')))
+        .catch(() => {});
+      void excelService.fetchAnnouncements(wardRouteId)
+        .then((anns) => setAnnouncements(anns))
+        .catch(() => {});
+    }
+  }, [lastAdminEvent, wardRouteId]);
+
+  // Separate absence-day loader so toggling Today/Evening/Tomorrow never restarts 15s polling
+  useEffect(() => {
+    let mounted = true;
+    void excelService.getAbsenceTomorrow(studentRoll, absenceDay).then((abs) => {
+      if (mounted) {
+        setIsAbsentTomorrow(abs.absentTomorrow);
+        setAbsenceLocked(Boolean(abs.locked));
+        setAbsenceLockReason(abs.lockReason ?? null);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [studentRoll, absenceDay]);
+
+  // Load incidents, announcements, contact info & bus state on mount
   useEffect(() => {
     let mounted = true;
     void (async () => {
-      const abs = await excelService.getAbsenceTomorrow(studentRoll);
-      if (mounted) setIsAbsentTomorrow(abs.absentTomorrow);
       const incs = await excelService.fetchIncidents(true);
       if (mounted) setOpenIncidents(incs.filter((i) => i.route_id === wardRouteId || i.route_id === 'ALL'));
+      const anns = await excelService.fetchAnnouncements(wardRouteId);
+      if (mounted) setAnnouncements(anns);
     })();
 
     excelService.getContactInfo(studentRoll)
@@ -231,7 +292,7 @@ export const ParentPortal: React.FC = () => {
             const runningNow = Boolean(data.running);
             setIsTripActive(runningNow);
             setBusDelayMinutes(data.delayMinutes || 0);
-            if (!runningNow && (activeBus?.status === 'ON_ROUTE' || (activeBus?.speedKmh ?? 0) > 0)) {
+            if (!runningNow && (activeBusStatusRef.current === 'ON_ROUTE' || activeBusSpeedRef.current > 0)) {
               resetTripBoarding(wardRouteId);
             }
           }
@@ -258,8 +319,15 @@ export const ParentPortal: React.FC = () => {
   const handleToggleAbsence = async () => {
     setIsUpdatingAbsence(true);
     const nextState = !isAbsentTomorrow;
-    const res = await setAbsenceTomorrow(studentRoll, nextState);
+    const res = await setAbsenceTomorrow(studentRoll, nextState, absenceDay);
     setIsUpdatingAbsence(false);
+    if (res.locked) {
+      setAbsenceLocked(true);
+      setAbsenceLockReason(res.lockReason ?? null);
+    } else if (res.success) {
+      setAbsenceLocked(false);
+      setAbsenceLockReason(res.lockReason ?? null);
+    }
     if (res.success) {
       setIsAbsentTomorrow(nextState);
     }
@@ -267,13 +335,15 @@ export const ParentPortal: React.FC = () => {
 
   const handleSubmitLost = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lostDescription.trim()) return;
+    if (!lostDescription.trim() || isSubmittingLost) return;
     setIsSubmittingLost(true);
     const ok = await excelService.reportLostItem(lostDescription.trim(), `Parent of ${studentName} (${studentRoll})`);
     setIsSubmittingLost(false);
     if (ok) {
       setLostDescription('');
       pushToast('success', 'Reported to Transport Office', 'The transport desk has received your item report.');
+    } else {
+      pushToast('danger', 'Submission Failed', 'Could not send report. Check your connection and try again.');
     }
   };
 
@@ -296,16 +366,10 @@ export const ParentPortal: React.FC = () => {
   };
 
   const handleOpenWhatsApp = () => {
-    const cleanDigits = (parentPhone || '').replace(/\D/g, '').slice(-10);
-    if (!cleanDigits || cleanDigits.length < 10) {
-      pushToast('warning', 'Phone Number Required', 'Please configure your 10-digit WhatsApp phone number first.');
-      setIsPhoneModalOpen(true);
-      return;
-    }
-    const message = `Sreenidhi Express Transport Alert: Live bus tracking and arrival updates for student ${studentName} (${studentRoll}) on ${routeNumber}. View status: ${window.location.origin}`;
-    const url = `https://wa.me/91${cleanDigits}?text=${encodeURIComponent(message)}`;
+    const message = `Hello Sreenidhi Transport Desk, parent of ${studentName} (${studentRoll}) on ${routeNumber} checking bus status. View tracker: ${window.location.origin}`;
+    const url = `https://wa.me/917799956801?text=${encodeURIComponent(message)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
-    pushToast('success', 'WhatsApp Alert Opened', `Drafted WhatsApp safety alert for +91 ${cleanDigits}`);
+    pushToast('success', 'WhatsApp Opened', 'Drafted message to Campus Transport Desk (+91 77999 56801).');
   };
 
   return (
@@ -394,9 +458,29 @@ export const ParentPortal: React.FC = () => {
         rollNumber={studentRoll}
       />
 
+      {/* Important College Notices */}
+      {announcements.length > 0 && (
+        <div className="prismatic-card rounded-3xl p-4 space-y-2">
+          <div className="flex items-center gap-2">
+            <Bell className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+              Important College Notices
+            </h2>
+          </div>
+          {announcements.slice(0, 3).map((ann) => (
+            <div key={ann.id} className="prismatic-subcard rounded-2xl p-2.5 text-xs">
+              <p className="font-semibold text-slate-900 dark:text-white">{ann.msg}</p>
+              <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                {ann.route_id === 'ALL' ? 'All Routes' : ann.route_id} • {new Date(ann.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Remote Absence Control for Ward */}
       <div className="prismatic-card space-y-2 rounded-3xl p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <div className={`rounded-xl p-2 ${isAbsentTomorrow ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-indigo-50 text-[#4F46E5] dark:bg-slate-800 dark:text-cyan-300'}`}>
               <CalendarX className="h-5 w-5" />
@@ -404,14 +488,57 @@ export const ParentPortal: React.FC = () => {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
-                  Mark child not travelling tomorrow
+                  Mark child not travelling ({absenceDay === 'TODAY' ? 'Today' : absenceDay === 'TODAY_EVENING' ? 'Evening Return' : 'Tomorrow'})
                 </p>
+                <div className="prismatic-subcard inline-flex rounded-xl p-0.5 text-[10px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setAbsenceDay('TODAY')}
+                    className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
+                      absenceDay === 'TODAY'
+                        ? 'bg-[#4F46E5] text-white shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAbsenceDay('TODAY_EVENING')}
+                    className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
+                      absenceDay === 'TODAY_EVENING'
+                        ? 'bg-[#4F46E5] text-white shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    Evening
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAbsenceDay('TOMORROW')}
+                    className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
+                      absenceDay === 'TOMORROW'
+                        ? 'bg-[#4F46E5] text-white shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    Tomorrow
+                  </button>
+                </div>
                 <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-[#4F46E5] dark:bg-slate-800 dark:text-slate-400">
                   Cutoff: 1 hour before bus departure
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isAbsentTomorrow ? 'Bus driver notified not to wait at stop' : 'Child is scheduled for tomorrow’s morning bus'}
+                {absenceLocked
+                  ? (absenceLockReason === 'ADMIN_LOCKED'
+                    ? 'Locked by Transport Admin — contact Transport Office to unlock'
+                    : absenceLockReason === 'TRIP_RUNNING'
+                    ? 'Bus has started for Today — choose Tomorrow instead'
+                    : 'Locked within 1 hour of bus departure')
+                  : isAbsentTomorrow
+                  ? 'Bus driver notified not to wait at stop'
+                  : `Child is scheduled for ${absenceDay === 'TODAY' ? "today's morning" : absenceDay === 'TODAY_EVENING' ? "today's evening" : "tomorrow's"} bus`}
               </p>
             </div>
           </div>
@@ -419,8 +546,8 @@ export const ParentPortal: React.FC = () => {
           <button
             type="button"
             onClick={handleToggleAbsence}
-            disabled={isUpdatingAbsence}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+            disabled={isUpdatingAbsence || absenceLocked}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
               isAbsentTomorrow ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4]' : 'bg-slate-300 dark:bg-slate-700'
             }`}
             role="switch"
@@ -491,13 +618,24 @@ export const ParentPortal: React.FC = () => {
               ETA ({etaSource})
             </span>
             <p className="font-mono-timer text-sm font-black text-white">
-              {isTripActive ? (countdownSec <= 45 ? 'Arriving Now' : `~${Math.max(1, Math.round(countdownSec / 60))} mins`) : 'Not Started'}
+              {!isTripActive
+                ? 'Not Started'
+                : activeBusStops.findIndex((s: any) => s.id === highlightStopId) >= 0 &&
+                    busCurrentStopIndex > activeBusStops.findIndex((s: any) => s.id === highlightStopId) &&
+                    activeStudent?.boardingStatus !== 'ON_BOARD'
+                  ? 'Passed Stop'
+                  : countdownSec <= 45
+                    ? 'Arriving Now'
+                    : `~${Math.max(1, Math.round(countdownSec / 60))} mins`}
             </p>
           </div>
         </div>
 
         <div className="relative mt-4 flex items-center justify-between border-t border-white/20 pt-3 text-xs text-indigo-100">
-          <span>Assigned Pickup: <b className="text-white">{pickupStopName}</b></span>
+          <span>
+            {tripDirection === 'EVENING_FROM_CAMPUS' ? 'Evening Drop:' : 'Assigned Pickup:'}{' '}
+            <b className="text-white">{pickupStopName}</b>
+          </span>
           <span>Speed: <b className="font-mono text-white">{isTripActive ? Math.round(activeBus.speedKmh) : 0} km/h</b></span>
         </div>
       </div>
@@ -600,7 +738,7 @@ export const ParentPortal: React.FC = () => {
       />
 
       {/* Lost & Found Item Form for Parents */}
-      <div className="prismatic-card p-5">
+      <div className="prismatic-card rounded-3xl p-5">
         <div className="flex items-center gap-2">
           <PackageSearch className="h-5 w-5 text-[#4F46E5] dark:text-[#06B6D4]" />
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-white">
@@ -620,11 +758,62 @@ export const ParentPortal: React.FC = () => {
           <button
             type="submit"
             disabled={isSubmittingLost || !lostDescription.trim()}
-            className="tactile-btn electric-cta px-4 py-2.5 text-xs font-extrabold disabled:opacity-50"
+            className="tactile-btn electric-cta rounded-xl px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50"
           >
             {isSubmittingLost ? 'Reporting...' : 'Report to Transport Office'}
           </button>
         </form>
+      </div>
+
+      <div className="prismatic-card rounded-3xl p-4 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+              Connect Telegram Alerts (Optional)
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Receive instant parent safety alerts on Telegram.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isGeneratingTelegram}
+            onClick={async () => {
+              setIsGeneratingTelegram(true);
+              try {
+                const res = await excelService.createTelegramLinkCode();
+                if (res?.code) {
+                  setTelegramLink(res);
+                  pushToast('success', 'Telegram Code Ready', `Send /start ${res.code} to link Telegram.`);
+                } else {
+                  pushToast('warning', 'Unavailable', 'Could not create Telegram link code.');
+                }
+              } finally {
+                setIsGeneratingTelegram(false);
+              }
+            }}
+            className="tactile-btn shrink-0 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+          >
+            {isGeneratingTelegram ? 'Generating...' : 'Connect Telegram'}
+          </button>
+        </div>
+        {telegramLink && (
+          <div className="prismatic-subcard flex flex-wrap items-center justify-between gap-2 rounded-2xl p-2.5 text-xs">
+            <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+              /start {telegramLink.code}
+            </span>
+            {telegramLink.deepLink && (
+              <a
+                href={telegramLink.deepLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg bg-[#4F46E5] px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                Open Bot
+              </a>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Quick Action / Safety Alerts */}
@@ -633,7 +822,7 @@ export const ParentPortal: React.FC = () => {
           type="button"
           onClick={handleTestAppNotification}
           disabled={isSendingTestNotif}
-          className="tactile-btn prismatic-subcard flex items-center justify-center gap-2 py-3 px-3 text-xs font-extrabold text-[#0F172A] hover:border-[#4F46E5]/40 hover:bg-indigo-50/60 dark:text-white dark:hover:bg-[#323A4A]"
+          className="tactile-btn prismatic-subcard rounded-2xl flex items-center justify-center gap-2 py-3 px-3 text-xs font-extrabold text-[#0F172A] hover:border-[#4F46E5]/40 hover:bg-indigo-50/60 dark:text-white dark:hover:bg-[#323A4A]"
         >
           <Bell className="h-4 w-4 text-[#4F46E5] dark:text-[#06B6D4]" />
           <span>{isSendingTestNotif ? 'Sending...' : 'Send Test App Notification'}</span>
@@ -645,7 +834,7 @@ export const ParentPortal: React.FC = () => {
           className="tactile-btn flex items-center justify-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 py-3 px-3 text-xs font-extrabold text-emerald-700 shadow-xs transition hover:bg-emerald-500/20 dark:text-emerald-300 cursor-pointer"
         >
           <Send className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <span>Open WhatsApp Alert</span>
+          <span>WhatsApp Transport Desk</span>
         </button>
       </div>
 

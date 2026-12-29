@@ -49,9 +49,12 @@ class OsrmRoutingService {
       routeId?: string;
     } = {}
   ): Promise<OsrmRouteResult> {
-    if (!waypoints || waypoints.length < 2) {
+    const validWaypoints = (waypoints || []).filter(
+      (pt) => Array.isArray(pt) && Number.isFinite(pt[0]) && Number.isFinite(pt[1]) && (Math.abs(pt[0]) > 0.0001 || Math.abs(pt[1]) > 0.0001)
+    );
+    if (validWaypoints.length < 2) {
       return {
-        coordinates: waypoints,
+        coordinates: validWaypoints,
         distanceKm: 0,
         durationMinutes: 0,
         source: 'FALLBACK_INTERPOLATION',
@@ -63,14 +66,14 @@ class OsrmRoutingService {
       ? 'flyover'
       : (options.skippedClusters?.length ? `skip_${options.skippedClusters.join('-')}` : 'default');
 
-    const cacheKey = `${routeId}:${variant}:` + waypoints.map((w) => `${w[0].toFixed(4)},${w[1].toFixed(4)}`).join(';');
+    const cacheKey = `${routeId}:${variant}:` + validWaypoints.map((w) => `${w[0].toFixed(4)},${w[1].toFixed(4)}`).join(';');
 
     const memHit = this.memoryCache.get(cacheKey);
     if (memHit) {
       return { ...memHit, source: 'LOCAL_CACHE' };
     }
 
-    const sampledWaypoints = this.sampleWaypoints(waypoints, 20);
+    const sampledWaypoints = this.sampleWaypoints(validWaypoints, 20);
 
     // 1. Primary: Server-side OSRM proxy endpoint (with Bearer auth)
     const serverBaseUrl = excelService.getServerBaseUrl();
@@ -108,9 +111,10 @@ class OsrmRoutingService {
     const coordsParam = sampledWaypoints.map(([lat, lng]) => `${lng},${lat}`).join(';');
     const url = `https://router.project-osrm.org/route/v1/driving/${coordsParam}?overview=full&geometries=geojson&steps=false`;
 
+    let timeoutId: number | undefined;
     try {
       const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 6000);
+      timeoutId = window.setTimeout(() => controller.abort(), 6000);
 
       const res = await fetch(url, { signal: controller.signal });
       window.clearTimeout(timeoutId);
@@ -138,13 +142,15 @@ class OsrmRoutingService {
       }
     } catch (err) {
       console.warn('[OsrmRouting] Direct OSRM request failed. Falling back to straight lines:', err);
+    } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     }
 
     // 3. Fallback: straight-line Haversine path interpolation
-    const totalDistKm = this.calculateHaversinePath(waypoints);
+    const totalDistKm = this.calculateHaversinePath(validWaypoints);
     const estMinutes = Math.round((totalDistKm / 32) * 60); // assume 32 km/h average speed
     return {
-      coordinates: waypoints,
+      coordinates: validWaypoints,
       distanceKm: totalDistKm,
       durationMinutes: estMinutes,
       source: 'FALLBACK_INTERPOLATION',
@@ -180,7 +186,8 @@ class OsrmRoutingService {
    */
   public async computeOptimizationSavings(
     allStops: Array<{ lat?: number; lng?: number; location?: [number, number]; areaClusterId?: string; [key: string]: any }>,
-    skippedClusterIds: string[] = []
+    skippedClusterIds: string[] = [],
+    routeId = 'route-51'
   ): Promise<{
     optimizedCoordinates: [number, number][];
     baselineCoordinates: [number, number][];
@@ -210,8 +217,8 @@ class OsrmRoutingService {
       .filter(([lat, lng]) => lat !== 0 || lng !== 0);
 
     const [baselineRoute, optimizedRoute] = await Promise.all([
-      this.getRouteGeometry(allWaypoints),
-      this.getRouteGeometry(optimizedWaypoints),
+      this.getRouteGeometry(allWaypoints, { routeId }),
+      this.getRouteGeometry(optimizedWaypoints, { routeId, skippedClusters: skippedClusterIds }),
     ]);
 
     const baselineDurationMin = baselineRoute.durationMinutes;

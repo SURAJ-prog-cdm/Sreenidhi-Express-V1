@@ -16,6 +16,7 @@ class CommuteSafetyEngine {
   private activeWatchStop: (() => void) | null = null;
   private watchGeneration = 0;
   private hasFired1KmWakeUp = false;
+  private hasFiredEarlyExit = false;
   private hasEnteredDropGeofence = false;
   private minDistanceToDropMeters = Infinity;
   private prevDistanceToDropMeters: number | null = null;
@@ -32,6 +33,7 @@ class CommuteSafetyEngine {
     this.stopSafetyWatch();
     const gen = ++this.watchGeneration;
     this.hasFired1KmWakeUp = false;
+    this.hasFiredEarlyExit = false;
     this.hasEnteredDropGeofence = false;
     this.minDistanceToDropMeters = Infinity;
     this.prevDistanceToDropMeters = null;
@@ -79,10 +81,13 @@ class CommuteSafetyEngine {
 
       // B) Oversleep Detection:
       // If student was within 150m of their stop, and is now moving >250m away from it at speed >18 km/h
+      const busLoc = callbacks.getBusLocation ? callbacks.getBusLocation() : null;
+      const isWithBusForOversleep = !busLoc || this.distanceMeters(lat, lng, busLoc.lat, busLoc.lng) <= 250;
       if (
         this.hasEnteredDropGeofence &&
         distToDropMeters > 250 &&
-        speedKmh > 18
+        speedKmh > 18 &&
+        isWithBusForOversleep
       ) {
         console.warn(`[SafetyEngine] OVERSLEEP DETECTED for ${student.name} past ${targetDropStop.name}`);
         callbacks.onOversleepAlert(targetDropStop.name, speedKmh);
@@ -119,20 +124,21 @@ class CommuteSafetyEngine {
         return this.distanceMeters(lat, lng, s.lat, s.lng) <= 100;
       });
 
-      const busLoc = callbacks.getBusLocation ? callbacks.getBusLocation() : null;
-      const isSeparatedFromBus = busLoc ? this.distanceMeters(lat, lng, busLoc.lat, busLoc.lng) >= 60 : false;
+      const isSeparatedFromBus = busLoc ? this.distanceMeters(lat, lng, busLoc.lat, busLoc.lng) >= 75 : false;
+      const distToEarlierMeters = earlierStop ? this.distanceMeters(lat, lng, earlierStop.lat, earlierStop.lng) : Infinity;
 
       const anchorDist = this.lowSpeedAnchorDistanceMeters ?? this.prevDistanceToDropMeters;
       const isDistanceStagnantOrIncreasing =
-        anchorDist !== null &&
-        distToDropMeters >= anchorDist - 25;
+        distToEarlierMeters <= 100 ||
+        (anchorDist !== null && distToDropMeters >= anchorDist - 25);
 
-      if (earlierStop && speedKmh < 4 && isSeparatedFromBus && isDistanceStagnantOrIncreasing) {
+      if (!this.hasFiredEarlyExit && earlierStop && speedKmh < 4 && isSeparatedFromBus && isDistanceStagnantOrIncreasing) {
         if (!this.lowSpeedStartTime) {
           this.lowSpeedStartTime = Date.now();
           this.lowSpeedAnchorDistanceMeters = distToDropMeters;
         } else if (Date.now() - this.lowSpeedStartTime > 90000) {
           // 90 seconds of pedestrian speed at an earlier stop with non-progressing distance
+          this.hasFiredEarlyExit = true;
           callbacks.onEarlyExitAlert(earlierStop.name);
           void excelService.notifyParentTelegram({
             category: 'EARLY_EXIT',

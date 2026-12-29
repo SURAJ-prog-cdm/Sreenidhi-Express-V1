@@ -204,42 +204,50 @@ class AudioSpeechService {
 
   public playWakeUpChime(): void {
     if (!this.sfxEnabled) return;
-    const ctx = this.getAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = [587.33, 783.99, 987.77]; // D5 -> G5 -> B5 gentle alarm
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.16);
-      gain.gain.setValueAtTime(0.001, now + idx * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.16 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.16);
-      osc.stop(now + idx * 0.16 + 0.38);
-    });
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const notes = [587.33, 783.99, 987.77]; // D5 -> G5 -> B5 gentle alarm
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.16 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.16);
+        osc.stop(now + idx * 0.16 + 0.38);
+      });
+    } catch {
+      // Ignore
+    }
   }
 
   public playOversleepEmergencyAlarm(): void {
     if (!this.sfxEnabled) return;
-    const ctx = this.getAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (let i = 0; i < 4; i++) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(i % 2 === 0 ? 880 : 660, now + i * 0.22);
-      gain.gain.setValueAtTime(0.001, now + i * 0.22);
-      gain.gain.exponentialRampToValueAtTime(0.24, now + i * 0.22 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.22 + 0.19);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.22);
-      osc.stop(now + i * 0.22 + 0.2);
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      for (let i = 0; i < 4; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(i % 2 === 0 ? 880 : 660, now + i * 0.22);
+        gain.gain.setValueAtTime(0.001, now + i * 0.22);
+        gain.gain.exponentialRampToValueAtTime(0.24, now + i * 0.22 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.22 + 0.19);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.22);
+        osc.stop(now + i * 0.22 + 0.2);
+      }
+    } catch {
+      // Ignore
     }
   }
 }

@@ -64,7 +64,7 @@ export interface CommuteSimulationContextValue {
   notifications: NotificationLogEntry[];
   lostItems: LostItemReport[];
   fuelRoi: FuelRoiMetrics;
-  stepBusForward: (routeId?: string) => void;
+  stepBusForward: (routeId?: string, preserveLiveCoords?: boolean) => void;
   triggerTenMinHeadsUp: () => void;
   triggerStopArrivalTimer: () => void;
   markStudentNotComing: (studentId: string, note?: string) => void;

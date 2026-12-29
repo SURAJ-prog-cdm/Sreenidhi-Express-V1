@@ -16,7 +16,9 @@ export interface DispatchNotificationParams {
 
 function mapEventTypeToCategory(eventType: string): string {
   if (eventType === 'EARLY_UNSCHEDULED_EXIT' || eventType === 'EARLY_EXIT') return 'EARLY_EXIT';
-  if (['BREAKDOWN_RESCUE', 'BUS_DELAY_ALERT', 'BREAKDOWN_ALERT', 'DELAY'].includes(eventType)) return 'DELAY';
+  if (eventType === 'BREAKDOWN_RESCUE' || eventType === 'BREAKDOWN_ALERT' || eventType === 'BREAKDOWN') return 'BREAKDOWN';
+  if (eventType === 'PRE_ARRIVAL_10M' || eventType === 'STOP_ARRIVAL_2M' || eventType === 'APPROACHING_STOP') return 'PRE_ARRIVAL_10M';
+  if (eventType === 'CAMPUS_ARRIVAL' || eventType === 'ARRIVED_CAMPUS') return 'ARRIVED_CAMPUS';
   if (['OVERSLEEP_EMERGENCY', 'MISSED_STOP', 'EMERGENCY', 'EMERGENCY_BROADCAST'].includes(eventType)) return 'EMERGENCY_BROADCAST';
   if (['BOARDED_CONFIRMED', 'STUDENT_BOARDED'].includes(eventType)) return 'STUDENT_BOARDED';
   return 'DELAY';
@@ -49,6 +51,7 @@ export async function dispatchSafetyNotification(
           title: params.title,
           message: params.message,
         }),
+        signal: AbortSignal.timeout(15_000),
       });
 
       const resData = await response.json().catch(() => ({}));

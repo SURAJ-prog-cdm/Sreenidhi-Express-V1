@@ -34,7 +34,13 @@ const PortalLoadingSkeleton: React.FC = () => (
 );
 
 const ActiveViewBody: React.FC = () => {
-  const { activeView, currentUser } = useCommuteSimulation();
+  const { activeView, currentUser, logoutUser } = useCommuteSimulation();
+
+  useEffect(() => {
+    if (!ENABLE_PARENT_PORTAL && currentUser?.role === 'PARENT') {
+      logoutUser();
+    }
+  }, [currentUser?.role, logoutUser]);
 
   // If user is not authenticated, show ONLY the Role Selection Portal!
   if (!currentUser) {
@@ -121,9 +127,10 @@ const MainShell: React.FC = () => {
         <button
           type="button"
           onClick={dismissToast}
-          className="rounded-lg p-1 text-slate-400 hover:bg-indigo-50 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+          aria-label="Dismiss notification"
+          className="rounded-lg p-1.5 -m-0.5 text-slate-400 hover:bg-indigo-50 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
     </div>
@@ -145,10 +152,19 @@ const MainShell: React.FC = () => {
             <Monitor className="h-3.5 w-3.5 text-[#06B6D4]" />
             Full Screen
           </button>
+          <button
+            type="button"
+            onClick={toggleDark}
+            aria-label="Toggle Light / Dark Mode"
+            className="prismatic-card tactile-btn inline-flex items-center justify-center rounded-full p-1.5 text-slate-600 dark:text-slate-300 cursor-pointer"
+            title="Toggle Light / Dark Mode"
+          >
+            {isDark ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5" />}
+          </button>
         </div>
 
         {/* Phone Bezel */}
-        <div className="bg-prismatic-canvas relative z-10 flex h-[min(840px,calc(100vh-5.5rem))] w-[420px] max-w-full flex-col overflow-hidden rounded-[44px] border-[8px] border-white/95 shadow-[0_28px_75px_-18px_rgba(79,70,229,0.28)] ring-1 ring-indigo-100 dark:border-[#2E3646] dark:ring-white/10">
+        <div className="bg-prismatic-canvas transform-gpu relative z-10 flex h-[min(840px,calc(100vh-5.5rem))] w-[420px] max-w-full flex-col overflow-hidden rounded-[44px] border-[8px] border-white/95 shadow-[0_28px_75px_-18px_rgba(79,70,229,0.28)] ring-1 ring-indigo-100 dark:border-[#2E3646] dark:ring-white/10">
           {/* Phone Status Bar */}
           <div className="flex shrink-0 items-center justify-between bg-transparent px-6 pt-2.5 pb-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
             <span className="font-mono-timer">09:41</span>
@@ -213,6 +229,7 @@ const MainShell: React.FC = () => {
           <button
             type="button"
             onClick={toggleDark}
+            aria-label="Toggle Light / Dark Mode"
             className="tactile-btn rounded-full p-2 text-slate-500 hover:bg-indigo-50 hover:text-[#4F46E5] dark:text-slate-300 dark:hover:bg-[#2B313F] dark:hover:text-white cursor-pointer"
             title="Toggle Light / Dark Mode"
           >
@@ -221,6 +238,7 @@ const MainShell: React.FC = () => {
           <button
             type="button"
             onClick={toggleMobilePreviewFrame}
+            aria-label="Toggle Phone Simulator Viewport"
             className="tactile-btn hidden md:inline-flex rounded-full p-2 text-slate-500 hover:bg-cyan-50 hover:text-cyan-600 dark:text-slate-300 dark:hover:bg-[#2B313F] dark:hover:text-cyan-300 cursor-pointer"
             title="Toggle Phone Simulator Viewport"
           >

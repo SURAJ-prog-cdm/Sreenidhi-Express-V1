@@ -100,15 +100,20 @@ export const AdminDashboard: React.FC = () => {
     lastAdminEvent,
   } = useCommuteSimulation();
 
-  const totalFleetBuses = buses.length || 1;
-  const onTimeBusesCount = buses.filter((b) => (b.trafficDelayMinutes || 0) <= 5).length;
+  const activeSampleBuses = buses.filter(
+    (b) => b.status === 'ON_ROUTE' || b.status === 'BREAKDOWN_RESCUE_ACTIVE' || b.status === 'REROUTED_SKIP_AREA'
+  );
+  const metricsSampleBuses = activeSampleBuses.length > 0 ? activeSampleBuses : buses;
+  const totalFleetBuses = metricsSampleBuses.length || 1;
+  const onTimeBusesCount = metricsSampleBuses.filter((b) => (b.trafficDelayMinutes || 0) <= 5).length;
   const fleetPunctualityPct = Math.round((onTimeBusesCount / totalFleetBuses) * 100);
-  const totalDelayMinutes = buses.reduce((acc, b) => acc + (b.trafficDelayMinutes || 0), 0);
+  const totalDelayMinutes = metricsSampleBuses.reduce((acc, b) => acc + (b.trafficDelayMinutes || 0), 0);
   const avgFleetDelayMin = (totalDelayMinutes / totalFleetBuses).toFixed(1);
 
   const [adminTab, setAdminTab] = useState<'VERIFY' | 'FLEET' | 'LOGS'>('VERIFY');
   const [applications, setApplications] = useState<ScrutinyApplication[]>([]);
   const [scrutinyLoadingId, setScrutinyLoadingId] = useState<string | null>(null);
+  const [busyActionKey, setBusyActionKey] = useState<string | null>(null);
 
   // Real-time backend incident queue
   const [incidents, setIncidents] = useState<any[]>([]);
@@ -152,9 +157,26 @@ export const AdminDashboard: React.FC = () => {
     walBytes: number;
     lastBackupFile: string | null;
     lastBackupAt: number | null;
+    tursoSync?: {
+      enabled: boolean;
+      lastRestoredAt: string | null;
+      lastUploadedAt: string | null;
+      lastError: string | null;
+      restoreBlocked?: boolean;
+    };
     uptimeSec: number;
     memoryMb: number;
   } | null>(null);
+  const [swapDriverInput, setSwapDriverInput] = useState('');
+  const [isSwappingDriver, setIsSwappingDriver] = useState(false);
+  const [driverPinInput, setDriverPinInput] = useState('');
+  const [isResettingDriverPin, setIsResettingDriverPin] = useState(false);
+  const [isRemoteTripUpdating, setIsRemoteTripUpdating] = useState(false);
+  const [incidentsPage, setIncidentsPage] = useState(1);
+  const [announcementsPage, setAnnouncementsPage] = useState(1);
+  const [feedbackPage, setFeedbackPage] = useState(1);
+  const [issuedTempPassword, setIssuedTempPassword] = useState<string | null>(null);
+  const [isIssuingTempPw, setIsIssuingTempPw] = useState(false);
   const [isHealthRefreshing, setIsHealthRefreshing] = useState(false);
   const [reportRouteFilter, setReportRouteFilter] = useState('');
   const [reportDateFilter, setReportDateFilter] = useState('');
@@ -203,6 +225,7 @@ export const AdminDashboard: React.FC = () => {
     routeId: string;
     pickupStop: string;
     phone: string;
+    parentPhone: string;
     email: string;
     verificationStatus: string;
     newPassword: string;
@@ -442,6 +465,9 @@ export const AdminDashboard: React.FC = () => {
     if (type === 'TECH_FEEDBACK_UPDATED') {
       void excelService.listTechnicalFeedback().then((rows) => setTechnicalFeedbackList(Array.isArray(rows) ? rows : [])).catch(() => {});
     }
+    if (type === 'INCIDENT_REPORTED') {
+      void excelService.fetchIncidents(true).then((rows) => setIncidents(Array.isArray(rows) ? rows : [])).catch(() => {});
+    }
     if (
       type === 'STOP_LOG_UPDATED' ||
       type === 'STOP_DWELL_RECORDED' ||
@@ -474,10 +500,19 @@ export const AdminDashboard: React.FC = () => {
   }, [reportRouteFilter, reportDateFilter]);
 
   const handleResolveIncident = async (id: number) => {
-    const ok = await excelService.resolveIncident(id);
-    if (ok) {
-      pushToast('success', 'Incident Resolved', `Incident #${id} marked as resolved and archived.`);
-      void reloadData();
+    const key = `inc-${id}`;
+    if (busyActionKey === key) return;
+    setBusyActionKey(key);
+    try {
+      const ok = await excelService.resolveIncident(id);
+      if (ok) {
+        pushToast('success', 'Incident Resolved', `Incident #${id} marked as resolved and archived.`);
+        void reloadData();
+      } else {
+        pushToast('danger', 'Action Failed', `Could not resolve incident #${id}.`);
+      }
+    } finally {
+      setBusyActionKey(null);
     }
   };
 
@@ -491,22 +526,42 @@ export const AdminDashboard: React.FC = () => {
       setNewAnnouncementText('');
       pushToast('success', 'Announcement Broadcasted', 'Message pushed to student & parent feeds.');
       void reloadData();
+    } else {
+      pushToast('danger', 'Broadcast Failed', 'Could not publish announcement.');
     }
   };
 
   const handleDeleteAnnouncement = async (id: number) => {
-    const ok = await excelService.deleteAnnouncement(id);
-    if (ok) {
-      pushToast('info', 'Announcement Retracted', 'Announcement removed from active feeds.');
-      void reloadData();
+    const key = `ann-${id}`;
+    if (busyActionKey === key) return;
+    setBusyActionKey(key);
+    try {
+      const ok = await excelService.deleteAnnouncement(id);
+      if (ok) {
+        pushToast('info', 'Announcement Retracted', 'Announcement removed from active feeds.');
+        void reloadData();
+      } else {
+        pushToast('danger', 'Action Failed', 'Could not remove announcement.');
+      }
+    } finally {
+      setBusyActionKey(null);
     }
   };
 
   const handleResolveLost = async (id: number) => {
-    const ok = await excelService.resolveLostItem(id);
-    if (ok) {
-      pushToast('success', 'Lost Item Resolved', `Item #${id} marked as returned to owner.`);
-      void reloadData();
+    const key = `lost-${id}`;
+    if (busyActionKey === key) return;
+    setBusyActionKey(key);
+    try {
+      const ok = await excelService.resolveLostItem(id);
+      if (ok) {
+        pushToast('success', 'Lost Item Resolved', `Item #${id} marked as returned to owner.`);
+        void reloadData();
+      } else {
+        pushToast('danger', 'Action Failed', `Could not update lost item #${id}.`);
+      }
+    } finally {
+      setBusyActionKey(null);
     }
   };
 
@@ -688,7 +743,7 @@ export const AdminDashboard: React.FC = () => {
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              Officer: <b>{currentUser?.name || 'Transport Incharge'}</b> • <code className="font-mono">{currentUser?.id || 'SNIST-ADM-01'}</code>
+              Officer: <b>{currentUser?.name || 'Transport Incharge'}</b> • <code className="font-mono">{currentUser?.id || 'SUH-ADM-01'}</code>
             </p>
           </div>
         </div>
@@ -1312,7 +1367,8 @@ export const AdminDashboard: React.FC = () => {
                                   <div className="inline-flex items-center gap-1.5">
                                     <button
                                       type="button"
-                                      onClick={() =>
+                                      onClick={() => {
+                                        setIssuedTempPassword(null);
                                         setEditingRosterRow({
                                           originalRoll: String(roll),
                                           newRollNumber: String(roll),
@@ -1325,11 +1381,12 @@ export const AdminDashboard: React.FC = () => {
                                           })(),
                                           pickupStop: String(r.pickup_stop || (stop === '—' ? '' : stop)),
                                           phone: String(phone),
+                                          parentPhone: String(r.parent_phone || r['Parent Phone'] || ''),
                                           email: String(email),
                                           verificationStatus: String(status),
                                           newPassword: '',
-                                        })
-                                      }
+                                        });
+                                      }}
                                       className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-[#4F46E5] hover:bg-indigo-100 dark:border-indigo-700/50 dark:bg-indigo-950/50 dark:text-cyan-300 cursor-pointer"
                                     >
                                       Edit
@@ -1367,7 +1424,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                  Bus Pass &amp; Route Requests
+                  Route &amp; Stop Requests
                 </h3>
               </div>
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
@@ -1524,9 +1581,11 @@ export const AdminDashboard: React.FC = () => {
                                   pushToast('info', 'Marked In Progress', `Report #${fb.id} marked In Progress.`);
                                   const rows = await excelService.listTechnicalFeedback();
                                   setTechnicalFeedbackList(Array.isArray(rows) ? rows : []);
+                                } else {
+                                  pushToast('danger', 'Update Failed', res.message || 'Could not update report status.');
                                 }
                               }}
-                              className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                              className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200 dark:hover:bg-amber-900/60 cursor-pointer"
                             >
                               In Progress
                             </button>
@@ -1543,6 +1602,8 @@ export const AdminDashboard: React.FC = () => {
                                 pushToast('success', 'Report Resolved', `Report #${fb.id} resolved.`);
                                 const rows = await excelService.listTechnicalFeedback();
                                 setTechnicalFeedbackList(Array.isArray(rows) ? rows : []);
+                              } else {
+                                pushToast('danger', 'Update Failed', res.message || 'Could not resolve report.');
                               }
                             }}
                             className="electric-cta rounded-xl px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
@@ -1680,6 +1741,44 @@ export const AdminDashboard: React.FC = () => {
 
       {adminTab === 'FLEET' && (
         <div className="animate-panel-in space-y-4">
+          {/* Multi-Route Quick Fleet Switcher Strip */}
+          <div className="prismatic-card rounded-3xl p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Fleet Overview ({buses.length} Routes)
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Click a route to inspect live map &amp; dispatch
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+              {buses.map((b) => {
+                const selected = b.routeId === activeRouteId;
+                const live = b.status === 'ON_ROUTE' || b.status === 'BREAKDOWN_RESCUE_ACTIVE';
+                return (
+                  <button
+                    key={b.routeId}
+                    type="button"
+                    onClick={() => setActiveRouteId(b.routeId)}
+                    className={`rounded-2xl border p-2 text-left transition cursor-pointer ${
+                      selected
+                        ? 'border-[#4F46E5] bg-indigo-50/90 dark:border-cyan-400 dark:bg-indigo-950/60'
+                        : 'border-slate-200/80 bg-[#F7F9FF] hover:bg-white dark:border-[#2E3646] dark:bg-[#141821]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-white">{b.routeNumber}</span>
+                      <span className={`h-2 w-2 rounded-full ${live ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                    </div>
+                    <p className="mt-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                      {b.driverName || 'Assigned Driver'}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Live GPS Fleet Radar Corridor Card */}
           <div className="prismatic-card overflow-hidden rounded-3xl">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-[#2E3646]">
@@ -1689,13 +1788,161 @@ export const AdminDashboard: React.FC = () => {
                   Live Route Overview • {activeBus.routeNumber}
                 </span>
               </div>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
-                Live Route Map
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <select
+                  aria-label="Select route on map"
+                  value={activeRouteId}
+                  onChange={(e) => setActiveRouteId(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-[#F7F9FF] px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                >
+                  {buses.map((b) => (
+                    <option key={b.routeId} value={b.routeId}>
+                      {b.routeNumber} — {b.routeName.split('—')[0].trim()}
+                    </option>
+                  ))}
+                </select>
+                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                  Live Route Map
+                </span>
+              </div>
             </div>
 
             <div className="p-2.5 sm:p-3 bg-[#F7F9FF] dark:bg-[#141821]">
               <MetroSchematicMap activeBus={activeBus} />
+            </div>
+          </div>
+
+          {/* Driver Swap, PIN Reset & Remote Dispatch Controls */}
+          <div className="prismatic-card rounded-3xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+              <div>
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+                  Driver Dispatch, Swap &amp; Remote Trip Control ({activeBus.routeNumber})
+                </h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Current Driver: <b className="text-slate-900 dark:text-white">{activeBus.driverName}</b> • Status:{' '}
+                  <b className="text-[#4F46E5] dark:text-cyan-300">{activeBus.status}</b>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(() => {
+                  const isBusRunningStatus =
+                    activeBus.status === 'ON_ROUTE' ||
+                    activeBus.status === 'BREAKDOWN_RESCUE_ACTIVE' ||
+                    activeBus.status === 'REROUTED_SKIP_AREA';
+                  return (
+                    <button
+                      type="button"
+                      disabled={isRemoteTripUpdating}
+                      onClick={async () => {
+                        setIsRemoteTripUpdating(true);
+                        const nextRunning = !isBusRunningStatus;
+                        const ok = await excelService.setTripRunning(nextRunning, activeRouteId);
+                        setIsRemoteTripUpdating(false);
+                        pushToast(
+                          ok ? 'success' : 'danger',
+                          ok ? (nextRunning ? 'Trip Started Remotely' : 'Trip Ended Remotely') : 'Remote Update Failed',
+                          ok ? `${activeBus.routeNumber} trip state updated.` : 'Could not update trip state.'
+                        );
+                      }}
+                      className="electric-cta rounded-xl px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+                    >
+                      {isBusRunningStatus ? 'End Trip Remotely' : 'Start Trip Remotely'}
+                    </button>
+                  );
+                })()}
+                {[0, 5, 10, 20].map((min) => (
+                  <button
+                    key={min}
+                    type="button"
+                    disabled={isRemoteTripUpdating}
+                    onClick={async () => {
+                      setIsRemoteTripUpdating(true);
+                      const ok = await excelService.setTripDelay(min, activeRouteId);
+                      setIsRemoteTripUpdating(false);
+                      pushToast(
+                        ok ? (min > 0 ? 'warning' : 'success') : 'danger',
+                        ok ? (min > 0 ? `+${min}m Delay Set` : 'Marked On-Time') : 'Delay Failed',
+                        ok ? `Updated delay for ${activeBus.routeNumber}.` : 'Could not broadcast delay.'
+                      );
+                    }}
+                    className="tactile-btn rounded-xl border border-slate-200 bg-[#F7F9FF] px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-indigo-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                  >
+                    {min === 0 ? 'On Time' : `+${min}m`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!swapDriverInput.trim()) return;
+                  setIsSwappingDriver(true);
+                  const res = await excelService.swapRouteDriver(activeRouteId, swapDriverInput.trim());
+                  setIsSwappingDriver(false);
+                  if (res.success) {
+                    pushToast('success', 'Driver Swapped', `${activeBus.routeNumber} assigned to ${res.driverName}.`);
+                    setSwapDriverInput('');
+                  } else {
+                    pushToast('danger', 'Swap Failed', 'Could not swap route driver.');
+                  }
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={swapDriverInput}
+                  onChange={(e) => setSwapDriverInput(e.target.value)}
+                  placeholder="Relief driver full name..."
+                  className="flex-1 rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  maxLength={80}
+                />
+                <button
+                  type="submit"
+                  disabled={isSwappingDriver || !swapDriverInput.trim()}
+                  className="tactile-btn rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50 dark:bg-white/10 cursor-pointer"
+                >
+                  {isSwappingDriver ? 'Saving...' : 'Swap Driver'}
+                </button>
+              </form>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!/^\d{6,12}$/.test(driverPinInput.trim())) {
+                    pushToast('warning', 'Invalid PIN', 'Enter a 6 to 12 digit PIN.');
+                    return;
+                  }
+                  setIsResettingDriverPin(true);
+                  const res = await excelService.resetRouteDriverPin(activeRouteId, driverPinInput.trim());
+                  setIsResettingDriverPin(false);
+                  if (res.success) {
+                    pushToast('success', 'Driver PIN Updated', `New PIN activated for ${activeBus.routeNumber}.`);
+                    setDriverPinInput('');
+                  } else {
+                    pushToast('danger', 'PIN Reset Failed', res.message || 'Could not update driver PIN.');
+                  }
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  value={driverPinInput}
+                  onChange={(e) => setDriverPinInput(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                  placeholder="New Driver PIN (6+ digits)"
+                  className="flex-1 rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 font-mono text-xs font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={isResettingDriverPin || driverPinInput.length < 6}
+                  className="tactile-btn rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-[#4F46E5] disabled:opacity-50 dark:border-indigo-700/50 dark:bg-indigo-950/50 dark:text-cyan-300 cursor-pointer"
+                >
+                  {isResettingDriverPin ? 'Updating...' : 'Set Driver PIN'}
+                </button>
+              </form>
             </div>
           </div>
 
@@ -1905,53 +2152,66 @@ export const AdminDashboard: React.FC = () => {
                 <p className="text-xs text-slate-500 dark:text-slate-400 italic p-2">
                   No incidents reported today. All routes operating under normal conditions.
                 </p>
-              ) : (
-                [...incidents]
-                  .sort((a, b) => Number(Boolean(b.open)) - Number(Boolean(a.open)) || (b.ts || 0) - (a.ts || 0))
-                  .slice(0, 5)
-                  .map((inc) => (
-                  <div
-                    key={inc.id}
-                    className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
-                      inc.open
-                        ? 'border-rose-300 bg-rose-50/70 dark:bg-rose-950/30'
-                        : 'prismatic-subcard opacity-60'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-[10px] font-black uppercase ${
-                            inc.kind === 'SOS' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
-                          }`}
-                        >
-                          {inc.kind}
-                        </span>
-                        <span className="font-extrabold text-xs text-slate-900 dark:text-white">
-                          {inc.route_id} • Reported by {inc.who}
-                        </span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                          {new Date(inc.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{inc.msg}</p>
-                    </div>
-
-                    {inc.open ? (
-                      <button
-                        type="button"
-                        onClick={() => handleResolveIncident(inc.id)}
-                        className="tactile-btn flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
+              ) : (() => {
+                const sorted = [...incidents].sort(
+                  (a, b) => Number(Boolean(b.open)) - Number(Boolean(a.open)) || (b.ts || 0) - (a.ts || 0)
+                );
+                const clampedIncidentsPage = Math.min(incidentsPage, Math.max(1, Math.ceil(sorted.length / 10)));
+                const paged = sorted.slice((clampedIncidentsPage - 1) * 10, clampedIncidentsPage * 10);
+                return (
+                  <>
+                    {paged.map((inc) => (
+                      <div
+                        key={inc.id}
+                        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+                          inc.open
+                            ? 'border-rose-300 bg-rose-50/70 dark:bg-rose-950/30'
+                            : 'prismatic-subcard opacity-60'
+                        }`}
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>Mark Resolved</span>
-                      </button>
-                    ) : (
-                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">✓ Resolved</span>
-                    )}
-                  </div>
-                ))
-              )}
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded-md px-2 py-0.5 text-[10px] font-black uppercase ${
+                                inc.kind === 'SOS' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
+                              }`}
+                            >
+                              {inc.kind}
+                            </span>
+                            <span className="font-extrabold text-xs text-slate-900 dark:text-white">
+                              {inc.route_id} • Reported by {inc.who}
+                            </span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                              {new Date(inc.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{inc.msg}</p>
+                        </div>
+
+                        {inc.open ? (
+                          <button
+                            type="button"
+                            disabled={busyActionKey === `inc-${inc.id}`}
+                            onClick={() => handleResolveIncident(inc.id)}
+                            className="tactile-btn flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>{busyActionKey === `inc-${inc.id}` ? 'Saving...' : 'Mark Resolved'}</span>
+                          </button>
+                        ) : (
+                          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">✓ Resolved</span>
+                        )}
+                      </div>
+                    ))}
+                    <PaginationControls
+                      totalItems={sorted.length}
+                      page={clampedIncidentsPage}
+                      pageSize={10}
+                      onPageChange={setIncidentsPage}
+                    />
+                  </>
+                );
+              })()}
             </div>
           </div>
 
@@ -2000,12 +2260,16 @@ export const AdminDashboard: React.FC = () => {
               </div>
             </form>
 
-            {announcements.length > 0 && (
+            {announcements.length > 0 && (() => {
+              const clampedAnnouncementsPage = Math.min(announcementsPage, Math.max(1, Math.ceil(announcements.length / 8)));
+              return (
               <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 dark:border-[#2E3646]">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Active Notices Shown to Students &amp; Parents:
+                  Active Notices Shown to Students &amp; Parents ({announcements.length}):
                 </p>
-                {announcements.slice(0, 4).map((ann) => (
+                {announcements
+                  .slice((clampedAnnouncementsPage - 1) * 8, clampedAnnouncementsPage * 8)
+                  .map((ann) => (
                   <div
                     key={ann.id}
                     className="prismatic-subcard flex items-center justify-between rounded-xl p-2.5 text-xs"
@@ -2019,16 +2283,25 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                     <button
                       type="button"
+                      disabled={busyActionKey === `ann-${ann.id}`}
                       onClick={() => handleDeleteAnnouncement(ann.id)}
-                      className="p-1 text-slate-400 hover:text-rose-500 cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-rose-500 disabled:opacity-40 cursor-pointer"
+                      aria-label="Delete Announcement"
                       title="Delete Announcement"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 ))}
+                <PaginationControls
+                  totalItems={announcements.length}
+                  page={clampedAnnouncementsPage}
+                  pageSize={8}
+                  onPageChange={setAnnouncementsPage}
+                />
               </div>
-            )}
+              );
+            })()}
           </div>
         </div>
       )}
@@ -2081,6 +2354,21 @@ export const AdminDashboard: React.FC = () => {
                     {serverHealth?.lastBackupAt ? new Date(serverHealth.lastBackupAt).toLocaleTimeString() : 'None'}
                   </span>
                 </div>
+
+                {serverHealth?.tursoSync?.enabled && (
+                  <div className="prismatic-subcard flex items-center gap-1.5 rounded-xl px-2.5 py-1">
+                    <span className="text-slate-500 dark:text-slate-400">Cloud Sync:</span>
+                    <span
+                      className={`font-bold ${
+                        serverHealth.tursoSync.restoreBlocked
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-emerald-600 dark:text-emerald-400'
+                      }`}
+                    >
+                      {serverHealth.tursoSync.restoreBlocked ? 'BLOCKED (Restart)' : 'Turso Active'}
+                    </span>
+                  </div>
+                )}
 
                 <button
                   type="button"
@@ -2316,10 +2604,11 @@ export const AdminDashboard: React.FC = () => {
                       {item.open ? (
                         <button
                           type="button"
+                          disabled={busyActionKey === `lost-${item.id}`}
                           onClick={() => handleResolveLost(item.id)}
-                          className="tactile-btn rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                          className="tactile-btn rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
                         >
-                          Returned
+                          {busyActionKey === `lost-${item.id}` ? 'Saving...' : 'Returned'}
                         </button>
                       ) : (
                         <span className="text-[11px] font-bold text-emerald-600">✓ Returned</span>
@@ -2342,26 +2631,39 @@ export const AdminDashboard: React.FC = () => {
                   <p className="text-xs text-slate-500 dark:text-slate-400 italic p-2">
                     No ride ratings submitted yet today.
                   </p>
-                ) : (
-                  feedbackList.slice(0, 6).map((fb) => (
-                    <div
-                      key={fb.id}
-                      className="prismatic-subcard rounded-xl p-2.5 text-xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-900 dark:text-white">
-                          {fb.student_name} ({fb.roll_number})
-                        </span>
-                        <span className="font-mono text-amber-500 font-bold">
-                          {'★'.repeat(Math.max(0, Math.min(5, Math.round(Number(fb.rating) || 0))))} ({Math.max(0, Math.min(5, Math.round(Number(fb.rating) || 0)))}/5)
-                        </span>
+                ) : (() => {
+                  const clampedFeedbackPage = Math.min(feedbackPage, Math.max(1, Math.ceil(feedbackList.length / 10)));
+                  return (
+                  <>
+                    {feedbackList
+                      .slice((clampedFeedbackPage - 1) * 10, clampedFeedbackPage * 10)
+                      .map((fb) => (
+                      <div
+                        key={fb.id}
+                        className="prismatic-subcard rounded-xl p-2.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-900 dark:text-white">
+                            {fb.student_name} ({fb.roll_number})
+                          </span>
+                          <span className="font-mono text-amber-500 font-bold">
+                            {'★'.repeat(Math.max(0, Math.min(5, Math.round(Number(fb.rating) || 0))))} ({Math.max(0, Math.min(5, Math.round(Number(fb.rating) || 0)))}/5)
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
+                          &quot;{fb.msg}&quot;
+                        </p>
                       </div>
-                      <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
-                        &quot;{fb.msg}&quot;
-                      </p>
-                    </div>
-                  ))
-                )}
+                    ))}
+                    <PaginationControls
+                      totalItems={feedbackList.length}
+                      page={clampedFeedbackPage}
+                      pageSize={10}
+                      onPageChange={setFeedbackPage}
+                    />
+                  </>
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -2370,10 +2672,15 @@ export const AdminDashboard: React.FC = () => {
 
       {/* Edit User Credentials Modal */}
       {editingRosterRow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-roster-modal-title"
+        >
           <div className="prismatic-card w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-3.5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-[#2E3646]">
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+              <h3 id="edit-roster-modal-title" className="text-sm font-extrabold text-slate-900 dark:text-white">
                 Edit User Credentials — {editingRosterRow.originalRoll}
               </h3>
               <button
@@ -2446,11 +2753,13 @@ export const AdminDashboard: React.FC = () => {
                   {editingRosterRow.pickupStop && (
                     <option value={editingRosterRow.pickupStop}>{editingRosterRow.pickupStop}</option>
                   )}
-                  {(buses.find((b) => b.routeId === editingRosterRow.routeId)?.stops || buses[0]?.stops || []).map((st) => (
-                    <option key={st.id} value={st.name}>
-                      {st.name}
-                    </option>
-                  ))}
+                  {(buses.find((b) => b.routeId === editingRosterRow.routeId)?.stops || buses[0]?.stops || [])
+                    .filter((st) => st.name !== editingRosterRow.pickupStop)
+                    .map((st) => (
+                      <option key={st.id} value={st.name}>
+                        {st.name}
+                      </option>
+                    ))}
                 </select>
               </div>
               <div>
@@ -2466,16 +2775,26 @@ export const AdminDashboard: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-500">Phone</label>
+                <label className="block text-[10px] font-bold text-slate-500">Rider Phone</label>
                 <input
                   type="text"
                   value={editingRosterRow.phone}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, phone: e.target.value })}
-                  placeholder="10-digit phone"
+                  placeholder="10-digit rider phone"
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
                 />
               </div>
               <div>
+                <label className="block text-[10px] font-bold text-slate-500">Parent / Emergency Phone</label>
+                <input
+                  type="text"
+                  value={editingRosterRow.parentPhone}
+                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, parentPhone: e.target.value })}
+                  placeholder="10-digit parent phone"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                />
+              </div>
+              <div className="sm:col-span-2">
                 <label className="block text-[10px] font-bold text-slate-500">Email</label>
                 <input
                   type="email"
@@ -2486,22 +2805,55 @@ export const AdminDashboard: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="text-xs">
-              <label className="block text-[10px] font-bold text-slate-500">
-                Set New Password (optional — leave blank to keep current password)
-              </label>
-              <input
-                type="password"
-                value={editingRosterRow.newPassword}
-                onChange={(e) => setEditingRosterRow({ ...editingRosterRow, newPassword: e.target.value })}
-                placeholder="Min 8 characters to overwrite password"
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
-              />
+            <div className="text-xs space-y-2">
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500">
+                  Set New Password (optional — leave blank to keep current password)
+                </label>
+                <input
+                  type="password"
+                  value={editingRosterRow.newPassword}
+                  onChange={(e) => setEditingRosterRow({ ...editingRosterRow, newPassword: e.target.value })}
+                  placeholder="Min 8 characters to overwrite password"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-indigo-200/80 p-2.5 dark:border-[#2E3646]">
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  Or issue a one-time Temporary PIN (forces user change on next sign-in)
+                </span>
+                <button
+                  type="button"
+                  disabled={isIssuingTempPw}
+                  onClick={async () => {
+                    setIsIssuingTempPw(true);
+                    const res = await excelService.issueTempStudentPassword(editingRosterRow.originalRoll);
+                    setIsIssuingTempPw(false);
+                    if (res.success && res.temporaryPassword) {
+                      setIssuedTempPassword(res.temporaryPassword);
+                      pushToast('success', 'Temporary PIN Issued', `Share ${res.temporaryPassword} securely with ${editingRosterRow.name}.`);
+                    } else {
+                      pushToast('danger', 'Failed', res.message || 'Could not issue temporary PIN.');
+                    }
+                  }}
+                  className="rounded-xl bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+                >
+                  {isIssuingTempPw ? 'Generating...' : 'Generate One-Time PIN'}
+                </button>
+              </div>
+              {issuedTempPassword && (
+                <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-2.5 font-mono text-xs font-extrabold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                  One-Time PIN: {issuedTempPassword}
+                </div>
+              )}
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setEditingRosterRow(null)}
+                onClick={() => {
+                  setEditingRosterRow(null);
+                  setIssuedTempPassword(null);
+                }}
                 className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-[#2E3646] dark:text-slate-300 cursor-pointer"
               >
                 Cancel
@@ -2510,14 +2862,21 @@ export const AdminDashboard: React.FC = () => {
                 type="button"
                 disabled={savingRosterEdit}
                 onClick={async () => {
+                  const trimmedRoll = editingRosterRow.newRollNumber.trim().toUpperCase();
+                  const trimmedName = editingRosterRow.name.trim();
+                  if (!trimmedRoll || !trimmedName) {
+                    pushToast('warning', 'Missing Required Field', 'Roll / Faculty ID and Full Name cannot be blank.');
+                    return;
+                  }
                   setSavingRosterEdit(true);
                   const res = await excelService.adminUpdateStudent(editingRosterRow.originalRoll, {
-                    newRollNumber: editingRosterRow.newRollNumber.trim() || undefined,
-                    name: editingRosterRow.name.trim(),
+                    newRollNumber: trimmedRoll,
+                    name: trimmedName,
                     riderType: editingRosterRow.riderType,
                     routeId: editingRosterRow.routeId,
                     pickupStop: editingRosterRow.pickupStop,
                     phone: editingRosterRow.phone.trim(),
+                    parentPhone: editingRosterRow.parentPhone.trim(),
                     email: editingRosterRow.email.trim(),
                     verificationStatus: editingRosterRow.verificationStatus,
                     newPassword: editingRosterRow.newPassword.trim() || undefined,
@@ -2526,6 +2885,7 @@ export const AdminDashboard: React.FC = () => {
                   if (res.success) {
                     pushToast('success', 'Credentials Updated', `Saved updates for ${editingRosterRow.newRollNumber}.`);
                     setEditingRosterRow(null);
+                    setIssuedTempPassword(null);
                     void reloadData();
                   } else {
                     pushToast('danger', 'Update Failed', res.message || 'Could not update user.');
@@ -2542,9 +2902,14 @@ export const AdminDashboard: React.FC = () => {
 
       {/* Confirm Remove User Modal */}
       {confirmDeleteRoll && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-remove-modal-title"
+        >
           <div className="prismatic-card w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-3">
-            <h3 className="text-sm font-extrabold text-rose-600 dark:text-rose-400">
+            <h3 id="confirm-remove-modal-title" className="text-sm font-extrabold text-rose-600 dark:text-rose-400">
               Remove User Permanently?
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-300">

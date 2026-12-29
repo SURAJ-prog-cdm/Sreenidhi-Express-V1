@@ -135,6 +135,10 @@ export async function verifyAndLoadGoogleMaps(apiKey: string): Promise<{
   });
 
   const ok = await loadPromise;
+  if (!ok) {
+    loadPromise = null;
+    loadedKey = null;
+  }
   return ok
     ? { ok: true }
     : {
@@ -161,9 +165,13 @@ export function calculateStopEtaSeconds(
   const safeCurrentIdx = Math.max(0, Math.min(currentStopIndex, stops.length - 1));
   if (targetStopIndex < safeCurrentIdx) return 0;
 
-  const effectiveSpeed = Math.max(18, speedKmh || 0);
+  const effectiveSpeed = speedKmh > 0 ? Math.max(5, speedKmh) : 18;
   const roadMultiplier = 1.24; // Hyderabad arterial road factor vs straight-line
-  const totalStopsCount = Math.max(1, stops.length - 1);
+  let remainingActiveLegs = 0;
+  for (let i = safeCurrentIdx + 1; i < stops.length; i++) {
+    if (stops[i] && !stops[i].isBypassed) remainingActiveLegs += 1;
+  }
+  const totalStopsCount = Math.max(1, remainingActiveLegs);
   const segmentTrafficSec = (Math.max(0, trafficDelayMinutes || 0) * 60) / totalStopsCount;
 
   const currentStop = stops[safeCurrentIdx];
@@ -177,6 +185,7 @@ export function calculateStopEtaSeconds(
       ? haversineKm(currentLat, currentLng, currentStop.lat, currentStop.lng)
       : 0;
   if (targetStopIndex === safeCurrentIdx) {
+    if (firstLegKm < 0.05) return 0;
     const firstLegSec = Math.round(((firstLegKm * roadMultiplier) / effectiveSpeed) * 3600);
     return Math.max(0, firstLegSec);
   }
@@ -200,7 +209,7 @@ export function calculateStopEtaSeconds(
     } else {
       const segKm = haversineKm(prevLat, prevLng, toStop.lat, toStop.lng);
       const segDriveSec = ((segKm * roadMultiplier) / effectiveSpeed) * 3600;
-      const dwellSec = 35;
+      const dwellSec = i < targetStopIndex ? 35 : 0;
       totalEtaSec += segDriveSec + dwellSec + segmentTrafficSec;
     }
 

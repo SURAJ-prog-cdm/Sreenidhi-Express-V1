@@ -126,7 +126,7 @@ db.exec(`
 // 90-day retention pruning for parent alerts on database boot
 try {
   const ninetyDaysAgoIso = new Date(Date.now() - 90 * 864e5).toISOString();
-  db.prepare('DELETE FROM parent_alerts_log WHERE timestamp < ?').run(ninetyDaysAgoIso);
+  db.prepare('DELETE FROM parent_alerts_log WHERE datetime(timestamp) < datetime(?)').run(ninetyDaysAgoIso);
 } catch {
   // Non-fatal if table not yet initialized
 }
@@ -208,6 +208,9 @@ export function generateExcelFileFromDb() {
     'Pickup Stop': s.pickup_stop,
     'Parent Name': s.parent_name,
     'Parent Phone': s.parent_phone,
+    'Phone / Mobile': s.student_phone || '',
+    'Email': s.email || '',
+    'Verification Status': s.verification_status || 'VERIFIED',
     'Pass Status': s.pass_status,
     'Registered At': s.registered_at,
     'Last Active': s.last_active,
@@ -215,7 +218,7 @@ export function generateExcelFileFromDb() {
     'Gender': s.gender || 'M',
   }));
   const wsStudents = XLSX.utils.json_to_sheet(studentsFormatted.length ? studentsFormatted : [{ 'Roll Number': '' }]);
-  wsStudents['!cols'] = Array(12).fill({ wch: 22 });
+  wsStudents['!cols'] = Array(15).fill({ wch: 22 });
   XLSX.utils.book_append_sheet(wb, wsStudents, 'Students_Directory');
 
   // 2. Boarding_Attendance
@@ -352,7 +355,9 @@ export function generateExcelFileFromDb() {
 
   const tmp = `${EXCEL_FILE_PATH}.${process.pid}.tmp`;
   try {
-    XLSX.writeFile(wb, tmp);
+    fs.mkdirSync(path.dirname(EXCEL_FILE_PATH), { recursive: true });
+    const xlsxBuf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+    fs.writeFileSync(tmp, xlsxBuf);
     fs.renameSync(tmp, EXCEL_FILE_PATH); // atomic: a download never sees a half-written file
   } catch (err) {
     try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch {}
@@ -560,6 +565,8 @@ export function getAllStudents(maskPhone = true) {
     'Pickup Stop': s.pickup_stop,
     'Parent Name': s.parent_name,
     'Parent Phone': maskPhone ? maskPhoneNumber(s.parent_phone) : s.parent_phone,
+    parent_phone: maskPhone ? maskPhoneNumber(s.parent_phone) : (s.parent_phone || ''),
+    parentName: s.parent_name || '',
     student_phone: maskPhone ? maskPhoneNumber(s.student_phone) : (s.student_phone || ''),
     phone: maskPhone ? maskPhoneNumber(s.student_phone) : (s.student_phone || ''),
     'Pass Status': s.pass_status,

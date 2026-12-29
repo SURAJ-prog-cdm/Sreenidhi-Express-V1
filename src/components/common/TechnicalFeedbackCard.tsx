@@ -92,6 +92,8 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
             onChange={(e) => setScreen(e.target.value)}
             className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
           >
+            <option value="Student & Faculty Portal — Help">Student &amp; Faculty Portal — Help</option>
+            <option value="Student & Faculty Portal">Student &amp; Faculty Portal</option>
             <option value="Map & 3D Route View">Map &amp; 3D Route View</option>
             <option value="Home & Self Check-In">Home &amp; Self Check-In</option>
             <option value="Live Stop ETA List">Live Stop ETA List</option>

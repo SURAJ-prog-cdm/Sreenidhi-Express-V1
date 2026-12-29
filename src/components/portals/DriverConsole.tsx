@@ -30,6 +30,7 @@ import { nativeDeviceService } from '../../services/nativeDeviceService';
 import { calculateStopEtaSeconds, haversineKm } from '../../services/mapsService';
 import { projectGpsOntoStops } from '../../services/corridorProjection';
 import { TechnicalFeedbackCard } from '../common/TechnicalFeedbackCard';
+import type { RouteStop } from '../../types/transit';
 
 const ENABLE_AREA_SKIPPING = import.meta.env.VITE_ENABLE_AREA_SKIPPING === 'true';
 const ENABLE_HIGHWAY_CORRIDOR_MODE = import.meta.env.VITE_ENABLE_HIGHWAY_CORRIDOR_MODE === 'true';
@@ -74,10 +75,14 @@ export const DriverConsole: React.FC = () => {
     logoutUser,
     pushToast,
     routeOptimizationPlan,
+    tripDirection,
+    setTripDirection,
+    markStudentNotComing,
   } = useCommuteSimulation();
 
   // Quick Tap Headcount Stepper State
   const [manualPassengerCount, setManualPassengerCount] = useState<number>(0);
+  const [isTogglingTrip, setIsTogglingTrip] = useState<boolean>(false);
 
   // Stop-by-Stop Manifest State
   const [manifestExpanded, setManifestExpanded] = useState(true);
@@ -97,6 +102,9 @@ export const DriverConsole: React.FC = () => {
   // Trip State Machine & Sub-Navigation
   const [driverTab, setDriverTab] = useState<'TRIP' | 'STOPS' | 'ALERTS'>('TRIP');
   const [tripRunning, setTripRunning] = useState<boolean>(false);
+  const [confirmEndTrip, setConfirmEndTrip] = useState<boolean>(false);
+  const [confirmDriverSos, setConfirmDriverSos] = useState<boolean>(false);
+  const [isSendingDriverSos, setIsSendingDriverSos] = useState<boolean>(false);
   const [startedTimeIst, setStartedTimeIst] = useState<string | null>(null);
   const [activeDelayMin, setActiveDelayMin] = useState<number>(0);
   const [wakeLockActive, setWakeLockActive] = useState<boolean>(false);
@@ -206,6 +214,7 @@ export const DriverConsole: React.FC = () => {
       currentStopIndex: activeBus.currentStopIndex,
       delayMinutes: activeDelayMin,
       flyoverBypassActive: activeBus.flyoverBypassActive,
+      batteryPct: liveBatteryPct,
       accuracyM: coords.accuracyM ?? null,
       source: coords.source ?? (livePhoneGpsActive ? 'PHONE_GPS' : 'DRIVER_GPS'),
     };
@@ -295,6 +304,7 @@ export const DriverConsole: React.FC = () => {
 
   // Sync trip state and tomorrow's headcount on mount
   useEffect(() => {
+    setConfirmEndTrip(false);
     let mounted = true;
     void (async () => {
       const st = await excelService.getRouteTripState(activeBus.routeId);
@@ -329,45 +339,62 @@ export const DriverConsole: React.FC = () => {
     };
   }, [activeBus.routeId]);
 
-  const handleToggleTrip = async () => {
-    const next = !tripRunning;
-    setTripRunning(next);
-    if (next) {
-      setStartedTimeIst(
-        new Date().toLocaleTimeString('en-IN', {
-          timeZone: 'Asia/Kolkata',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        })
-      );
-      const acquired = await nativeDeviceService.acquireWakeLock();
-      setWakeLockActive(acquired);
-      try {
-        await setLivePhoneGps(true);
-      } catch {
+  const performToggleTrip = async () => {
+    if (isTogglingTrip) return;
+    setIsTogglingTrip(true);
+    const prevRunning = tripRunning;
+    setConfirmEndTrip(false);
+    const next = !prevRunning;
+    try {
+      const ok = await excelService.setTripRunning(next, activeBus.routeId);
+      if (!ok) {
         pushToast(
-          'warning',
-          'Live GPS Inactive',
-          'Could not obtain device location. Commuters will see corridor schedule instead of live road marker. You can proceed with manual stop departure.'
+          'danger',
+          next ? 'Could Not Start Trip' : 'Could Not End Trip',
+          'Server could not save trip status. Check your internet connection and try again.'
         );
+        return;
       }
-    } else {
-      setStartedTimeIst(null);
-      prevBusBoardedRef.current = 0;
-      setManualPassengerCount(0);
-      resetTripBoarding(activeBus.routeId);
-      await setLivePhoneGps(false);
-      setWakeLockActive(false);
+      setTripRunning(next);
+      if (next) {
+        setStartedTimeIst(
+          new Date().toLocaleTimeString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+          })
+        );
+        const acquired = await nativeDeviceService.acquireWakeLock();
+        setWakeLockActive(acquired);
+        try {
+          await setLivePhoneGps(true);
+        } catch {
+          pushToast(
+            'warning',
+            'Live GPS Inactive',
+            'Could not obtain device location. Commuters will see corridor schedule instead of live road marker. You can proceed with manual stop departure.'
+          );
+        }
+      } else {
+        setStartedTimeIst(null);
+        setActiveDelayMin(0);
+        prevBusBoardedRef.current = 0;
+        setManualPassengerCount(0);
+        resetTripBoarding(activeBus.routeId);
+        await setLivePhoneGps(false);
+        setWakeLockActive(false);
+      }
+      pushToast(
+        'info',
+        next ? 'Trip Started' : 'Trip Ended',
+        next
+          ? `${activeBus.routeNumber} started! Students can now see your live bus location.`
+          : 'Trip ended. Bus ready for the next run.'
+      );
+    } finally {
+      setIsTogglingTrip(false);
     }
-    await excelService.setTripRunning(next, activeBus.routeId);
-    pushToast(
-      'info',
-      next ? 'Trip Started' : 'Trip Ended',
-      next
-        ? `${activeBus.routeNumber} started! Students can now see your live bus location.`
-        : 'Trip ended. Bus ready for the next run.'
-    );
   };
 
   const handleSetDelay = async (min: number) => {
@@ -400,9 +427,20 @@ export const DriverConsole: React.FC = () => {
 
   const currentStop = activeBus.stops[activeBus.currentStopIndex] || activeBus.stops[0];
 
+  const getStudentsForStop = (stop: RouteStop) =>
+    tripDirection === 'EVENING_FROM_CAMPUS' && stop.areaClusterId === 'cluster-campus'
+      ? busStudents
+      : busStudents.filter((s) => s.pickupStopId === stop.id);
+
   // Headcount Stepper Actions (persisted server-side & broadcast live via SSE)
   const handleIncrementPassengers = (delta: number) => {
-    const next = Math.min(activeBus.capacity, Math.max(0, manualPassengerCount + delta));
+    const rosterOnBoard = busStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length;
+    const base = Math.max(manualPassengerCount, rosterOnBoard);
+    if (delta < 0 && base <= rosterOnBoard && rosterOnBoard > 0) {
+      pushToast('info', 'Verified Roster Minimum', `${rosterOnBoard} riders checked in on roster cannot be subtracted here.`);
+      return;
+    }
+    const next = Math.min(activeBus.capacity, Math.max(rosterOnBoard, base + delta));
     setManualPassengerCount(next);
     prevBusBoardedRef.current = next;
     audioSpeechService.playClickTone();
@@ -410,36 +448,103 @@ export const DriverConsole: React.FC = () => {
   };
 
   const handleBatchBoardCurrentStop = async () => {
-    const stopStudents = busStudents.filter((s) => s.pickupStopId === currentStop.id);
+    const stopStudents = getStudentsForStop(currentStop);
     const unboarded = stopStudents.filter((st) => st.boardingStatus !== 'ON_BOARD' && st.boardingStatus !== 'NOT_COMING');
     if (unboarded.length === 0) {
       pushToast('info', 'No Commuters Pending', `All commuters at ${currentStop.name} are already accounted for.`);
       return;
     }
     const count = unboarded.length;
-    unboarded.forEach((st) => {
-      simulateGateProximityBoarding(st.id);
-    });
-    void excelService.boardStop(
+    const res = await excelService.boardStop(
       currentStop.name,
       count,
       unboarded.map((s) => ({ rollNumber: s.rollNumber || s.id, name: s.name }))
     );
-    setManualPassengerCount((prev) => Math.min(activeBus.capacity, prev + count));
+    if (!res.success || res.updated === false) {
+      pushToast(
+        'warning',
+        'Batch Boarding Not Recorded',
+        `Server could not verify pending commuters for ${currentStop.name}. Headcount unchanged.`
+      );
+      return;
+    }
+    const acceptedRolls = Array.isArray(res.boardedRollNumbers)
+      ? new Set(res.boardedRollNumbers.map((r: string) => String(r).toUpperCase()))
+      : null;
+    const syncedStudents = acceptedRolls
+      ? unboarded.filter((st) => acceptedRolls.has(String(st.rollNumber || st.id).toUpperCase()))
+      : unboarded;
+    syncedStudents.forEach((st) => {
+      simulateGateProximityBoarding(st.id);
+    });
+    if (typeof res.headcount === 'number') {
+      prevBusBoardedRef.current = res.headcount;
+      setManualPassengerCount(res.headcount);
+    } else {
+      setManualPassengerCount((prev) => Math.min(activeBus.capacity, prev + syncedStudents.length));
+    }
     audioSpeechService.playBleBoardingChime();
-    pushToast('success', 'Stop Boarded', `Authoritatively checked-in ${count} passengers at ${currentStop.name}.`);
+    pushToast('success', 'Stop Boarded', `Authoritatively checked-in ${syncedStudents.length} passengers at ${currentStop.name}.`);
+  };
+
+  const handleToggleTrip = () => {
+    if (tripRunning) {
+      setConfirmEndTrip(true);
+      return;
+    }
+    void performToggleTrip();
   };
 
   const handleCheckInIndividualStudent = async (studentId: string, studentName?: string, stopNameOverride?: string) => {
-    simulateGateProximityBoarding(studentId);
-    audioSpeechService.playBleBoardingChime();
     const st = busStudents.find((s) => s.id === studentId);
     const roll = st?.rollNumber || studentId;
     const name = studentName || st?.name || 'Student';
     const targetStopName = stopNameOverride || currentStop.name;
-    await excelService.boardStop(targetStopName, 1, [{ rollNumber: roll, name }]);
-    setManualPassengerCount((prev) => Math.min(activeBus.capacity, prev + 1));
-    pushToast('success', 'Student Boarded', `Verified check-in for student ${name} (${roll}).`);
+    const res = await excelService.boardStop(targetStopName, 1, [{ rollNumber: roll, name }]);
+    if (!res.success || res.updated === false) {
+      pushToast(
+        'warning',
+        'Boarding Not Recorded',
+        `${name} (${roll}) could not be verified for ${targetStopName} on server.`
+      );
+      return;
+    }
+    simulateGateProximityBoarding(studentId);
+    audioSpeechService.playBleBoardingChime();
+    if (typeof res.headcount === 'number') {
+      prevBusBoardedRef.current = res.headcount;
+      setManualPassengerCount(res.headcount);
+    } else {
+      setManualPassengerCount((prev) => Math.min(activeBus.capacity, prev + 1));
+    }
+    pushToast('success', 'Student Boarded', `Verified check-in for ${name} (${roll}).`);
+  };
+
+  const handleConfirmDriverSos = async () => {
+    setIsSendingDriverSos(true);
+    let coordText = '';
+    try {
+      const fix = await nativeDeviceService.getCurrentFix();
+      coordText = ` @ ${fix.lat.toFixed(5)},${fix.lng.toFixed(5)} (±${fix.accuracyM}m)`;
+    } catch {
+      if (Number.isFinite(activeBus.currentLat) && Number.isFinite(activeBus.currentLng)) {
+        coordText = ` @ ${activeBus.currentLat.toFixed(5)},${activeBus.currentLng.toFixed(5)}`;
+      }
+    }
+    const ok = await excelService.reportIncident(
+      'SOS',
+      `Driver SOS triggered on ${activeBus.routeNumber} (${activeBus.driverName || 'Driver'}) near ${currentStop?.name || 'corridor'}${coordText}`,
+      activeBus.routeId
+    );
+    setIsSendingDriverSos(false);
+    setConfirmDriverSos(false);
+    pushToast(
+      ok ? 'danger' : 'warning',
+      ok ? 'Driver SOS Dispatched' : 'SOS Broadcast Failed',
+      ok
+        ? 'Transport Office and subscribed Route parents alerted immediately.'
+        : 'Could not reach server. Please call Campus Transport Desk (+91 77999 56801).'
+    );
   };
 
   // Auto-GPS Geofencing & Dwell Audit Refs and State
@@ -483,7 +588,8 @@ export const DriverConsole: React.FC = () => {
     if (currentStop) {
       lastDepartedStopRef.current = { stopId: currentStop.id, timestampMs: Date.now() };
     }
-    stepBusForward();
+    void excelService.clearStopTimer();
+    stepBusForward(activeBus.routeId, livePhoneGpsActive);
     audioSpeechService.playClickTone();
   };
 
@@ -552,6 +658,9 @@ export const DriverConsole: React.FC = () => {
         }
       }
       if (caughtStopIdx > activeBus.currentStopIndex) {
+        if (arrivalStage !== 'IDLE') {
+          void excelService.clearStopTimer();
+        }
         if (arrivalStage !== 'IDLE' && autoArrivedStopIdRef.current === currentStop.id) {
           flushStopDwellLog();
           lastDepartedStopRef.current = { stopId: currentStop.id, timestampMs: Date.now() };
@@ -805,15 +914,67 @@ export const DriverConsole: React.FC = () => {
               </div>
             </div>
 
-            {/* Bottom Full-Width Crisp White CTA */}
-            <button
-              type="button"
-              onClick={handleToggleTrip}
-              className="animate-electric-sheen tactile-btn relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-white py-3 text-xs font-extrabold text-[#4F46E5] shadow-md transition hover:bg-indigo-50 cursor-pointer"
-            >
-              {tripRunning ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              <span>{tripRunning ? 'End Bus Trip' : 'Start Bus Trip'}</span>
-            </button>
+            {!tripRunning && (
+              <div className="relative mt-3 flex items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-xs">
+                <span className="font-semibold text-indigo-100">Shift Direction:</span>
+                <div className="inline-flex rounded-xl bg-white/15 p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setTripDirection('MORNING_TO_CAMPUS')}
+                    className={`rounded-lg px-2.5 py-1 transition cursor-pointer ${
+                      tripDirection === 'MORNING_TO_CAMPUS' ? 'bg-white text-[#4F46E5]' : 'text-white/90'
+                    }`}
+                  >
+                    Morning → Campus
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTripDirection('EVENING_FROM_CAMPUS')}
+                    className={`rounded-lg px-2.5 py-1 transition cursor-pointer ${
+                      tripDirection === 'EVENING_FROM_CAMPUS' ? 'bg-white text-[#4F46E5]' : 'text-white/90'
+                    }`}
+                  >
+                    Evening Return
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Bottom Full-Width Crisp White CTA (with 2-tap safety confirmation for End Trip) */}
+            {confirmEndTrip && tripRunning ? (
+              <div className="relative mt-4 rounded-2xl border border-rose-200/60 bg-rose-950/55 p-3 space-y-2 backdrop-blur-md">
+                <p className="text-xs font-extrabold text-white text-center">
+                  End active trip now? Headcount will reset to 0 and live GPS tracking will stop.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={isTogglingTrip}
+                    onClick={() => void performToggleTrip()}
+                    className="tactile-btn flex-1 rounded-xl bg-rose-600 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+                  >
+                    {isTogglingTrip ? 'Updating...' : 'Yes, End Trip'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmEndTrip(false)}
+                    className="tactile-btn flex-1 rounded-xl bg-white/20 py-2.5 text-xs font-bold text-white hover:bg-white/30 cursor-pointer"
+                  >
+                    Keep Running
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={isTogglingTrip}
+                onClick={handleToggleTrip}
+                className="animate-electric-sheen tactile-btn relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-white py-3 text-xs font-extrabold text-[#4F46E5] shadow-md transition hover:bg-indigo-50 disabled:opacity-60 cursor-pointer"
+              >
+                {tripRunning ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                <span>{isTogglingTrip ? 'Updating Trip...' : tripRunning ? 'End Bus Trip' : 'Start Bus Trip'}</span>
+              </button>
+            )}
           </div>
 
           {/* Next Stop & Quick Delay Card */}
@@ -955,7 +1116,11 @@ export const DriverConsole: React.FC = () => {
                     tripRunning &&
                     Number.isFinite(activeBus.currentLat) &&
                     Number.isFinite(activeBus.currentLng) &&
-                    (activeBus.gpsSource === 'DRIVER_GPS' || activeBus.gpsSource === 'CROWD_BACKUP' || activeBus.isBackupGps || activeBus.speedKmh > 0);
+                    (activeBus.gpsSource === 'DRIVER_GPS' ||
+                      activeBus.gpsSource === 'PHONE_GPS' ||
+                      activeBus.gpsSource === 'CROWD_BACKUP' ||
+                      activeBus.isBackupGps ||
+                      activeBus.speedKmh > 0);
                   const liveProj = hasLiveCoord
                     ? projectGpsOntoStops(activeBus.currentLat, activeBus.currentLng, activeBus.stops)
                     : null;
@@ -966,7 +1131,7 @@ export const DriverConsole: React.FC = () => {
                   return activeBus.stops.map((stop, idx) => {
                   const isPassed = tripRunning && idx < effectiveCurrentIdx;
                   const isCurrent = tripRunning ? idx === effectiveCurrentIdx : idx === 0;
-                  const stopStudents = busStudents.filter((s) => s.pickupStopId === stop.id);
+                  const stopStudents = getStudentsForStop(stop);
                   const stopBoarded = stopStudents.filter((s) => s.boardingStatus === 'ON_BOARD').length;
                   const isStopExpanded = expandedStopIds[stop.id] ?? isCurrent;
                   const stopEtaSec =
@@ -1029,7 +1194,10 @@ export const DriverConsole: React.FC = () => {
                               )}
                             </div>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                              {stop.areaClusterName} • Sched: {stop.scheduledMorningTime}
+                              {stop.areaClusterName} • Sched:{' '}
+                              {tripDirection === 'EVENING_FROM_CAMPUS'
+                                ? stop.scheduledEveningTime
+                                : stop.scheduledMorningTime}
                               {stopEtaLabel !== null && (
                                 <span className="ml-1.5 font-mono font-bold text-[#4F46E5] dark:text-cyan-300">
                                   • {stopEtaLabel}
@@ -1114,13 +1282,22 @@ export const DriverConsole: React.FC = () => {
                                           : 'WAITING'}
                                       </span>
                                       {st.boardingStatus !== 'ON_BOARD' && st.boardingStatus !== 'NOT_COMING' && (
-                                        <button
-                                          type="button"
-                                          onClick={() => handleCheckInIndividualStudent(st.id, st.name, stop.name)}
-                                          className="electric-cta rounded-lg px-2.5 py-0.5 text-[10px] font-bold text-white cursor-pointer"
-                                        >
-                                          Board
-                                        </button>
+                                        <div className="inline-flex items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleCheckInIndividualStudent(st.id, st.name, stop.name)}
+                                            className="electric-cta rounded-lg px-3 py-1.5 min-h-[28px] text-[10px] font-bold text-white cursor-pointer"
+                                          >
+                                            Board
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => markStudentNotComing(st.id, 'Marked not coming by driver')}
+                                            className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 min-h-[28px] text-[10px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
+                                          >
+                                            Skip
+                                          </button>
+                                        </div>
                                       )}
                                     </div>
                                   </div>
@@ -1436,6 +1613,40 @@ export const DriverConsole: React.FC = () => {
                 >
                   <Wrench className="h-4 w-4" />
                   <span>Breakdown / Rescue Bus</span>
+                </button>
+              )}
+
+              {confirmDriverSos ? (
+                <div className="w-full rounded-2xl border border-rose-300 bg-rose-50/90 p-3 space-y-2 dark:border-rose-800 dark:bg-rose-950/40">
+                  <p className="text-xs font-extrabold text-rose-700 dark:text-rose-300">
+                    Dispatch Emergency Driver SOS to Transport Office &amp; Parents?
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={isSendingDriverSos}
+                      onClick={() => void handleConfirmDriverSos()}
+                      className="tactile-btn flex-1 rounded-xl bg-rose-600 py-2 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isSendingDriverSos ? 'Sending SOS...' : 'Yes, Send SOS'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDriverSos(false)}
+                      className="tactile-btn flex-1 rounded-xl border border-slate-200 bg-white py-2 text-xs font-bold text-slate-700 dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-slate-200 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDriverSos(true)}
+                  className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-3.5 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-rose-800 cursor-pointer"
+                >
+                  <AlertOctagon className="h-4 w-4" />
+                  <span>Emergency SOS</span>
                 </button>
               )}
             </div>

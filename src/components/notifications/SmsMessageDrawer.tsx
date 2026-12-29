@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { MessageSquare, Bell, X, CheckCheck, Clock, AlertTriangle, RefreshCw } from 'lucide-react';
 import { excelService } from '../../services/excelService';
 import { formatIndianPhone } from './MobileAlertCard';
@@ -33,24 +33,52 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
 }) => {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const mountedRef = useRef(true);
 
-  const fetchFeed = async () => {
+  const fetchFeed = useCallback(async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
       const apiUserType = userType === 'FACULTY' ? 'STUDENT' : userType;
       const feed = await excelService.getNotificationFeed(rollNumber, apiUserType);
-      setNotifications(feed);
+      if (mountedRef.current) {
+        setNotifications(Array.isArray(feed) ? feed : []);
+      }
     } catch (e) {
       console.error('Failed to load notifications feed', e);
+      if (mountedRef.current) {
+        setErrorMsg('Unable to reach server — check your connection and tap Refresh.');
+      }
     } finally {
-      setLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
-  };
+  }, [rollNumber, userType]);
 
   useEffect(() => {
-    if (isOpen) {
-      fetchFeed();
-    }
+    mountedRef.current = true;
+    if (!isOpen) return () => { mountedRef.current = false; };
+    let cancelled = false;
+    const apiUserType = userType === 'FACULTY' ? 'STUDENT' : userType;
+    void excelService.getNotificationFeed(rollNumber, apiUserType)
+      .then((feed) => {
+        if (!cancelled && mountedRef.current) {
+          setNotifications(Array.isArray(feed) ? feed : []);
+          setErrorMsg(null);
+        }
+      })
+      .catch((e) => {
+        console.error('Failed to load notifications feed', e);
+        if (!cancelled && mountedRef.current) {
+          setErrorMsg('Unable to reach server — check your connection and tap Refresh.');
+        }
+      });
+    return () => {
+      cancelled = true;
+      mountedRef.current = false;
+    };
   }, [isOpen, rollNumber, userType]);
 
   if (!isOpen) return null;
@@ -75,7 +103,12 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-end bg-slate-900/35 backdrop-blur-sm animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-end bg-slate-900/35 backdrop-blur-sm animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sreenidhi Express Notification Feed"
+    >
       <div className="relative w-full max-w-md h-full bg-white/95 border-l border-indigo-100 shadow-2xl backdrop-blur-2xl flex flex-col text-slate-900 dark:bg-[#141821]/95 dark:border-[#2E3646] dark:text-slate-100">
         {/* Drawer Header */}
         <div className="p-4 bg-white/90 border-b border-slate-200/80 dark:bg-[#1E2430] dark:border-[#2E3646] flex items-center justify-between">
@@ -91,21 +124,25 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
                 </span>
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                To: <strong className="text-slate-900 dark:text-white font-mono">{formatIndianPhone(phoneNumber) || '+91 98765 43210'}</strong>
+                To: <strong className="text-slate-900 dark:text-white font-mono">{phoneNumber ? formatIndianPhone(phoneNumber) : 'No phone linked'}</strong>
               </p>
             </div>
           </div>
           <div className="flex items-center space-x-1">
             <button
-              onClick={fetchFeed}
+              type="button"
+              onClick={() => void fetchFeed()}
               disabled={loading}
+              aria-label="Refresh notifications"
               className="p-2 rounded-xl text-slate-400 hover:text-[#4F46E5] hover:bg-indigo-50 dark:hover:text-white dark:hover:bg-[#2E3646] transition-colors cursor-pointer"
               title="Refresh messages"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Close notifications"
               className="p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#2E3646] transition-colors cursor-pointer"
               title="Close drawer"
             >
@@ -116,7 +153,13 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
 
         {/* Message Feed Area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F7F9FF] dark:bg-[#0F1217]">
-          {notifications.length === 0 ? (
+          {errorMsg && (
+            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 dark:bg-rose-950/40 dark:border-rose-700/40 dark:text-rose-200 text-xs flex items-center space-x-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+          {notifications.length === 0 && !errorMsg ? (
             <div className="py-16 text-center space-y-2">
               <Bell className="w-8 h-8 mx-auto text-indigo-300 dark:text-slate-600" />
               <p className="text-xs font-bold text-slate-600 dark:text-slate-300">No recent notifications yet.</p>
@@ -125,10 +168,13 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
           ) : (
             notifications.map((n) => {
               const badge = getCategoryBadge(n.category);
-              const dateStr = new Date(n.ts).toLocaleTimeString('en-IN', {
-                hour: '2-digit',
-                minute: '2-digit'
-              });
+              const tsNum = Number(n.ts);
+              const dateStr = Number.isFinite(tsNum) && tsNum > 0
+                ? new Date(tsNum).toLocaleTimeString('en-IN', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })
+                : '--:--';
 
               return (
                 <div
