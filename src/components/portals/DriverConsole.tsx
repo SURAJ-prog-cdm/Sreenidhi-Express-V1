@@ -78,6 +78,7 @@ export const DriverConsole: React.FC = () => {
     tripDirection,
     setTripDirection,
     markStudentNotComing,
+    undoStudentNotComing,
   } = useCommuteSimulation();
 
   // Quick Tap Headcount Stepper State
@@ -1296,6 +1297,24 @@ export const DriverConsole: React.FC = () => {
                                             className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 min-h-[28px] text-[10px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
                                           >
                                             Skip
+                                          </button>
+                                        </div>
+                                      )}
+                                      {st.boardingStatus === 'NOT_COMING' && (
+                                        <div className="inline-flex items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => undoStudentNotComing(st.id)}
+                                            className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 min-h-[28px] text-[10px] font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-300 cursor-pointer"
+                                          >
+                                            Undo
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleCheckInIndividualStudent(st.id, st.name, stop.name)}
+                                            className="electric-cta rounded-lg px-3 py-1.5 min-h-[28px] text-[10px] font-bold text-white cursor-pointer"
+                                          >
+                                            Board
                                           </button>
                                         </div>
                                       )}

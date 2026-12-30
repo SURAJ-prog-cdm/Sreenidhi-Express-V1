@@ -1113,6 +1113,31 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     [students, activeStudentId, currentUser, activeRouteId, driverVoiceEnabled, appendNotification, pushToast],
   );
 
+  const undoStudentNotComing = useCallback(
+    (studentId: string) => {
+      const stu = students.find((s) => s.id === studentId || s.rollNumber.toUpperCase() === studentId.toUpperCase());
+      if (!stu) return;
+      void excelService.undoOptOutStop(stu.routeId, stu.rollNumber || stu.id).then((ok) => {
+        if (!ok) {
+          pushToast('danger', 'Undo Failed', 'Could not revert skip status on server.');
+          return;
+        }
+        setStudents((prev) =>
+          prev.map((s) =>
+            s.id === stu.id
+              ? { ...s, boardingStatus: 'WAITING', notComingNote: undefined }
+              : s,
+          ),
+        );
+        if (stu.id === activeStudentId) {
+          setArrivalStage('IDLE');
+        }
+        pushToast('success', 'Skip Undone', `${stu.name} is back on the waiting list.`);
+      });
+    },
+    [students, activeStudentId, pushToast],
+  );
+
   const performBoarding = useCallback(
     (studentId: string, method: 'BLE_PROXIMITY' | 'PHYSICAL_ID_CARD') => {
       const stu = students.find((s) => s.id === studentId || s.rollNumber.toUpperCase() === studentId.toUpperCase());
@@ -2507,6 +2532,20 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
               setTwoMinCountdownSec(0);
             }
           }
+        } else if (statusEvt.type === 'STUDENT_OPT_OUT_UNDO') {
+          const roll = statusEvt.data?.rollNumber;
+          if (roll) {
+            setStudents((prev) =>
+              prev.map((s) =>
+                s.rollNumber.toUpperCase() === roll.toUpperCase() && s.boardingStatus === 'NOT_COMING'
+                  ? { ...s, boardingStatus: 'WAITING', notComingNote: undefined }
+                  : s
+              )
+            );
+            if (activeStudentRef.current?.rollNumber.toUpperCase() === roll.toUpperCase()) {
+              setArrivalStage('IDLE');
+            }
+          }
         } else if (statusEvt.type === 'route_plan_updated' || statusEvt.type === 'ROUTE_PLAN_UPDATED') {
           const plan = statusEvt.data?.plan || statusEvt.data;
           if (plan) applyOptimizationPlanRef.current(plan);
@@ -2771,6 +2810,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       triggerTenMinHeadsUp,
       triggerStopArrivalTimer,
       markStudentNotComing,
+      undoStudentNotComing,
       simulateGateProximityBoarding,
       simulatePhysicalIdScan,
       toggleDriverGpsDropFailover,
@@ -2868,6 +2908,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       triggerTenMinHeadsUp,
       triggerStopArrivalTimer,
       markStudentNotComing,
+      undoStudentNotComing,
       simulateGateProximityBoarding,
       simulatePhysicalIdScan,
       toggleDriverGpsDropFailover,

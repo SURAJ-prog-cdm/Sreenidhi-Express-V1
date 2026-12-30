@@ -4,13 +4,13 @@
 > **Target Institution:** Sreenidhi Institute of Science and Technology (SNIST), Yamnampet, Ghatkesar, Hyderabad, Telangana 501301
 > **Target Reviewer:** Gemini Argon / Senior System Architect / Evaluation Committee
 > **Date of Compilation:** December 29, 2026
-> **Build Status:** Production Pilot Release / v20.7.3 Full-Audit Cross-Category Hardening (`normalizeRoute` & `STUDENT` Event Pinning, Safe Rate-Limit & Numeric Faculty ID Creation, Server Clock Check-In & Dwell Dedupe, IST Shift Headcount & Closed Empty-Route SSE Leak, Null-Safe Board-Stop & Zero Rating Clamping, Named `transitpulse-sync` Firebase App, `PHONE_GPS` Telemetry Recognition Across All Portals, Slow-Congestion/Destination-Leg ETA Accuracy, Dead-Zone Breadcrumb Offline Flush, Accessible Modals & Dark-Mode Fallbacks, `sreenidhi-express-v20.7.3` SW Cache with `event.waitUntil` + PNG Push Badge, `android:FOREGROUND_SERVICE_LOCATION` + Package Test Fix, Hardened `load-test.mjs` & `test-all-portals.mjs`) — Verified (**79/79** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite 8 + `tsc -b` Clean Build, **0** Lint Errors, **9/9** E2E Pilot, **50/50** Load Benchmark & Capacitor Android Sync)
+> **Build Status:** Production Pilot Release / v20.7.5 Campus CGNAT, Auto-Check-In Cap Parity & Social Preview Fix (`registerLimiter` Raised to `50` / 15 min in Prod for Shared Campus Wi-Fi & CGNAT, `StudentPortal` Auto-Check-In Radius Aligned to `150 + Math.min(accuracyM, 40)` Matching Server, Absolute HTTPS `og:image` / `twitter:image` URLs in `index.html`, `package.json` & `sreenidhi-express-v20.7.5` SW Cache) — Verified (**80/80** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite + `tsc -b` Clean Build in `1.57s`, **0** Lint Errors)
 
 ---
 
 ## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit
 
-Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.7.2 releases, and the **v20.7.3 Full-Audit Cross-Category Hardening Release** (unified `normalizeRoute`/`extractRouteNum`, `STUDENT` event route pinning, strict unknown-route validation in bulk import, non-secret parent rate-limit bucketing, flexible `4–20` char faculty/student roll regex, server-clock check-in + 30s stop-dwell dedupe, IST shift headcounts, closed empty-route SSE failover leak, isolated `transitpulse-sync` Firebase app, `PHONE_GPS` recognition across all portals, accurate slow-speed & destination-leg ETA, dead-zone online breadcrumb flush, accessible `role="dialog"` / `role="switch"` UI & dark-mode pre-hydration splash, `sreenidhi-express-v20.7.3` SW cache with awaited `cache.put` & PNG push badge, `FOREGROUND_SERVICE_LOCATION` Android manifest permission, and hardened benchmark/portal scripts), all tracked issues across Critical, High, Medium, and Low tiers are resolved and verified (**79/79** unit/regression tests passing, `npm run build` clean, **0** lint errors, **9/9** E2E pilot & **50/50** SSE load benchmarks passing, and `npx cap sync android` clean).
+Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.7.4 releases, and the **v20.7.5 Targeted Production Polish Patch** (raised `registerLimiter` production cap from `10` to `50` per 15 min window for shared campus Wi-Fi and mobile CGNAT; aligned `StudentPortal` client auto-check-in radius check to `150 + Math.min(accuracyM, 40)` so GPS fixes between `190 m` and `250 m` no longer trigger silent `403`s; switched `og:image` and `twitter:image` in `index.html` to absolute HTTPS URLs for WhatsApp/social link previews; and bumped `package.json` and `public/sw.js` cache to `v20.7.5` / `sreenidhi-express-v20.7.5`), all tracked issues across Critical, High, Medium, and Low tiers are resolved and verified (**80/80** unit/regression tests passing, `npm run build` clean, **0** lint errors).
 
 ### Summary Audit Matrix:
 
@@ -150,6 +150,8 @@ Following the rigorous static architecture, HOD pre-pilot review, Prismatic Dayl
 | **132** | **P0/P1/P2** | v20.6.0+ Post-Review Stability Patch | **Phone Preservation, Persistent Watchdog, Mid-Segment Monotonic ETA & Idle States**: Returned `student_phone` / `phone` from `getAllStudents(maskPhone)` (unmasked for Admin) and parsed numeric `routeId` in `AdminDashboard.tsx` Edit modal; moved live bus coords into `autoCheckBusRef` inside `StudentPortal.tsx` so `watchPosition` never restarts per telemetry tick; updated `calculateStopEtaSeconds` in `mapsService.ts` to measure live `(currentLat, currentLng)` directly to `stops[safeCurrentIdx + 1]`; rendered `Not Started` / `0 km/h` idle state in `ParentPortal.tsx`; anchored `metroStations.map` `isPassed` / `isCurrent` to `!isTripIdle` + `localSegIdx`; displayed `fb.ts || fb.created_at` for bug reports; verified **70/70** `npm test`, **9/9** `test:pilot`, **50/50** `test:load`, clean Vite build & **0** lint errors. | [`server/excelStorage.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/excelStorage.js), [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/services/mapsService.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/services/mapsService.ts), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`src/components/map/MetroSchematicMap.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/map/MetroSchematicMap.tsx), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
 | **133** | **P0** | v20.6.1 Live Map Stability Patch | **Eliminate 1-Second `Not Started` / `0 km/h` Map Flicker**: Gated the 1-second Campus TV `departureCountdownSec` ticker behind `if (!IS_DEMO_MODE) return;` and preserved `bus.status === 'ON_ROUTE'` so active trips are never overwritten to `FINAL_CALL` / `DEPARTED` mid-route; initialized non-demo fleet state cleanly as `BOARDING_AT_BAY` / `0 km/h` prior to `getRouteTripState` hydration; bumped `public/sw.js` cache to `sreenidhi-express-v20.6.1`; added Test #71 in `tests/security.test.js` (**71/71** `npm test`, clean Vite build & **0** lint errors). | [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
 | **134** | **P0/P1/P2** | v20.7.3 Full-Audit Cross-Category Hardening | **Backend Route Normalization, Isolated Firebase Sync, `PHONE_GPS` Parity, Modal A11y, SW `v20.7.3` & Android Foreground Location**: Aligned `normalizeRoute`/`extractRouteNum`, pinned `STUDENT` event routes, fixed secret rate-limit key, flexible numeric/dash faculty IDs, server-clock check-in & 30s dwell dedupe, empty-route SSE isolation, null `board-stop` & zero rating guards; scoped `firebaseSyncService` to `transitpulse-sync`; fixed slow-congestion & destination ETA, offline queue JSON/UTF-8 handling, GPS speed commit order, and Context online breadcrumb flush; added `PHONE_GPS` support & UI/a11y fixes across `StudentPortal`, `ParentPortal`, `DriverConsole`, `AdminDashboard`, `MetroSchematicMap`, `StudentLoginPage`, modals & drawers; bumped SW cache to `sreenidhi-express-v20.7.3` with PNG push badge & awaited cache puts; added `FOREGROUND_SERVICE_LOCATION`, hardened scripts, and Test #79 (**79/79** `npm test`, `npm run build`, **0** lint errors, `test:pilot`, `test:load`, `cap sync android`). | [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`server/security.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/security.js), [`server/dbExtras.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/dbExtras.js), [`src/types/transit.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/types/transit.ts), [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`android/app/src/main/AndroidManifest.xml`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/android/app/src/main/AndroidManifest.xml), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
+| **135** | **P0/P1/P2** | v20.7.4 Live UI Polish & Security Loophole Patch | **Parent Session Revocation, Admin-Only Driver Swap, Rate Limiters, Undo Skip, Self Check-In Cap & Live UI Fixes**: Added `parent_session_version` revocation + `POST /api/students/me/parent-access-code/revoke` + Student Portal `Revoke Access`; restricted `POST /api/admin/routes/:routeId/driver` to `ADMIN`; added `registerLimiter` & `driverBroadcastLimiter`; scoped driver `/api/announcements` to `Driver Route Update` (`INFO`); added `undoOptOutToday` + `POST /api/trips/undo-opt-out` + `STUDENT_OPT_OUT_UNDO` SSE + Driver Console `Undo` / `Board` recovery; capped `/api/boarding/self-checkin` `accuracyM` buffer to `40 m` (max `190 m`); fixed `InstallAppModal` (`z-10` close, `Escape`/backdrop dismiss, scroll & tab wrap), `StudentLoginPage` (dark-mode active card contrast, equal height, helpline wrap, reset icons, Driver PIN label), and Open Graph/Twitter meta tags in `index.html`; bumped `package.json` & `public/sw.js` to `v20.7.4`; removed duplicate method declarations in `src/services/excelService.ts`; and added Test #80 (**80/80** `npm test`, `npm run build`, **0** lint errors, **9/9** `test:pilot`, **50/50** `test:load`, `cap sync android`). | [`package.json`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/package.json), [`index.html`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/index.html), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`server/dbExtras.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/dbExtras.js), [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`src/services/excelService.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/services/excelService.ts), [`src/context/useCommuteSimulation.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/useCommuteSimulation.ts), [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`src/components/modals/InstallAppModal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/modals/InstallAppModal.tsx), [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
+| **136** | **P2** | v20.7.5 Campus CGNAT, Auto-Check-In Parity & OG Preview Fix | **Shared Wi-Fi Registration Cap, Client/Server Radius Parity & Absolute Preview URLs**: Raised `registerLimiter` production cap from `10` to `50` per 15 min window in `server/index.js`; aligned `StudentPortal.tsx` auto-check-in distance guard to `150 + Math.min(accuracyM, 40)` to match server `SELF_CHECKIN_RADIUS_M + Math.min(accuracyM, 40)`; updated `og:image` and `twitter:image` in `index.html` to `https://sreenidhi-express-r87g.onrender.com/sreenidhi_express_logo.jpg`; and bumped `package.json` to `20.7.5` and `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.5` (**80/80** `npm test`, `npm run build` clean in `1.57s`, **0** lint errors). | [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`index.html`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/index.html), [`package.json`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/package.json), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js) |
 
 ---
 
@@ -232,7 +234,7 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 {
   "name": "sreenidhi-express",
   "private": true,
-  "version": "20.7.3",
+  "version": "20.7.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -472,6 +474,15 @@ export default config;
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#4F46E5" />
+    <meta name="description" content="Live Sreenidhi University campus bus tracking, stop ETAs, commuter attendance, and parent safety alerts." />
+    <meta property="og:title" content="Sreenidhi Express — Smart Campus Bus Tracking" />
+    <meta property="og:description" content="Real-time campus bus tracking, stop-by-stop ETAs, and student/parent safety alerts for Sreenidhi University." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://sreenidhi-express-r87g.onrender.com/sreenidhi_express_logo.jpg" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Sreenidhi Express — Smart Campus Bus Tracking" />
+    <meta name="twitter:description" content="Real-time campus bus tracking, stop-by-stop ETAs, and student/parent safety alerts for Sreenidhi University." />
+    <meta name="twitter:image" content="https://sreenidhi-express-r87g.onrender.com/sreenidhi_express_logo.jpg" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -640,7 +651,7 @@ window.addEventListener('appinstalled', function () {
 
 ```javascript
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.7.3';
+const CACHE_NAME = 'sreenidhi-express-v20.7.5';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -2477,6 +2488,7 @@ export function createExtras(db) {
     addCol('students', 'grace_count', 'INTEGER NOT NULL DEFAULT 0');
     addCol('students', 'must_change_password', 'INTEGER NOT NULL DEFAULT 0');
     addCol('students', 'session_version', 'INTEGER NOT NULL DEFAULT 0');
+    addCol('students', 'parent_session_version', 'INTEGER NOT NULL DEFAULT 0');
     addCol('students', 'student_phone', "TEXT DEFAULT ''");
     addCol('students', 'student_phone_verified', 'INTEGER NOT NULL DEFAULT 0');
     addCol('students', 'parent_phone_verified', 'INTEGER NOT NULL DEFAULT 0');
@@ -2923,9 +2935,15 @@ export function createExtras(db) {
   const setPasswordHash = (roll, hash) => db.prepare('UPDATE students SET password_hash = ? WHERE roll_number = ?').run(hash, normalizeRoll(roll)).changes > 0;
   const updateStudentEmail = (roll, email) => db.prepare('UPDATE students SET email = ? WHERE roll_number = ?').run(String(email || '').trim().toLowerCase(), normalizeRoll(roll)).changes > 0;
   const getSessionVersion = (roll) => Number(getStudentRow(roll)?.session_version || 0);
+  const getParentSessionVersion = (roll) => Number(getStudentRow(roll)?.parent_session_version || 0);
   const isSessionCurrent = (roll, version) => getSessionVersion(roll) === Number(version || 0);
   const revokeStudentSessions = (roll) =>
     db.prepare('UPDATE students SET session_version = COALESCE(session_version, 0) + 1 WHERE roll_number = ?').run(normalizeRoll(roll)).changes > 0;
+  const revokeParentSessions = (roll) => {
+    const r = normalizeRoll(roll);
+    db.prepare("DELETE FROM telegram_link_codes WHERE roll_number = ? AND kind = 'PARENT'").run(r);
+    return db.prepare('UPDATE students SET parent_session_version = COALESCE(parent_session_version, 0) + 1 WHERE roll_number = ?').run(r).changes > 0;
+  };
   const touchLastActive = (roll) => db.prepare("UPDATE students SET last_active = ? WHERE roll_number = ?").run(new Date().toISOString().replace('T', ' ').slice(0, 19), normalizeRoll(roll));
 
   /** Create-only. Returns false (never overwrites) if the roll number already exists. */
@@ -3000,12 +3018,14 @@ export function createExtras(db) {
     return code;
   }
 
-  /** Parent-portal access code: 30 days, reusable on the parent's devices; generating a new one revokes the old ones. */
+  /** Parent-portal access code: 30 days, reusable on the parent's devices; generating a new one revokes old codes AND existing parent JWT sessions. */
   function createParentCode(roll) {
     return tx(() => {
-      db.prepare("DELETE FROM telegram_link_codes WHERE roll_number = ? AND kind = 'PARENT'").run(roll);
+      const r = normalizeRoll(roll);
+      db.prepare("DELETE FROM telegram_link_codes WHERE roll_number = ? AND kind = 'PARENT'").run(r);
+      db.prepare('UPDATE students SET parent_session_version = COALESCE(parent_session_version, 0) + 1 WHERE roll_number = ?').run(r);
       const code = crypto.randomBytes(5).toString('hex').toUpperCase();
-      db.prepare("INSERT INTO telegram_link_codes (code, roll_number, expires_at, kind) VALUES (?,?,?,'PARENT')").run(code, roll, Date.now() + 30 * 864e5);
+      db.prepare("INSERT INTO telegram_link_codes (code, roll_number, expires_at, kind) VALUES (?,?,?,'PARENT')").run(code, r, Date.now() + 30 * 864e5);
       return code;
     });
   }
@@ -3174,6 +3194,19 @@ export function createExtras(db) {
       WHERE UPPER(roll_number) = ? AND id > ? AND ${clause}
         AND event_type = 'NOT_COMING_OPT_OUT' AND datetime(timestamp) >= datetime(?) LIMIT 1`)
       .get(normalizeRoll(roll), boundary, ...args, istStart);
+  };
+
+  const undoOptOutToday = (roll, routeId) => {
+    const num = extractRouteNum(routeId);
+    if (num === null) return false;
+    const boundary = tripBoundary(num);
+    const { clause, args } = routeSqlMatches(num);
+    const istStart = getIstDayStartUtcIso();
+    const res = db.prepare(`DELETE FROM boarding_attendance
+      WHERE UPPER(roll_number) = ? AND id > ? AND ${clause}
+        AND event_type = 'NOT_COMING_OPT_OUT' AND datetime(timestamp) >= datetime(?)`)
+      .run(normalizeRoll(roll), boundary, ...args, istStart);
+    return res.changes > 0;
   };
 
   const getPendingStopStudentCount = (routeId, stopName) => {
@@ -4813,7 +4846,7 @@ export function createExtras(db) {
     return row?.driver_name || null;
   }
 
-  return { migrate, tx, getStudentRow, setPasswordHash, updateStudentEmail, touchLastActive, getSessionVersion, isSessionCurrent, revokeStudentSessions, createStudent, claimEvent, pruneEvents, recentCheckIn,
+  return { migrate, tx, getStudentRow, setPasswordHash, updateStudentEmail, touchLastActive, getSessionVersion, getParentSessionVersion, isSessionCurrent, revokeStudentSessions, revokeParentSessions, createStudent, claimEvent, pruneEvents, recentCheckIn,
     saveApplication, listApplications, getApplication, reviewApplication, createLinkCode, consumeLinkCode, createParentCode, redeemParentCode,
     setAbsence, isAbsent, listAbsences, countAbsencesForRoute, getAssignedStudentCount, listStudentsForRoute,
     getTripState, setTripState, recordTripSpeedSample, setMustChangePassword, clearMustChangePassword,
@@ -4822,7 +4855,7 @@ export function createExtras(db) {
     saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, saveDriverResetCode, verifyDriverResetCode, getDriverPinHash, getDriverSessionVersion, setDriverPinHash, listActivePasswordResetRequests,
     updateStudentPhone, saveUnverifiedStudentPhone, updateParentPhone, saveUnverifiedParentPhone, updateStudentPhoneVerified, updateParentPhoneVerified, logNotification, listNotifications,
     getNotificationPreferences, saveNotificationPreferences,
-    setStopTimer, getStopTimer, clearStopTimer, clearStopTimerIfNoPending, getPendingStopStudentCount, closeTripBoarding, isBoardedToday, isOptedOutToday,
+    setStopTimer, getStopTimer, clearStopTimer, clearStopTimerIfNoPending, getPendingStopStudentCount, closeTripBoarding, isBoardedToday, isOptedOutToday, undoOptOutToday,
     computeRouteOptimization, setRoutePlanLock, setClusterOverride, getRoutePlan,
     savePushSubscription, deletePushSubscription, listPushSubscriptions,
     recordStopSegmentDuration, getHistoricalSegmentMedians, bulkImportRiders, bulkImportRidersAsync,
@@ -4950,6 +4983,7 @@ setAccessTokenValidator((user) => {
     if (!row) return false;
     if (row.verification_status && row.verification_status !== 'VERIFIED') return false;
     if (row.session_version !== Number(user.sessionVersion || 0)) return false;
+    if (Number(row.parent_session_version || 0) !== Number(user.parentSessionVersion || 0)) return false;
     return true;
   }
   if (user.role !== 'STUDENT') return true;
@@ -5075,6 +5109,8 @@ const loginKey = (req) => {
 };
 const loginLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 8 : 100, key: loginKey, message: 'Too many attempts. Try again in 15 minutes.' });
 const ipLoginLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 300 : 500 }); // blunt IP-wide cap against credential stuffing (300 in prod for campus Wi-Fi & CGNAT)
+const registerLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 50 : 100, message: 'Too many registration attempts. Please try again in 15 minutes.' });
+const driverBroadcastLimiter = rateLimit({ windowMs: 60_000, max: IS_PROD ? 12 : 100, key: (r) => r.user?.sub ?? r.ip, message: 'Too many broadcast updates. Wait a moment before sending another.' });
 const apiLimiter = rateLimit({ windowMs: 60_000, max: 240, key: (r) => r.user?.sub ?? r.ip });
 const telemetryLimiter = rateLimit({ windowMs: 60_000, max: 120, key: (r) => r.user?.sub ?? r.ip });
 const alertLimiter = rateLimit({ windowMs: 60_000, max: 10, key: (r) => r.user?.sub ?? r.ip, message: 'Alert rate limit reached' });
@@ -5179,7 +5215,7 @@ app.get('/api/tiles/:theme/:z/:x/:y', tileLimiter, async (req, res) => {
 app.get('/api/health', (req, res) => res.json({ status: 'ONLINE', tursoSync: getTursoSyncStatus() }));
 
 /* ---------------- authentication ---------------- */
-app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
+app.post('/api/students/register', ipLoginLimiter, registerLimiter, async (req, res) => {
   const rollNumber = str(req.body?.rollNumber, 20, 'rollNumber').trim().toUpperCase();
   if (!/^[0-9A-Z-]{4,20}$/.test(rollNumber)) {
     throw new HttpError(400, 'Please enter a valid Roll Number or Faculty ID (letters, numbers, hyphen).');
@@ -5527,8 +5563,16 @@ app.post('/api/driver/reset-password', authLimiter, async (req, res) => {
 });
 
 // Parent portal: the student generates a 30-day code in their app and shares it. The token is scoped to that one ward.
-app.post('/api/students/me/parent-access-code', requireRole('STUDENT'), alertLimiter, (req, res) =>
-  res.json({ code: extras.createParentCode(req.user.sub), expiresInDays: 30 }));
+app.post('/api/students/me/parent-access-code', requireRole('STUDENT'), alertLimiter, (req, res) => {
+  const code = extras.createParentCode(req.user.sub);
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 250);
+  res.json({ code, expiresInDays: 30, previousSessionsRevoked: true });
+});
+app.post('/api/students/me/parent-access-code/revoke', requireRole('STUDENT'), alertLimiter, (req, res) => {
+  extras.revokeParentSessions(req.user.sub);
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 250);
+  res.json({ success: true, revoked: true });
+});
 app.post('/api/parents/login', ipLoginLimiter, loginLimiter, (req, res) => {
   const code = str(req.body?.code, 20, 'code').trim();
   const roll = extras.redeemParentCode(code);
@@ -5556,6 +5600,7 @@ app.post('/api/parents/login', ipLoginLimiter, loginLimiter, (req, res) => {
         wardRoll: roll,
         routeId: ward.route_id,
         sessionVersion: extras.getSessionVersion(roll),
+        parentSessionVersion: extras.getParentSessionVersion(roll),
       },
       { ttlSec: Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600 }
     ),
@@ -5590,6 +5635,7 @@ app.post('/api/auth/refresh', requireAuth, apiLimiter, (req, res) => {
           ? { pickupStop: row.pickup_stop || claims.pickupStop }
           : {}),
         sessionVersion: row.session_version,
+        ...(u.role === 'PARENT' ? { parentSessionVersion: Number(row.parent_session_version || 0) } : {}),
       };
     }
   } else if (u.role === 'DRIVER' && u.routeId) {
@@ -6143,7 +6189,8 @@ app.post('/api/boarding/self-checkin', requireRole('STUDENT'), apiLimiter, (req,
   }
 
   const distanceMeters = haversineKm({ lat: bus.lat, lng: bus.lng }, { lat, lng }) * 1000;
-  if (distanceMeters > SELF_CHECKIN_RADIUS_M + accuracyM) {
+  const maxAllowedRadiusM = SELF_CHECKIN_RADIUS_M + Math.min(accuracyM, 40);
+  if (distanceMeters > maxAllowedRadiusM) {
     return res.status(403).json({
       success: false,
       code: 'OUTSIDE_BUS_RADIUS',
@@ -6897,7 +6944,7 @@ function toCsvString(headers, rows) {
   return [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n') + '\r\n';
 }
 
-app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
+app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), driverBroadcastLimiter, (req, res) => {
   const rId = req.user.role === 'ADMIN' && req.body?.routeId 
     ? normalizeRoute(req.body.routeId) 
     : normalizeRoute(req.user.routeId || 'route-51');
@@ -7022,7 +7069,7 @@ app.post('/api/bus/stop-dwell', requireRole('DRIVER'), telemetryLimiter, (req, r
   res.json({ success: true, flag: saved.flag, dwellSec: saved.dwellSec });
 });
 
-app.post('/api/bus/delay', requireRole('DRIVER', 'ADMIN'), (req, res) => {
+app.post('/api/bus/delay', requireRole('DRIVER', 'ADMIN'), driverBroadcastLimiter, (req, res) => {
   const rId = req.user.role === 'ADMIN' && req.body?.routeId 
     ? normalizeRoute(req.body.routeId) 
     : normalizeRoute(req.user.routeId || 'route-51');
@@ -7244,6 +7291,29 @@ app.post('/api/trips/opt-out', requireRole('STUDENT', 'DRIVER'), (req, res) => {
   res.json({ success: true, rollNumber: targetRoll, routeId: rId, note });
 });
 
+app.post('/api/trips/undo-opt-out', requireRole('STUDENT', 'DRIVER'), (req, res) => {
+  const isDriver = req.user.role === 'DRIVER';
+  const targetRoll = isDriver
+    ? str(req.body?.rollNumber, 24, 'rollNumber').trim().toUpperCase()
+    : req.user.sub;
+  const s = extras.getStudentRow(targetRoll);
+  if (!s) throw new HttpError(404, 'Student not found');
+  const rId = normalizeRoute(s.route_id);
+  if (isDriver && rId !== normalizeRoute(req.user.routeId)) {
+    return res.status(403).json({ success: false, error: 'Drivers can only undo opt-outs for students on their assigned route.' });
+  }
+  const undone = extras.undoOptOutToday(targetRoll, rId);
+  broadcast('STUDENT_OPT_OUT_UNDO', {
+    rollNumber: targetRoll,
+    studentName: s.name || targetRoll,
+    routeId: rId,
+    stopName: s.pickup_stop,
+    timestamp: Date.now(),
+  }, rId);
+  broadcastTripHeadcountUpdate(rId);
+  res.json({ success: true, undone, rollNumber: targetRoll, routeId: rId });
+});
+
 app.get('/api/bus/state/:routeId', requireAuth, (req, res) => {
   const rId = normalizeRoute(req.params.routeId);
   if (req.user.role !== 'ADMIN' && normalizeRoute(rId) !== normalizeRoute(req.user.routeId)) {
@@ -7269,11 +7339,8 @@ app.get('/api/bus/state/:routeId', requireAuth, (req, res) => {
   });
 });
 
-app.post('/api/admin/routes/:routeId/driver', requireRole('ADMIN', 'DRIVER'), apiLimiter, (req, res) => {
+app.post('/api/admin/routes/:routeId/driver', requireRole('ADMIN'), apiLimiter, (req, res) => {
   const rId = normalizeRoute(req.params.routeId);
-  if (req.user.role === 'DRIVER' && normalizeRoute(req.user.routeId) !== rId) {
-    throw new HttpError(403, 'Drivers can only update their assigned route');
-  }
   const driverName = str(req.body?.driverName, 80, 'driverName');
   const updated = extras.setRouteDriverName(rId, driverName);
   if (!updated) throw new HttpError(404, 'Unknown route');
@@ -7597,17 +7664,18 @@ app.get('/api/announcements', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'
   res.json({ success: true, announcements: extras.listAnnouncements(rId) });
 });
 
-app.post('/api/announcements', requireRole('ADMIN', 'DRIVER'), (req, res) => {
+app.post('/api/announcements', requireRole('ADMIN', 'DRIVER'), driverBroadcastLimiter, (req, res) => {
   const msg = str(req.body?.msg, 280, 'msg');
-  const rId = req.user.role === 'DRIVER' 
-    ? normalizeRoute(req.user.routeId || 'route-51') 
+  const isDriver = req.user.role === 'DRIVER';
+  const rId = isDriver
+    ? normalizeRoute(req.user.routeId || 'route-51')
     : (req.body?.routeId ? normalizeRoute(req.body.routeId) : 'ALL');
   const id = extras.createAnnouncement(rId, msg);
   extras.logNotification({
     recipient_type: 'ALL',
     route_id: rId,
-    category: 'EMERGENCY',
-    title: '📢 Transport Control Announcement',
+    category: isDriver ? 'INFO' : 'EMERGENCY',
+    title: isDriver ? 'Driver Route Update' : 'Transport Control Announcement',
     message: msg,
     channel: 'IN_APP_SMS',
     status: 'DELIVERED'
@@ -13175,6 +13243,186 @@ test('v20.7.3 full-audit fixes: normalizeRoute, numeric ID creation, null board-
   }
 });
 
+test('v20.7.4 UI polish & security loophole fixes: parent session revoke, admin-only driver swap, driver announcement scoping, undo-opt-out, capped self-checkin radius', async () => {
+  const extras = createExtras(db);
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const stuRoll = '26011TEST2074';
+  const prevState = extras.getTripState('route-51');
+  const prevLiveBus = liveBus.get('route-51');
+  try {
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+    const createRes = await fetch(`${base}/api/admin/students`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rollNumber: stuRoll,
+        name: 'Audit Rider 2074',
+        program: 'CSE',
+        routeId: 'route-51',
+        pickupStopId: 'Erragadda',
+        parentName: 'Parent 2074',
+        parentPhone: '+91 98765 02074',
+      }),
+    });
+    assert.equal(createRes.status, 201);
+    db.prepare('UPDATE students SET must_change_password = 0 WHERE roll_number = ?').run(stuRoll);
+
+    const stuToken = signToken({
+      sub: stuRoll,
+      rollNumber: stuRoll,
+      name: 'Audit Rider 2074',
+      role: 'STUDENT',
+      routeId: 'route-51',
+      sessionVersion: extras.getSessionVersion(stuRoll),
+    });
+
+    // 1. Parent code generation, login, and explicit revocation invalidating old PARENT JWTs while keeping STUDENT JWT valid
+    const genRes = await fetch(`${base}/api/students/me/parent-access-code`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
+    });
+    assert.equal(genRes.status, 200);
+    const genBody = await genRes.json();
+    assert.ok(genBody.code && String(genBody.code).length >= 6);
+    assert.equal(genBody.previousSessionsRevoked, true);
+
+    const parentLoginRes = await fetch(`${base}/api/parents/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: genBody.code }),
+    });
+    assert.equal(parentLoginRes.status, 200);
+    const parentLoginBody = await parentLoginRes.json();
+    assert.ok(parentLoginBody.token);
+
+    const parentMeBefore = await fetch(`${base}/api/students/me`, {
+      headers: { Authorization: `Bearer ${parentLoginBody.token}` },
+    });
+    assert.equal(parentMeBefore.status, 200);
+
+    const revokeRes = await fetch(`${base}/api/students/me/parent-access-code/revoke`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
+    });
+    assert.equal(revokeRes.status, 200);
+    const revokeBody = await revokeRes.json();
+    assert.equal(revokeBody.revoked, true);
+
+    const parentMeAfter = await fetch(`${base}/api/students/me`, {
+      headers: { Authorization: `Bearer ${parentLoginBody.token}` },
+    });
+    assert.equal(parentMeAfter.status, 401);
+
+    const studentMeAfter = await fetch(`${base}/api/students/me`, {
+      headers: { Authorization: `Bearer ${stuToken}` },
+    });
+    assert.equal(studentMeAfter.status, 200);
+
+    // 2. Driver cannot swap route driver name (ADMIN only -> 403 for DRIVER)
+    const driver51Token = signToken({
+      sub: 'driver-route-51',
+      name: 'Ram Chandra',
+      role: 'DRIVER',
+      routeId: 'route-51',
+      sessionVersion: extras.getDriverSessionVersion('route-51'),
+    });
+    const swapRes = await fetch(`${base}/api/admin/routes/route-51/driver`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ driverName: 'Spoofed Driver' }),
+    });
+    assert.equal(swapRes.status, 403);
+
+    // 3. Driver announcement uses Driver Route Update + INFO category (never Transport Control Announcement)
+    const msgText = 'Slow traffic near Uppal Circle v2074';
+    const annRes = await fetch(`${base}/api/announcements`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ msg: msgText }),
+    });
+    assert.equal(annRes.status, 200);
+    const notifRow = db.prepare(
+      `SELECT title, message, category FROM mobile_notifications WHERE route_id = 'route-51' AND message LIKE ? ORDER BY id DESC LIMIT 1`
+    ).get(`%${msgText}%`);
+    assert.ok(notifRow);
+    assert.equal(notifRow.title, 'Driver Route Update');
+    assert.equal(notifRow.category, 'INFO');
+
+    // 4. Driver opt-out + undo-opt-out flow & off-route 403 guard
+    const optOutRes = await fetch(`${base}/api/trips/opt-out`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: stuRoll, note: 'Driver marked not coming' }),
+    });
+    assert.equal(optOutRes.status, 200);
+    assert.equal(extras.isOptedOutToday(stuRoll, 'route-51'), true);
+
+    const driver14Token = signToken({
+      sub: 'driver-route-14',
+      name: 'Ramesh',
+      role: 'DRIVER',
+      routeId: 'route-14',
+      sessionVersion: extras.getDriverSessionVersion('route-14'),
+    });
+    const wrongUndoRes = await fetch(`${base}/api/trips/undo-opt-out`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver14Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: stuRoll }),
+    });
+    assert.equal(wrongUndoRes.status, 403);
+
+    const undoRes = await fetch(`${base}/api/trips/undo-opt-out`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: stuRoll }),
+    });
+    assert.equal(undoRes.status, 200);
+    const undoBody = await undoRes.json();
+    assert.equal(undoBody.undone, true);
+    assert.equal(extras.isOptedOutToday(stuRoll, 'route-51'), false);
+
+    // 5. Self check-in accuracy buffer capped at 40m (150 + 40 = 190m; 222m offset with 95m accuracy rejected)
+    extras.setTripState('route-51', true, 0, 0);
+    liveBus.set('route-51', {
+      lat: 17.4558,
+      lng: 78.4294,
+      speedKmh: 22,
+      heading: 90,
+      gps: true,
+      gpsSource: 'PHONE_GPS',
+      updatedAt: Date.now(),
+    });
+    const checkinRes = await fetch(`${base}/api/boarding/self-checkin`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 17.4578, lng: 78.4294, accuracyM: 95 }),
+    });
+    assert.equal(checkinRes.status, 403);
+    const checkinBody = await checkinRes.json();
+    assert.equal(checkinBody.code, 'OUTSIDE_BUS_RADIUS');
+
+    // 6. UI polish regression markers
+    const installModalSrc = fs.readFileSync('src/components/modals/InstallAppModal.tsx', 'utf8');
+    assert.ok(installModalSrc.includes('z-10'));
+    assert.ok(installModalSrc.includes('Escape'));
+    const loginPageSrc = fs.readFileSync('src/components/auth/StudentLoginPage.tsx', 'utf8');
+    assert.ok(loginPageSrc.includes('dark:from-indigo-950/85'));
+    assert.ok(loginPageSrc.includes('whitespace-nowrap'));
+  } finally {
+    if (prevLiveBus) liveBus.set('route-51', prevLiveBus);
+    else liveBus.delete('route-51');
+    extras.setTripState('route-51', Boolean(prevState?.running), prevState?.delayMinutes || 0, prevState?.headcount || 0);
+    server.closeAllConnections?.();
+    server.close();
+    db.prepare(`DELETE FROM mobile_notifications WHERE message LIKE '%Slow traffic near Uppal Circle v2074%'`).run();
+    db.prepare(`DELETE FROM announcements WHERE msg LIKE '%Slow traffic near Uppal Circle v2074%'`).run();
+    db.prepare('DELETE FROM absences WHERE roll_number = ?').run(stuRoll);
+    db.prepare('DELETE FROM boarding_attendance WHERE roll_number = ?').run(stuRoll);
+    db.prepare('DELETE FROM students WHERE roll_number = ?').run(stuRoll);
+  }
+});
+
 
 
 
@@ -15023,6 +15271,7 @@ export interface CommuteSimulationContextValue {
   triggerTenMinHeadsUp: () => void;
   triggerStopArrivalTimer: () => void;
   markStudentNotComing: (studentId: string, note?: string) => void;
+  undoStudentNotComing: (studentId: string) => void;
   simulateGateProximityBoarding: (studentId?: string) => void;
   simulatePhysicalIdScan: (queryOrStudentId?: string) => void;
   toggleDriverGpsDropFailover: (routeId?: string) => void;
@@ -16250,6 +16499,31 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       );
     },
     [students, activeStudentId, currentUser, activeRouteId, driverVoiceEnabled, appendNotification, pushToast],
+  );
+
+  const undoStudentNotComing = useCallback(
+    (studentId: string) => {
+      const stu = students.find((s) => s.id === studentId || s.rollNumber.toUpperCase() === studentId.toUpperCase());
+      if (!stu) return;
+      void excelService.undoOptOutStop(stu.routeId, stu.rollNumber || stu.id).then((ok) => {
+        if (!ok) {
+          pushToast('danger', 'Undo Failed', 'Could not revert skip status on server.');
+          return;
+        }
+        setStudents((prev) =>
+          prev.map((s) =>
+            s.id === stu.id
+              ? { ...s, boardingStatus: 'WAITING', notComingNote: undefined }
+              : s,
+          ),
+        );
+        if (stu.id === activeStudentId) {
+          setArrivalStage('IDLE');
+        }
+        pushToast('success', 'Skip Undone', `${stu.name} is back on the waiting list.`);
+      });
+    },
+    [students, activeStudentId, pushToast],
   );
 
   const performBoarding = useCallback(
@@ -17646,6 +17920,20 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
               setTwoMinCountdownSec(0);
             }
           }
+        } else if (statusEvt.type === 'STUDENT_OPT_OUT_UNDO') {
+          const roll = statusEvt.data?.rollNumber;
+          if (roll) {
+            setStudents((prev) =>
+              prev.map((s) =>
+                s.rollNumber.toUpperCase() === roll.toUpperCase() && s.boardingStatus === 'NOT_COMING'
+                  ? { ...s, boardingStatus: 'WAITING', notComingNote: undefined }
+                  : s
+              )
+            );
+            if (activeStudentRef.current?.rollNumber.toUpperCase() === roll.toUpperCase()) {
+              setArrivalStage('IDLE');
+            }
+          }
         } else if (statusEvt.type === 'route_plan_updated' || statusEvt.type === 'ROUTE_PLAN_UPDATED') {
           const plan = statusEvt.data?.plan || statusEvt.data;
           if (plan) applyOptimizationPlanRef.current(plan);
@@ -17910,6 +18198,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       triggerTenMinHeadsUp,
       triggerStopArrivalTimer,
       markStudentNotComing,
+      undoStudentNotComing,
       simulateGateProximityBoarding,
       simulatePhysicalIdScan,
       toggleDriverGpsDropFailover,
@@ -18007,6 +18296,7 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
       triggerTenMinHeadsUp,
       triggerStopArrivalTimer,
       markStudentNotComing,
+      undoStudentNotComing,
       simulateGateProximityBoarding,
       simulatePhysicalIdScan,
       toggleDriverGpsDropFailover,
@@ -18101,6 +18391,8 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  Mail,
+  Zap,
 } from 'lucide-react';
 import { useCommuteSimulation } from '../../context/useCommuteSimulation';
 import { INITIAL_BUS_FLEET } from '../../data/sreenidhiData';
@@ -18520,7 +18812,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 Sreenidhi Express
               </h2>
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Campus Bus Tracking • Helpline: +91 77999 56801
+                Campus Bus Tracking • Helpline:{' '}
+                <span className="whitespace-nowrap">+91 77999 56801</span>
               </p>
             </div>
           </div>
@@ -18559,9 +18852,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 setResetRequestedMsg(null);
                 setDriverResetFeedback(null);
               }}
-              className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
+              className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
                 selectedRole === 'PARENT'
-                  ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:bg-indigo-950/40 futuristic-tile-active'
+                  ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                   : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
               }`}
             >
@@ -18592,9 +18885,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
+            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'STUDENT'
-                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:bg-indigo-950/40 futuristic-tile-active'
+                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
           >
@@ -18624,9 +18917,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
+            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'DRIVER'
-                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:bg-indigo-950/40 futuristic-tile-active'
+                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
           >
@@ -18670,9 +18963,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
+            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'ADMIN'
-                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:bg-indigo-950/40 futuristic-tile-active'
+                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
           >
@@ -18883,13 +19176,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       setResetMethod('SELF_SERVICE');
                       setAuthError(null);
                     }}
-                    className={`rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
+                    className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
                       resetMethod === 'SELF_SERVICE'
                         ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
-                    ⚡ 24/7 Instant Reset
+                    <Zap className="h-3.5 w-3.5 shrink-0" />
+                    <span>Instant Reset</span>
                   </button>
                   <button
                     type="button"
@@ -18897,13 +19191,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       setResetMethod('CODE');
                       setAuthError(null);
                     }}
-                    className={`rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
+                    className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
                       resetMethod === 'CODE'
                         ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
-                    📧 6-Digit Email / Desk Code
+                    <Mail className="h-3.5 w-3.5 shrink-0" />
+                    <span>6-Digit Reset Code</span>
                   </button>
                 </div>
 
@@ -19353,7 +19648,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             <div>
               <div className="flex items-center justify-between">
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                  Driver 6-Digit PIN
+                  Driver PIN (6–12 chars)
                 </label>
                 <button
                   type="button"
@@ -20384,9 +20679,24 @@ export const StudentPortal: React.FC = () => {
       const code = await excelService.createParentAccessCode();
       if (code) {
         setParentLinkCode(code);
-        pushToast('success', 'Parent Access Code Generated', `Share code ${code} with your parents.`);
+        pushToast('success', 'Parent Access Code Generated', `New code ${code} ready. Previous parent codes and sessions were revoked.`);
       } else {
         pushToast('danger', 'Generation Failed', 'Could not generate parent access code.');
+      }
+    } finally {
+      setIsGeneratingParentCode(false);
+    }
+  };
+
+  const handleRevokeParentAccess = async () => {
+    setIsGeneratingParentCode(true);
+    try {
+      const ok = await excelService.revokeParentAccessCodes();
+      if (ok) {
+        setParentLinkCode(null);
+        pushToast('info', 'Parent Access Revoked', 'All active parent tracking codes and sessions have been signed out.');
+      } else {
+        pushToast('danger', 'Revoke Failed', 'Could not revoke parent access right now.');
       }
     } finally {
       setIsGeneratingParentCode(false);
@@ -20463,7 +20773,7 @@ export const StudentPortal: React.FC = () => {
           snap.gpsSource === 'PHONE_GPS' ||
           snap.gpsSource === 'CROWD_BACKUP' ||
           snap.isBackupGps;
-        if (!busHasLiveGps || accuracyM > 100 || distM > 150 + accuracyM) return;
+        if (!busHasLiveGps || accuracyM > 100 || distM > 150 + Math.min(accuracyM, 40)) return;
         const now = Date.now();
         if (now - autoCheckInCooldownRef.current < 15_000 || snap.isSelfCheckingIn) return;
         autoCheckInCooldownRef.current = now;
@@ -21409,14 +21719,24 @@ export const StudentPortal: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleGenerateParentCode}
-                  disabled={isGeneratingParentCode}
-                  className="electric-cta rounded-xl px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
-                >
-                  {isGeneratingParentCode ? 'Generating...' : parentLinkCode ? 'Refresh Code' : 'Generate Code'}
-                </button>
+                <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleGenerateParentCode}
+                    disabled={isGeneratingParentCode}
+                    className="electric-cta rounded-xl px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+                  >
+                    {isGeneratingParentCode ? 'Updating...' : parentLinkCode ? 'Refresh Code' : 'Generate Code'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleRevokeParentAccess()}
+                    disabled={isGeneratingParentCode}
+                    className="tactile-btn rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
+                  >
+                    Revoke Access
+                  </button>
+                </div>
               </div>
 
               {parentLinkCode && (
@@ -22053,6 +22373,7 @@ export const DriverConsole: React.FC = () => {
     tripDirection,
     setTripDirection,
     markStudentNotComing,
+    undoStudentNotComing,
   } = useCommuteSimulation();
 
   // Quick Tap Headcount Stepper State
@@ -23271,6 +23592,24 @@ export const DriverConsole: React.FC = () => {
                                             className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 min-h-[28px] text-[10px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
                                           >
                                             Skip
+                                          </button>
+                                        </div>
+                                      )}
+                                      {st.boardingStatus === 'NOT_COMING' && (
+                                        <div className="inline-flex items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => undoStudentNotComing(st.id)}
+                                            className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 min-h-[28px] text-[10px] font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-300 cursor-pointer"
+                                          >
+                                            Undo
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleCheckInIndividualStudent(st.id, st.name, stop.name)}
+                                            className="electric-cta rounded-lg px-3 py-1.5 min-h-[28px] text-[10px] font-bold text-white cursor-pointer"
+                                          >
+                                            Board
                                           </button>
                                         </div>
                                       )}
@@ -29483,6 +29822,13 @@ class ExcelService {
     } catch { return null; }
   }
 
+  public async revokeParentAccessCodes(): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/students/me/parent-access-code/revoke`, { method: 'POST', headers: this.authHeaders(), signal: AbortSignal.timeout(15000) });
+      return res.ok;
+    } catch { return false; }
+  }
+
   public async testParentNotification(rollNumber?: string): Promise<{ success: boolean; notification?: any; whatsappUrl?: string | null }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/notifications/parent-test`, {
@@ -30789,6 +31135,20 @@ class ExcelService {
         method: 'POST',
         headers: this.authHeaders(),
         body: JSON.stringify({ routeId, note, ...(rollNumber ? { rollNumber } : {}) }),
+        signal: AbortSignal.timeout(15000),
+      });
+      return r.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  public async undoOptOutStop(routeId: string, rollNumber?: string): Promise<boolean> {
+    try {
+      const r = await fetch(`${this.serverBaseUrl}/api/trips/undo-opt-out`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        body: JSON.stringify({ routeId, ...(rollNumber ? { rollNumber } : {}) }),
         signal: AbortSignal.timeout(15000),
       });
       return r.ok;
@@ -34417,7 +34777,7 @@ export const ApiKeyModal: React.FC = () => {
 **File Path:** `sreenidhi-express/src/components/modals/InstallAppModal.tsx`  
 
 ```tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Smartphone,
@@ -34449,16 +34809,28 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
   });
   const [installFeedback, setInstallFeedback] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-md animate-fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-md animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="install-app-modal-title"
     >
-      <div className="prismatic-card animate-panel-in relative w-full max-w-lg overflow-hidden rounded-3xl p-6 text-slate-900 dark:text-slate-100">
+      <div className="prismatic-card animate-panel-in relative w-full max-w-lg max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-3xl p-5 sm:p-6 text-slate-900 dark:text-slate-100">
         {/* Glow Highlights */}
         <div className="absolute -top-24 -left-24 h-48 w-48 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 h-48 w-48 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
@@ -34468,67 +34840,67 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
           type="button"
           onClick={onClose}
           aria-label="Close install guide"
-          className="absolute top-4 right-4 rounded-xl p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer"
+          className="absolute top-4 right-4 z-10 rounded-xl p-2 text-slate-500 hover:bg-indigo-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header */}
-        <div className="relative flex items-center gap-3.5 pb-5 border-b border-slate-200/75 dark:border-[#2E3646]">
+        <div className="relative flex items-center gap-3 pb-4 pr-10 border-b border-slate-200/75 dark:border-[#2E3646]">
           <SreenidhiLogo compact className="shrink-0" />
-          <div className="min-w-0 flex-1 pr-8">
-            <div className="flex items-center gap-2">
-              <h2 id="install-app-modal-title" className="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h2 id="install-app-modal-title" className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
                 Install Sreenidhi Express
               </h2>
-              <span className="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 border border-cyan-200 text-cyan-700 dark:bg-cyan-500/20 dark:border-cyan-500/30 dark:text-cyan-300">
+              <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 border border-cyan-200 text-cyan-700 dark:bg-cyan-500/20 dark:border-cyan-500/30 dark:text-cyan-300">
                 PWA / APP
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Add to your Home Screen for instant offline GPS tracking
             </p>
           </div>
         </div>
 
         {/* Platform Switcher Tabs */}
-        <div className="prismatic-subcard flex items-center gap-1.5 my-5 p-1 rounded-2xl">
+        <div className="prismatic-subcard flex items-center gap-1 my-4 sm:my-5 p-1 rounded-2xl">
           <button
             type="button"
             onClick={() => setActivePlatform('ANDROID')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               activePlatform === 'ANDROID'
                 ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            <Smartphone className="w-3.5 h-3.5" />
+            <Smartphone className="w-3.5 h-3.5 shrink-0" />
             <span>Android</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActivePlatform('IOS')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               activePlatform === 'IOS'
                 ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            <Apple className="w-3.5 h-3.5" />
+            <Apple className="w-3.5 h-3.5 shrink-0" />
             <span>iOS Safari</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActivePlatform('DESKTOP')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               activePlatform === 'DESKTOP'
                 ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            <Monitor className="w-3.5 h-3.5" />
+            <Monitor className="w-3.5 h-3.5 shrink-0" />
             <span>Desktop</span>
           </button>
         </div>

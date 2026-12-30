@@ -61,6 +61,7 @@ export function createExtras(db) {
     addCol('students', 'grace_count', 'INTEGER NOT NULL DEFAULT 0');
     addCol('students', 'must_change_password', 'INTEGER NOT NULL DEFAULT 0');
     addCol('students', 'session_version', 'INTEGER NOT NULL DEFAULT 0');
+    addCol('students', 'parent_session_version', 'INTEGER NOT NULL DEFAULT 0');
     addCol('students', 'student_phone', "TEXT DEFAULT ''");
     addCol('students', 'student_phone_verified', 'INTEGER NOT NULL DEFAULT 0');
     addCol('students', 'parent_phone_verified', 'INTEGER NOT NULL DEFAULT 0');
@@ -507,9 +508,15 @@ export function createExtras(db) {
   const setPasswordHash = (roll, hash) => db.prepare('UPDATE students SET password_hash = ? WHERE roll_number = ?').run(hash, normalizeRoll(roll)).changes > 0;
   const updateStudentEmail = (roll, email) => db.prepare('UPDATE students SET email = ? WHERE roll_number = ?').run(String(email || '').trim().toLowerCase(), normalizeRoll(roll)).changes > 0;
   const getSessionVersion = (roll) => Number(getStudentRow(roll)?.session_version || 0);
+  const getParentSessionVersion = (roll) => Number(getStudentRow(roll)?.parent_session_version || 0);
   const isSessionCurrent = (roll, version) => getSessionVersion(roll) === Number(version || 0);
   const revokeStudentSessions = (roll) =>
     db.prepare('UPDATE students SET session_version = COALESCE(session_version, 0) + 1 WHERE roll_number = ?').run(normalizeRoll(roll)).changes > 0;
+  const revokeParentSessions = (roll) => {
+    const r = normalizeRoll(roll);
+    db.prepare("DELETE FROM telegram_link_codes WHERE roll_number = ? AND kind = 'PARENT'").run(r);
+    return db.prepare('UPDATE students SET parent_session_version = COALESCE(parent_session_version, 0) + 1 WHERE roll_number = ?').run(r).changes > 0;
+  };
   const touchLastActive = (roll) => db.prepare("UPDATE students SET last_active = ? WHERE roll_number = ?").run(new Date().toISOString().replace('T', ' ').slice(0, 19), normalizeRoll(roll));
 
   /** Create-only. Returns false (never overwrites) if the roll number already exists. */
@@ -584,12 +591,14 @@ export function createExtras(db) {
     return code;
   }
 
-  /** Parent-portal access code: 30 days, reusable on the parent's devices; generating a new one revokes the old ones. */
+  /** Parent-portal access code: 30 days, reusable on the parent's devices; generating a new one revokes old codes AND existing parent JWT sessions. */
   function createParentCode(roll) {
     return tx(() => {
-      db.prepare("DELETE FROM telegram_link_codes WHERE roll_number = ? AND kind = 'PARENT'").run(roll);
+      const r = normalizeRoll(roll);
+      db.prepare("DELETE FROM telegram_link_codes WHERE roll_number = ? AND kind = 'PARENT'").run(r);
+      db.prepare('UPDATE students SET parent_session_version = COALESCE(parent_session_version, 0) + 1 WHERE roll_number = ?').run(r);
       const code = crypto.randomBytes(5).toString('hex').toUpperCase();
-      db.prepare("INSERT INTO telegram_link_codes (code, roll_number, expires_at, kind) VALUES (?,?,?,'PARENT')").run(code, roll, Date.now() + 30 * 864e5);
+      db.prepare("INSERT INTO telegram_link_codes (code, roll_number, expires_at, kind) VALUES (?,?,?,'PARENT')").run(code, r, Date.now() + 30 * 864e5);
       return code;
     });
   }
@@ -758,6 +767,19 @@ export function createExtras(db) {
       WHERE UPPER(roll_number) = ? AND id > ? AND ${clause}
         AND event_type = 'NOT_COMING_OPT_OUT' AND datetime(timestamp) >= datetime(?) LIMIT 1`)
       .get(normalizeRoll(roll), boundary, ...args, istStart);
+  };
+
+  const undoOptOutToday = (roll, routeId) => {
+    const num = extractRouteNum(routeId);
+    if (num === null) return false;
+    const boundary = tripBoundary(num);
+    const { clause, args } = routeSqlMatches(num);
+    const istStart = getIstDayStartUtcIso();
+    const res = db.prepare(`DELETE FROM boarding_attendance
+      WHERE UPPER(roll_number) = ? AND id > ? AND ${clause}
+        AND event_type = 'NOT_COMING_OPT_OUT' AND datetime(timestamp) >= datetime(?)`)
+      .run(normalizeRoll(roll), boundary, ...args, istStart);
+    return res.changes > 0;
   };
 
   const getPendingStopStudentCount = (routeId, stopName) => {
@@ -2397,7 +2419,7 @@ export function createExtras(db) {
     return row?.driver_name || null;
   }
 
-  return { migrate, tx, getStudentRow, setPasswordHash, updateStudentEmail, touchLastActive, getSessionVersion, isSessionCurrent, revokeStudentSessions, createStudent, claimEvent, pruneEvents, recentCheckIn,
+  return { migrate, tx, getStudentRow, setPasswordHash, updateStudentEmail, touchLastActive, getSessionVersion, getParentSessionVersion, isSessionCurrent, revokeStudentSessions, revokeParentSessions, createStudent, claimEvent, pruneEvents, recentCheckIn,
     saveApplication, listApplications, getApplication, reviewApplication, createLinkCode, consumeLinkCode, createParentCode, redeemParentCode,
     setAbsence, isAbsent, listAbsences, countAbsencesForRoute, getAssignedStudentCount, listStudentsForRoute,
     getTripState, setTripState, recordTripSpeedSample, setMustChangePassword, clearMustChangePassword,
@@ -2406,7 +2428,7 @@ export function createExtras(db) {
     saveOtp, verifyOtp, savePasswordResetCode, verifyPasswordResetCode, saveDriverResetCode, verifyDriverResetCode, getDriverPinHash, getDriverSessionVersion, setDriverPinHash, listActivePasswordResetRequests,
     updateStudentPhone, saveUnverifiedStudentPhone, updateParentPhone, saveUnverifiedParentPhone, updateStudentPhoneVerified, updateParentPhoneVerified, logNotification, listNotifications,
     getNotificationPreferences, saveNotificationPreferences,
-    setStopTimer, getStopTimer, clearStopTimer, clearStopTimerIfNoPending, getPendingStopStudentCount, closeTripBoarding, isBoardedToday, isOptedOutToday,
+    setStopTimer, getStopTimer, clearStopTimer, clearStopTimerIfNoPending, getPendingStopStudentCount, closeTripBoarding, isBoardedToday, isOptedOutToday, undoOptOutToday,
     computeRouteOptimization, setRoutePlanLock, setClusterOverride, getRoutePlan,
     savePushSubscription, deletePushSubscription, listPushSubscriptions,
     recordStopSegmentDuration, getHistoricalSegmentMedians, bulkImportRiders, bulkImportRidersAsync,

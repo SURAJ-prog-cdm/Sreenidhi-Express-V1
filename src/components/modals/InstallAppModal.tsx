@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Smartphone,
@@ -30,16 +30,28 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
   });
   const [installFeedback, setInstallFeedback] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-md animate-fade-in"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-md animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="install-app-modal-title"
     >
-      <div className="prismatic-card animate-panel-in relative w-full max-w-lg overflow-hidden rounded-3xl p-6 text-slate-900 dark:text-slate-100">
+      <div className="prismatic-card animate-panel-in relative w-full max-w-lg max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-3xl p-5 sm:p-6 text-slate-900 dark:text-slate-100">
         {/* Glow Highlights */}
         <div className="absolute -top-24 -left-24 h-48 w-48 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 h-48 w-48 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
@@ -49,67 +61,67 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
           type="button"
           onClick={onClose}
           aria-label="Close install guide"
-          className="absolute top-4 right-4 rounded-xl p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer"
+          className="absolute top-4 right-4 z-10 rounded-xl p-2 text-slate-500 hover:bg-indigo-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header */}
-        <div className="relative flex items-center gap-3.5 pb-5 border-b border-slate-200/75 dark:border-[#2E3646]">
+        <div className="relative flex items-center gap-3 pb-4 pr-10 border-b border-slate-200/75 dark:border-[#2E3646]">
           <SreenidhiLogo compact className="shrink-0" />
-          <div className="min-w-0 flex-1 pr-8">
-            <div className="flex items-center gap-2">
-              <h2 id="install-app-modal-title" className="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h2 id="install-app-modal-title" className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
                 Install Sreenidhi Express
               </h2>
-              <span className="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 border border-cyan-200 text-cyan-700 dark:bg-cyan-500/20 dark:border-cyan-500/30 dark:text-cyan-300">
+              <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 border border-cyan-200 text-cyan-700 dark:bg-cyan-500/20 dark:border-cyan-500/30 dark:text-cyan-300">
                 PWA / APP
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Add to your Home Screen for instant offline GPS tracking
             </p>
           </div>
         </div>
 
         {/* Platform Switcher Tabs */}
-        <div className="prismatic-subcard flex items-center gap-1.5 my-5 p-1 rounded-2xl">
+        <div className="prismatic-subcard flex items-center gap-1 my-4 sm:my-5 p-1 rounded-2xl">
           <button
             type="button"
             onClick={() => setActivePlatform('ANDROID')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               activePlatform === 'ANDROID'
                 ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            <Smartphone className="w-3.5 h-3.5" />
+            <Smartphone className="w-3.5 h-3.5 shrink-0" />
             <span>Android</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActivePlatform('IOS')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               activePlatform === 'IOS'
                 ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            <Apple className="w-3.5 h-3.5" />
+            <Apple className="w-3.5 h-3.5 shrink-0" />
             <span>iOS Safari</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActivePlatform('DESKTOP')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               activePlatform === 'DESKTOP'
                 ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
-            <Monitor className="w-3.5 h-3.5" />
+            <Monitor className="w-3.5 h-3.5 shrink-0" />
             <span>Desktop</span>
           </button>
         </div>

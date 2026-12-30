@@ -227,6 +227,13 @@ class ExcelService {
     } catch { return null; }
   }
 
+  public async revokeParentAccessCodes(): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.serverBaseUrl}/api/students/me/parent-access-code/revoke`, { method: 'POST', headers: this.authHeaders(), signal: AbortSignal.timeout(15000) });
+      return res.ok;
+    } catch { return false; }
+  }
+
   public async testParentNotification(rollNumber?: string): Promise<{ success: boolean; notification?: any; whatsappUrl?: string | null }> {
     try {
       const res = await fetch(`${this.serverBaseUrl}/api/notifications/parent-test`, {
@@ -1533,6 +1540,20 @@ class ExcelService {
         method: 'POST',
         headers: this.authHeaders(),
         body: JSON.stringify({ routeId, note, ...(rollNumber ? { rollNumber } : {}) }),
+        signal: AbortSignal.timeout(15000),
+      });
+      return r.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  public async undoOptOutStop(routeId: string, rollNumber?: string): Promise<boolean> {
+    try {
+      const r = await fetch(`${this.serverBaseUrl}/api/trips/undo-opt-out`, {
+        method: 'POST',
+        headers: this.authHeaders(),
+        body: JSON.stringify({ routeId, ...(rollNumber ? { rollNumber } : {}) }),
         signal: AbortSignal.timeout(15000),
       });
       return r.ok;

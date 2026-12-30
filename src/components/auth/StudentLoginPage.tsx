@@ -7,6 +7,8 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  Mail,
+  Zap,
 } from 'lucide-react';
 import { useCommuteSimulation } from '../../context/useCommuteSimulation';
 import { INITIAL_BUS_FLEET } from '../../data/sreenidhiData';
@@ -426,7 +428,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 Sreenidhi Express
               </h2>
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Campus Bus Tracking • Helpline: +91 77999 56801
+                Campus Bus Tracking • Helpline:{' '}
+                <span className="whitespace-nowrap">+91 77999 56801</span>
               </p>
             </div>
           </div>
@@ -465,9 +468,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 setResetRequestedMsg(null);
                 setDriverResetFeedback(null);
               }}
-              className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
+              className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
                 selectedRole === 'PARENT'
-                  ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:bg-indigo-950/40 futuristic-tile-active'
+                  ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                   : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
               }`}
             >
@@ -498,9 +501,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
+            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'STUDENT'
-                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:bg-indigo-950/40 futuristic-tile-active'
+                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
           >
@@ -530,9 +533,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
+            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'DRIVER'
-                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:bg-indigo-950/40 futuristic-tile-active'
+                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
           >
@@ -576,9 +579,9 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer ${
+            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'ADMIN'
-                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:bg-indigo-950/40 futuristic-tile-active'
+                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
           >
@@ -789,13 +792,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       setResetMethod('SELF_SERVICE');
                       setAuthError(null);
                     }}
-                    className={`rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
+                    className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
                       resetMethod === 'SELF_SERVICE'
                         ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
-                    ⚡ 24/7 Instant Reset
+                    <Zap className="h-3.5 w-3.5 shrink-0" />
+                    <span>Instant Reset</span>
                   </button>
                   <button
                     type="button"
@@ -803,13 +807,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       setResetMethod('CODE');
                       setAuthError(null);
                     }}
-                    className={`rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
+                    className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
                       resetMethod === 'CODE'
                         ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
-                    📧 6-Digit Email / Desk Code
+                    <Mail className="h-3.5 w-3.5 shrink-0" />
+                    <span>6-Digit Reset Code</span>
                   </button>
                 </div>
 
@@ -1259,7 +1264,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             <div>
               <div className="flex items-center justify-between">
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                  Driver 6-Digit PIN
+                  Driver PIN (6–12 chars)
                 </label>
                 <button
                   type="button"

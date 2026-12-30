@@ -104,6 +104,7 @@ setAccessTokenValidator((user) => {
     if (!row) return false;
     if (row.verification_status && row.verification_status !== 'VERIFIED') return false;
     if (row.session_version !== Number(user.sessionVersion || 0)) return false;
+    if (Number(row.parent_session_version || 0) !== Number(user.parentSessionVersion || 0)) return false;
     return true;
   }
   if (user.role !== 'STUDENT') return true;
@@ -229,6 +230,8 @@ const loginKey = (req) => {
 };
 const loginLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 8 : 100, key: loginKey, message: 'Too many attempts. Try again in 15 minutes.' });
 const ipLoginLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 300 : 500 }); // blunt IP-wide cap against credential stuffing (300 in prod for campus Wi-Fi & CGNAT)
+const registerLimiter = rateLimit({ windowMs: 15 * 60_000, max: IS_PROD ? 50 : 100, message: 'Too many registration attempts. Please try again in 15 minutes.' });
+const driverBroadcastLimiter = rateLimit({ windowMs: 60_000, max: IS_PROD ? 12 : 100, key: (r) => r.user?.sub ?? r.ip, message: 'Too many broadcast updates. Wait a moment before sending another.' });
 const apiLimiter = rateLimit({ windowMs: 60_000, max: 240, key: (r) => r.user?.sub ?? r.ip });
 const telemetryLimiter = rateLimit({ windowMs: 60_000, max: 120, key: (r) => r.user?.sub ?? r.ip });
 const alertLimiter = rateLimit({ windowMs: 60_000, max: 10, key: (r) => r.user?.sub ?? r.ip, message: 'Alert rate limit reached' });
@@ -333,7 +336,7 @@ app.get('/api/tiles/:theme/:z/:x/:y', tileLimiter, async (req, res) => {
 app.get('/api/health', (req, res) => res.json({ status: 'ONLINE', tursoSync: getTursoSyncStatus() }));
 
 /* ---------------- authentication ---------------- */
-app.post('/api/students/register', ipLoginLimiter, async (req, res) => {
+app.post('/api/students/register', ipLoginLimiter, registerLimiter, async (req, res) => {
   const rollNumber = str(req.body?.rollNumber, 20, 'rollNumber').trim().toUpperCase();
   if (!/^[0-9A-Z-]{4,20}$/.test(rollNumber)) {
     throw new HttpError(400, 'Please enter a valid Roll Number or Faculty ID (letters, numbers, hyphen).');
@@ -681,8 +684,16 @@ app.post('/api/driver/reset-password', authLimiter, async (req, res) => {
 });
 
 // Parent portal: the student generates a 30-day code in their app and shares it. The token is scoped to that one ward.
-app.post('/api/students/me/parent-access-code', requireRole('STUDENT'), alertLimiter, (req, res) =>
-  res.json({ code: extras.createParentCode(req.user.sub), expiresInDays: 30 }));
+app.post('/api/students/me/parent-access-code', requireRole('STUDENT'), alertLimiter, (req, res) => {
+  const code = extras.createParentCode(req.user.sub);
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 250);
+  res.json({ code, expiresInDays: 30, previousSessionsRevoked: true });
+});
+app.post('/api/students/me/parent-access-code/revoke', requireRole('STUDENT'), alertLimiter, (req, res) => {
+  extras.revokeParentSessions(req.user.sub);
+  scheduleTursoSnapshotUpload(db, DB_FILE_PATH, 250);
+  res.json({ success: true, revoked: true });
+});
 app.post('/api/parents/login', ipLoginLimiter, loginLimiter, (req, res) => {
   const code = str(req.body?.code, 20, 'code').trim();
   const roll = extras.redeemParentCode(code);
@@ -710,6 +721,7 @@ app.post('/api/parents/login', ipLoginLimiter, loginLimiter, (req, res) => {
         wardRoll: roll,
         routeId: ward.route_id,
         sessionVersion: extras.getSessionVersion(roll),
+        parentSessionVersion: extras.getParentSessionVersion(roll),
       },
       { ttlSec: Number(process.env.JWT_TTL_SECONDS) || 30 * 24 * 3600 }
     ),
@@ -744,6 +756,7 @@ app.post('/api/auth/refresh', requireAuth, apiLimiter, (req, res) => {
           ? { pickupStop: row.pickup_stop || claims.pickupStop }
           : {}),
         sessionVersion: row.session_version,
+        ...(u.role === 'PARENT' ? { parentSessionVersion: Number(row.parent_session_version || 0) } : {}),
       };
     }
   } else if (u.role === 'DRIVER' && u.routeId) {
@@ -1297,7 +1310,8 @@ app.post('/api/boarding/self-checkin', requireRole('STUDENT'), apiLimiter, (req,
   }
 
   const distanceMeters = haversineKm({ lat: bus.lat, lng: bus.lng }, { lat, lng }) * 1000;
-  if (distanceMeters > SELF_CHECKIN_RADIUS_M + accuracyM) {
+  const maxAllowedRadiusM = SELF_CHECKIN_RADIUS_M + Math.min(accuracyM, 40);
+  if (distanceMeters > maxAllowedRadiusM) {
     return res.status(403).json({
       success: false,
       code: 'OUTSIDE_BUS_RADIUS',
@@ -2051,7 +2065,7 @@ function toCsvString(headers, rows) {
   return [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n') + '\r\n';
 }
 
-app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), (req, res) => {
+app.post('/api/bus/trip', requireRole('DRIVER', 'ADMIN'), driverBroadcastLimiter, (req, res) => {
   const rId = req.user.role === 'ADMIN' && req.body?.routeId 
     ? normalizeRoute(req.body.routeId) 
     : normalizeRoute(req.user.routeId || 'route-51');
@@ -2176,7 +2190,7 @@ app.post('/api/bus/stop-dwell', requireRole('DRIVER'), telemetryLimiter, (req, r
   res.json({ success: true, flag: saved.flag, dwellSec: saved.dwellSec });
 });
 
-app.post('/api/bus/delay', requireRole('DRIVER', 'ADMIN'), (req, res) => {
+app.post('/api/bus/delay', requireRole('DRIVER', 'ADMIN'), driverBroadcastLimiter, (req, res) => {
   const rId = req.user.role === 'ADMIN' && req.body?.routeId 
     ? normalizeRoute(req.body.routeId) 
     : normalizeRoute(req.user.routeId || 'route-51');
@@ -2398,6 +2412,29 @@ app.post('/api/trips/opt-out', requireRole('STUDENT', 'DRIVER'), (req, res) => {
   res.json({ success: true, rollNumber: targetRoll, routeId: rId, note });
 });
 
+app.post('/api/trips/undo-opt-out', requireRole('STUDENT', 'DRIVER'), (req, res) => {
+  const isDriver = req.user.role === 'DRIVER';
+  const targetRoll = isDriver
+    ? str(req.body?.rollNumber, 24, 'rollNumber').trim().toUpperCase()
+    : req.user.sub;
+  const s = extras.getStudentRow(targetRoll);
+  if (!s) throw new HttpError(404, 'Student not found');
+  const rId = normalizeRoute(s.route_id);
+  if (isDriver && rId !== normalizeRoute(req.user.routeId)) {
+    return res.status(403).json({ success: false, error: 'Drivers can only undo opt-outs for students on their assigned route.' });
+  }
+  const undone = extras.undoOptOutToday(targetRoll, rId);
+  broadcast('STUDENT_OPT_OUT_UNDO', {
+    rollNumber: targetRoll,
+    studentName: s.name || targetRoll,
+    routeId: rId,
+    stopName: s.pickup_stop,
+    timestamp: Date.now(),
+  }, rId);
+  broadcastTripHeadcountUpdate(rId);
+  res.json({ success: true, undone, rollNumber: targetRoll, routeId: rId });
+});
+
 app.get('/api/bus/state/:routeId', requireAuth, (req, res) => {
   const rId = normalizeRoute(req.params.routeId);
   if (req.user.role !== 'ADMIN' && normalizeRoute(rId) !== normalizeRoute(req.user.routeId)) {
@@ -2423,11 +2460,8 @@ app.get('/api/bus/state/:routeId', requireAuth, (req, res) => {
   });
 });
 
-app.post('/api/admin/routes/:routeId/driver', requireRole('ADMIN', 'DRIVER'), apiLimiter, (req, res) => {
+app.post('/api/admin/routes/:routeId/driver', requireRole('ADMIN'), apiLimiter, (req, res) => {
   const rId = normalizeRoute(req.params.routeId);
-  if (req.user.role === 'DRIVER' && normalizeRoute(req.user.routeId) !== rId) {
-    throw new HttpError(403, 'Drivers can only update their assigned route');
-  }
   const driverName = str(req.body?.driverName, 80, 'driverName');
   const updated = extras.setRouteDriverName(rId, driverName);
   if (!updated) throw new HttpError(404, 'Unknown route');
@@ -2751,17 +2785,18 @@ app.get('/api/announcements', requireRole('STUDENT', 'PARENT', 'DRIVER', 'ADMIN'
   res.json({ success: true, announcements: extras.listAnnouncements(rId) });
 });
 
-app.post('/api/announcements', requireRole('ADMIN', 'DRIVER'), (req, res) => {
+app.post('/api/announcements', requireRole('ADMIN', 'DRIVER'), driverBroadcastLimiter, (req, res) => {
   const msg = str(req.body?.msg, 280, 'msg');
-  const rId = req.user.role === 'DRIVER' 
-    ? normalizeRoute(req.user.routeId || 'route-51') 
+  const isDriver = req.user.role === 'DRIVER';
+  const rId = isDriver
+    ? normalizeRoute(req.user.routeId || 'route-51')
     : (req.body?.routeId ? normalizeRoute(req.body.routeId) : 'ALL');
   const id = extras.createAnnouncement(rId, msg);
   extras.logNotification({
     recipient_type: 'ALL',
     route_id: rId,
-    category: 'EMERGENCY',
-    title: '📢 Transport Control Announcement',
+    category: isDriver ? 'INFO' : 'EMERGENCY',
+    title: isDriver ? 'Driver Route Update' : 'Transport Control Announcement',
     message: msg,
     channel: 'IN_APP_SMS',
     status: 'DELIVERED'

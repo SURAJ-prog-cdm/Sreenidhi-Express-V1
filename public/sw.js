@@ -1,5 +1,5 @@
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.7.3';
+const CACHE_NAME = 'sreenidhi-express-v20.7.5';
 const PRECACHE_URLS = [
   '/',
   '/index.html',

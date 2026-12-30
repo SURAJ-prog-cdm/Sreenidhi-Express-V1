@@ -3548,6 +3548,186 @@ test('v20.7.3 full-audit fixes: normalizeRoute, numeric ID creation, null board-
   }
 });
 
+test('v20.7.4 UI polish & security loophole fixes: parent session revoke, admin-only driver swap, driver announcement scoping, undo-opt-out, capped self-checkin radius', async () => {
+  const extras = createExtras(db);
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const stuRoll = '26011TEST2074';
+  const prevState = extras.getTripState('route-51');
+  const prevLiveBus = liveBus.get('route-51');
+  try {
+    const adminToken = signToken({ sub: 'admin@sreenidhi.edu.in', name: 'Admin', role: 'ADMIN' });
+    const createRes = await fetch(`${base}/api/admin/students`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rollNumber: stuRoll,
+        name: 'Audit Rider 2074',
+        program: 'CSE',
+        routeId: 'route-51',
+        pickupStopId: 'Erragadda',
+        parentName: 'Parent 2074',
+        parentPhone: '+91 98765 02074',
+      }),
+    });
+    assert.equal(createRes.status, 201);
+    db.prepare('UPDATE students SET must_change_password = 0 WHERE roll_number = ?').run(stuRoll);
+
+    const stuToken = signToken({
+      sub: stuRoll,
+      rollNumber: stuRoll,
+      name: 'Audit Rider 2074',
+      role: 'STUDENT',
+      routeId: 'route-51',
+      sessionVersion: extras.getSessionVersion(stuRoll),
+    });
+
+    // 1. Parent code generation, login, and explicit revocation invalidating old PARENT JWTs while keeping STUDENT JWT valid
+    const genRes = await fetch(`${base}/api/students/me/parent-access-code`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
+    });
+    assert.equal(genRes.status, 200);
+    const genBody = await genRes.json();
+    assert.ok(genBody.code && String(genBody.code).length >= 6);
+    assert.equal(genBody.previousSessionsRevoked, true);
+
+    const parentLoginRes = await fetch(`${base}/api/parents/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: genBody.code }),
+    });
+    assert.equal(parentLoginRes.status, 200);
+    const parentLoginBody = await parentLoginRes.json();
+    assert.ok(parentLoginBody.token);
+
+    const parentMeBefore = await fetch(`${base}/api/students/me`, {
+      headers: { Authorization: `Bearer ${parentLoginBody.token}` },
+    });
+    assert.equal(parentMeBefore.status, 200);
+
+    const revokeRes = await fetch(`${base}/api/students/me/parent-access-code/revoke`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
+    });
+    assert.equal(revokeRes.status, 200);
+    const revokeBody = await revokeRes.json();
+    assert.equal(revokeBody.revoked, true);
+
+    const parentMeAfter = await fetch(`${base}/api/students/me`, {
+      headers: { Authorization: `Bearer ${parentLoginBody.token}` },
+    });
+    assert.equal(parentMeAfter.status, 401);
+
+    const studentMeAfter = await fetch(`${base}/api/students/me`, {
+      headers: { Authorization: `Bearer ${stuToken}` },
+    });
+    assert.equal(studentMeAfter.status, 200);
+
+    // 2. Driver cannot swap route driver name (ADMIN only -> 403 for DRIVER)
+    const driver51Token = signToken({
+      sub: 'driver-route-51',
+      name: 'Ram Chandra',
+      role: 'DRIVER',
+      routeId: 'route-51',
+      sessionVersion: extras.getDriverSessionVersion('route-51'),
+    });
+    const swapRes = await fetch(`${base}/api/admin/routes/route-51/driver`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ driverName: 'Spoofed Driver' }),
+    });
+    assert.equal(swapRes.status, 403);
+
+    // 3. Driver announcement uses Driver Route Update + INFO category (never Transport Control Announcement)
+    const msgText = 'Slow traffic near Uppal Circle v2074';
+    const annRes = await fetch(`${base}/api/announcements`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ msg: msgText }),
+    });
+    assert.equal(annRes.status, 200);
+    const notifRow = db.prepare(
+      `SELECT title, message, category FROM mobile_notifications WHERE route_id = 'route-51' AND message LIKE ? ORDER BY id DESC LIMIT 1`
+    ).get(`%${msgText}%`);
+    assert.ok(notifRow);
+    assert.equal(notifRow.title, 'Driver Route Update');
+    assert.equal(notifRow.category, 'INFO');
+
+    // 4. Driver opt-out + undo-opt-out flow & off-route 403 guard
+    const optOutRes = await fetch(`${base}/api/trips/opt-out`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: stuRoll, note: 'Driver marked not coming' }),
+    });
+    assert.equal(optOutRes.status, 200);
+    assert.equal(extras.isOptedOutToday(stuRoll, 'route-51'), true);
+
+    const driver14Token = signToken({
+      sub: 'driver-route-14',
+      name: 'Ramesh',
+      role: 'DRIVER',
+      routeId: 'route-14',
+      sessionVersion: extras.getDriverSessionVersion('route-14'),
+    });
+    const wrongUndoRes = await fetch(`${base}/api/trips/undo-opt-out`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver14Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: stuRoll }),
+    });
+    assert.equal(wrongUndoRes.status, 403);
+
+    const undoRes = await fetch(`${base}/api/trips/undo-opt-out`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${driver51Token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rollNumber: stuRoll }),
+    });
+    assert.equal(undoRes.status, 200);
+    const undoBody = await undoRes.json();
+    assert.equal(undoBody.undone, true);
+    assert.equal(extras.isOptedOutToday(stuRoll, 'route-51'), false);
+
+    // 5. Self check-in accuracy buffer capped at 40m (150 + 40 = 190m; 222m offset with 95m accuracy rejected)
+    extras.setTripState('route-51', true, 0, 0);
+    liveBus.set('route-51', {
+      lat: 17.4558,
+      lng: 78.4294,
+      speedKmh: 22,
+      heading: 90,
+      gps: true,
+      gpsSource: 'PHONE_GPS',
+      updatedAt: Date.now(),
+    });
+    const checkinRes = await fetch(`${base}/api/boarding/self-checkin`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${stuToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 17.4578, lng: 78.4294, accuracyM: 95 }),
+    });
+    assert.equal(checkinRes.status, 403);
+    const checkinBody = await checkinRes.json();
+    assert.equal(checkinBody.code, 'OUTSIDE_BUS_RADIUS');
+
+    // 6. UI polish regression markers
+    const installModalSrc = fs.readFileSync('src/components/modals/InstallAppModal.tsx', 'utf8');
+    assert.ok(installModalSrc.includes('z-10'));
+    assert.ok(installModalSrc.includes('Escape'));
+    const loginPageSrc = fs.readFileSync('src/components/auth/StudentLoginPage.tsx', 'utf8');
+    assert.ok(loginPageSrc.includes('dark:from-indigo-950/85'));
+    assert.ok(loginPageSrc.includes('whitespace-nowrap'));
+  } finally {
+    if (prevLiveBus) liveBus.set('route-51', prevLiveBus);
+    else liveBus.delete('route-51');
+    extras.setTripState('route-51', Boolean(prevState?.running), prevState?.delayMinutes || 0, prevState?.headcount || 0);
+    server.closeAllConnections?.();
+    server.close();
+    db.prepare(`DELETE FROM mobile_notifications WHERE message LIKE '%Slow traffic near Uppal Circle v2074%'`).run();
+    db.prepare(`DELETE FROM announcements WHERE msg LIKE '%Slow traffic near Uppal Circle v2074%'`).run();
+    db.prepare('DELETE FROM absences WHERE roll_number = ?').run(stuRoll);
+    db.prepare('DELETE FROM boarding_attendance WHERE roll_number = ?').run(stuRoll);
+    db.prepare('DELETE FROM students WHERE roll_number = ?').run(stuRoll);
+  }
+});
+
 
 
 

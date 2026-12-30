@@ -531,9 +531,24 @@ export const StudentPortal: React.FC = () => {
       const code = await excelService.createParentAccessCode();
       if (code) {
         setParentLinkCode(code);
-        pushToast('success', 'Parent Access Code Generated', `Share code ${code} with your parents.`);
+        pushToast('success', 'Parent Access Code Generated', `New code ${code} ready. Previous parent codes and sessions were revoked.`);
       } else {
         pushToast('danger', 'Generation Failed', 'Could not generate parent access code.');
+      }
+    } finally {
+      setIsGeneratingParentCode(false);
+    }
+  };
+
+  const handleRevokeParentAccess = async () => {
+    setIsGeneratingParentCode(true);
+    try {
+      const ok = await excelService.revokeParentAccessCodes();
+      if (ok) {
+        setParentLinkCode(null);
+        pushToast('info', 'Parent Access Revoked', 'All active parent tracking codes and sessions have been signed out.');
+      } else {
+        pushToast('danger', 'Revoke Failed', 'Could not revoke parent access right now.');
       }
     } finally {
       setIsGeneratingParentCode(false);
@@ -610,7 +625,7 @@ export const StudentPortal: React.FC = () => {
           snap.gpsSource === 'PHONE_GPS' ||
           snap.gpsSource === 'CROWD_BACKUP' ||
           snap.isBackupGps;
-        if (!busHasLiveGps || accuracyM > 100 || distM > 150 + accuracyM) return;
+        if (!busHasLiveGps || accuracyM > 100 || distM > 150 + Math.min(accuracyM, 40)) return;
         const now = Date.now();
         if (now - autoCheckInCooldownRef.current < 15_000 || snap.isSelfCheckingIn) return;
         autoCheckInCooldownRef.current = now;
@@ -1556,14 +1571,24 @@ export const StudentPortal: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleGenerateParentCode}
-                  disabled={isGeneratingParentCode}
-                  className="electric-cta rounded-xl px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
-                >
-                  {isGeneratingParentCode ? 'Generating...' : parentLinkCode ? 'Refresh Code' : 'Generate Code'}
-                </button>
+                <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleGenerateParentCode}
+                    disabled={isGeneratingParentCode}
+                    className="electric-cta rounded-xl px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+                  >
+                    {isGeneratingParentCode ? 'Updating...' : parentLinkCode ? 'Refresh Code' : 'Generate Code'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleRevokeParentAccess()}
+                    disabled={isGeneratingParentCode}
+                    className="tactile-btn rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
+                  >
+                    Revoke Access
+                  </button>
+                </div>
               </div>
 
               {parentLinkCode && (

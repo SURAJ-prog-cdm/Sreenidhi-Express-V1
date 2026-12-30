@@ -68,6 +68,7 @@ export interface CommuteSimulationContextValue {
   triggerTenMinHeadsUp: () => void;
   triggerStopArrivalTimer: () => void;
   markStudentNotComing: (studentId: string, note?: string) => void;
+  undoStudentNotComing: (studentId: string) => void;
   simulateGateProximityBoarding: (studentId?: string) => void;
   simulatePhysicalIdScan: (queryOrStudentId?: string) => void;
   toggleDriverGpsDropFailover: (routeId?: string) => void;
