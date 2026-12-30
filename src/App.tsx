@@ -1,6 +1,7 @@
 import React, { useEffect, Suspense } from 'react';
 import { BatteryCharging, Monitor, Signal, Wifi, X, Moon, Sun, Smartphone } from 'lucide-react';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
+import { PortalShellSkeleton } from './components/common/Skeleton';
 import { ApiKeyModal } from './components/modals/ApiKeyModal';
 import { InstallAppModal } from './components/modals/InstallAppModal';
 import { StudentLoginPage } from './components/auth/StudentLoginPage';
@@ -21,17 +22,7 @@ const ParentPortal = React.lazy(() =>
 );
 const ENABLE_PARENT_PORTAL = import.meta.env.VITE_ENABLE_PARENT_PORTAL === 'true';
 
-const PortalLoadingSkeleton: React.FC = () => (
-  <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3.5 text-slate-600 dark:text-slate-300">
-    <div className="relative flex h-12 w-12 items-center justify-center">
-      <span className="absolute inset-0 animate-ping rounded-full bg-cyan-400/30" />
-      <div className="h-10 w-10 animate-spin rounded-full border-3 border-[#4F46E5] border-t-cyan-400 dark:border-indigo-400 dark:border-t-cyan-400" />
-    </div>
-    <span className="text-xs font-extrabold uppercase tracking-widest text-[#4F46E5] dark:text-indigo-300">
-      Loading live bus info...
-    </span>
-  </div>
-);
+const PortalLoadingSkeleton: React.FC = () => <PortalShellSkeleton />;
 
 const ActiveViewBody: React.FC = () => {
   const { activeView, currentUser, logoutUser } = useCommuteSimulation();

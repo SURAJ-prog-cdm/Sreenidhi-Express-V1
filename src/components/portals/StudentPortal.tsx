@@ -26,6 +26,7 @@ import { calculateStopEtaSeconds, getGoogleMapsLiveEta } from '../../services/ma
 import { haversineMeters, projectGpsOntoStops } from '../../services/corridorProjection';
 import { nativeDeviceService } from '../../services/nativeDeviceService';
 import { TechnicalFeedbackCard } from '../common/TechnicalFeedbackCard';
+import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
 import { PhoneOnboardingModal } from '../notifications/PhoneOnboardingModal';
 import { LiveTransitTracker } from '../notifications/LiveTransitTracker';
 import { MobileAlertCard } from '../notifications/MobileAlertCard';
@@ -1507,14 +1508,16 @@ export const StudentPortal: React.FC = () => {
                   Send an emergency SOS to the transport office?
                 </p>
                 <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleConfirmSos}
+                  <HoldToConfirmButton
+                    durationMs={1100}
+                    variant="danger"
                     disabled={isSendingSos}
-                    className="tactile-btn flex-1 rounded-xl bg-rose-600 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-rose-700 cursor-pointer"
-                  >
-                    {isSendingSos ? 'Dispatching SOS...' : 'Yes, Send SOS'}
-                  </button>
+                    label={isSendingSos ? 'Dispatching SOS...' : 'Hold to Send SOS'}
+                    holdingLabel="Keep holding for SOS…"
+                    confirmedLabel="SOS Sent"
+                    onConfirm={handleConfirmSos}
+                    className="flex-1 py-2.5 text-xs"
+                  />
                   <button
                     type="button"
                     onClick={() => setConfirmSos(false)}
@@ -1580,14 +1583,16 @@ export const StudentPortal: React.FC = () => {
                   >
                     {isGeneratingParentCode ? 'Updating...' : parentLinkCode ? 'Refresh Code' : 'Generate Code'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleRevokeParentAccess()}
+                  <HoldToConfirmButton
+                    durationMs={900}
+                    variant="danger"
                     disabled={isGeneratingParentCode}
-                    className="tactile-btn rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
-                  >
-                    Revoke Access
-                  </button>
+                    label="Revoke Access"
+                    holdingLabel="Keep holding…"
+                    confirmedLabel="Revoked"
+                    onConfirm={handleRevokeParentAccess}
+                    className="px-3 py-2 text-xs"
+                  />
                 </div>
               </div>
 

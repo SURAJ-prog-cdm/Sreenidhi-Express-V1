@@ -9,6 +9,7 @@ import {
   EyeOff,
   Mail,
   Zap,
+  Check,
 } from 'lucide-react';
 import { useCommuteSimulation } from '../../context/useCommuteSimulation';
 import { INITIAL_BUS_FLEET } from '../../data/sreenidhiData';
@@ -385,6 +386,53 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
     }
   };
 
+  // Real-time live inline validation state
+  const validBorder = 'border-emerald-400 focus:border-emerald-500 dark:border-emerald-500/70 dark:focus:border-emerald-400';
+  const defaultBorder = 'border-slate-200 focus:border-[#4F46E5] dark:border-[#2E3646]';
+  const warnBorder = 'border-amber-400 focus:border-amber-500 dark:border-amber-500/70';
+
+  const isParentCodeValid = parentCode.trim().length >= 6;
+  const isStudentRollValid = studentRoll.trim().length >= 4;
+  const isStudentPwdValid = studentPassword.length >= 1;
+  const isStudentLoginValid = isStudentRollValid && isStudentPwdValid;
+
+  const isRegRollValid = regRoll.trim().length >= 4;
+  const isRegNameValid = regName.trim().length >= 2;
+  const regEmailTrim = regEmail.trim();
+  const isRegEmailValid = regEmailTrim.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmailTrim);
+  const isRegEmailInvalid = regEmailTrim.length > 0 && !isRegEmailValid;
+  const isRegPhoneValid = Boolean(parseIndianPhone10(regPhone));
+  const isRegPhoneInvalid = regPhone.trim().length > 0 && !isRegPhoneValid;
+  const regParentTrim = regParentPhone.trim();
+  const isRegParentValid = regParentTrim.length > 0 && Boolean(parseIndianPhone10(regParentTrim));
+  const isRegParentInvalid = regParentTrim.length > 0 && !isRegParentValid;
+  const isRegPwdValid = regPassword.length >= 8;
+  const isRegStopValid = Boolean(regPickupStop.trim());
+  const isRegisterFormValid =
+    isRegRollValid &&
+    isRegNameValid &&
+    !isRegEmailInvalid &&
+    isRegPhoneValid &&
+    !isRegParentInvalid &&
+    isRegPwdValid &&
+    isRegStopValid;
+
+  const isResetRollValid = resetRoll.trim().length >= 4;
+  const isResetPhoneValid = Boolean(parseIndianPhone10(resetContact));
+  const isResetContactAnyValid =
+    isResetPhoneValid || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetContact.trim());
+  const isResetPwdValid = resetNewPassword.length >= 8;
+  const isResetMatch = resetConfirmPassword.length >= 8 && resetConfirmPassword === resetNewPassword;
+  const isResetMismatch = resetConfirmPassword.length > 0 && resetConfirmPassword !== resetNewPassword;
+  const isInstantResetValid =
+    isResetRollValid && isResetPhoneValid && Boolean(resetPickupStop.trim()) && isResetPwdValid && isResetMatch;
+  const isResetRequestValid = isResetRollValid && isResetContactAnyValid;
+  const isResetConfirmValid = resetCode.length === 6 && isResetPwdValid && isResetMatch;
+
+  const isDriverPinValid = driverPin.trim().length >= 6 && driverPin.trim().length <= 12;
+  const isAdminIdValid = adminId.trim().length >= 3;
+  const isAdminLoginValid = isAdminIdValid && adminPassword.length >= 1;
+
   return (
     <div className="mx-auto flex min-h-[85vh] w-full max-w-5xl flex-col justify-center px-1 sm:px-4 py-2 sm:py-6 antialiased">
       {/* Top Banner */}
@@ -468,11 +516,12 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 setResetRequestedMsg(null);
                 setDriverResetFeedback(null);
               }}
-              className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+              className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
                 selectedRole === 'PARENT'
                   ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                   : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
               }`}
+              style={{ ['--stagger-i' as string]: 0 }}
             >
               <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
                 <Users className="h-5 w-5 stroke-[2.2]" />
@@ -501,11 +550,12 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'STUDENT'
                 ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
+            style={{ ['--stagger-i' as string]: 1 }}
           >
             <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
               <GraduationCap className="h-5 w-5 stroke-[2.2]" />
@@ -533,11 +583,12 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'DRIVER'
                 ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
+            style={{ ['--stagger-i' as string]: 2 }}
           >
             <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
               <svg
@@ -579,11 +630,12 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'ADMIN'
                 ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
+            style={{ ['--stagger-i' as string]: 3 }}
           >
             <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
               <LayoutGrid className="h-5 w-5 stroke-[2.2]" />
@@ -624,14 +676,19 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                 Parent Access Code
               </label>
-              <input
-                type="text"
-                value={parentCode}
-                onChange={(e) => setParentCode(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                placeholder="Enter 10-character parent access code"
-                required
-              />
+              <div className="relative mt-1">
+                <input
+                  type="text"
+                  value={parentCode}
+                  onChange={(e) => setParentCode(e.target.value)}
+                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isParentCodeValid ? validBorder : defaultBorder}`}
+                  placeholder="Enter 10-character parent access code"
+                  required
+                />
+                {isParentCodeValid && (
+                  <Check aria-hidden="true" className="absolute right-3 top-2.5 h-4 w-4 text-emerald-500 animate-confirm-pop" />
+                )}
+              </div>
             </div>
             {IS_DEMO_MODE && (
               <div className="flex items-center justify-between rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300">
@@ -650,8 +707,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             </p>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
+              disabled={isSubmitting || !isParentCodeValid}
+              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <span>{isSubmitting ? 'Locating Bus...' : 'Track Child’s Bus'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -703,14 +760,19 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                     Roll Number / Faculty ID
                   </label>
-                  <input
-                    type="text"
-                    value={studentRoll}
-                    onChange={(e) => setStudentRoll(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                    placeholder="Enter your Roll Number or Faculty ID"
-                    required
-                  />
+                  <div className="relative mt-1">
+                    <input
+                      type="text"
+                      value={studentRoll}
+                      onChange={(e) => setStudentRoll(e.target.value)}
+                      className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isStudentRollValid ? validBorder : defaultBorder}`}
+                      placeholder="Enter your Roll Number or Faculty ID"
+                      required
+                    />
+                    {isStudentRollValid && (
+                      <Check aria-hidden="true" className="absolute right-3 top-2.5 h-4 w-4 text-emerald-500 animate-confirm-pop" />
+                    )}
+                  </div>
                 </div>
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -736,7 +798,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       type={showStudentPassword ? 'text' : 'password'}
                       value={studentPassword}
                       onChange={(e) => setStudentPassword(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                      className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isStudentPwdValid ? validBorder : defaultBorder}`}
                       placeholder="Enter your password"
                       required
                     />
@@ -776,8 +838,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 )}
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
+                  disabled={isSubmitting || !isStudentLoginValid}
+                  className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <span>{isSubmitting ? 'Signing In...' : 'Sign In as Student / Faculty'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -921,12 +983,27 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     </div>
                     <button
                       type="submit"
-                      disabled={isSubmitting}
-                      className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+                      disabled={isSubmitting || !isInstantResetValid}
+                      className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                       <span>{isSubmitting ? 'Verifying & Resetting...' : 'Reset Password Immediately'}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
+                    {resetNewPassword.length > 0 && !isResetPwdValid && (
+                      <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                        Password needs {8 - resetNewPassword.length} more character{8 - resetNewPassword.length === 1 ? '' : 's'}.
+                      </p>
+                    )}
+                    {isResetMismatch && (
+                      <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                        Passwords do not match yet.
+                      </p>
+                    )}
+                    {isResetMatch && (
+                      <p className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        <Check className="h-3.5 w-3.5" /> Passwords match
+                      </p>
+                    )}
                   </form>
                 ) : (
                   <>
@@ -964,8 +1041,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       </div>
                       <button
                         type="submit"
-                        disabled={isSubmitting}
-                        className="tactile-btn flex w-full items-center justify-center gap-2 rounded-xl border border-[#4F46E5]/30 bg-indigo-50 py-2 text-xs font-extrabold text-[#4F46E5] hover:bg-indigo-100 disabled:opacity-50 dark:border-cyan-500/30 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+                        disabled={isSubmitting || !isResetRequestValid}
+                        className="tactile-btn flex w-full items-center justify-center gap-2 rounded-xl border border-[#4F46E5]/30 bg-indigo-50 py-2 text-xs font-extrabold text-[#4F46E5] hover:bg-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed dark:border-cyan-500/30 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
                       >
                         <span>{isSubmitting ? 'Sending Code...' : 'Send 6-Digit Reset Code'}</span>
                       </button>
@@ -1022,12 +1099,22 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       </div>
                       <button
                         type="submit"
-                        disabled={isSubmitting}
-                        className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+                        disabled={isSubmitting || !isResetConfirmValid}
+                        className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
                         <span>{isSubmitting ? 'Updating Password...' : 'Update Password'}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
+                      {isResetMismatch && (
+                        <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                          Passwords do not match yet.
+                        </p>
+                      )}
+                      {isResetMatch && (
+                        <p className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                          <Check className="h-3.5 w-3.5" /> Passwords match
+                        </p>
+                      )}
                     </form>
                   </>
                 )}
@@ -1068,27 +1155,33 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       {regRiderType === 'FACULTY' ? 'Faculty ID' : 'Student Roll Number'}
                     </label>
-                    <input
-                      type="text"
-                      value={regRoll}
-                      onChange={(e) => setRegRoll(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder={regRiderType === 'FACULTY' ? 'Enter your Faculty ID' : 'Enter your Roll Number'}
-                      required
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type="text"
+                        value={regRoll}
+                        onChange={(e) => setRegRoll(e.target.value)}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegRollValid ? validBorder : defaultBorder}`}
+                        placeholder={regRiderType === 'FACULTY' ? 'Enter your Faculty ID' : 'Enter your Roll Number'}
+                        required
+                      />
+                      {isRegRollValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                    </div>
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       Full Name
                     </label>
-                    <input
-                      type="text"
-                      value={regName}
-                      onChange={(e) => setRegName(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="Your full name"
-                      required
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type="text"
+                        value={regName}
+                        onChange={(e) => setRegName(e.target.value)}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegNameValid ? validBorder : defaultBorder}`}
+                        placeholder="Your full name"
+                        required
+                      />
+                      {isRegNameValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                    </div>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1096,38 +1189,56 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       Email (Optional — for password reset)
                     </label>
-                    <input
-                      type="email"
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="name@sreenidhi.edu.in (optional)"
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type="email"
+                        value={regEmail}
+                        onChange={(e) => setRegEmail(e.target.value)}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegEmailValid ? validBorder : isRegEmailInvalid ? warnBorder : defaultBorder}`}
+                        placeholder="name@sreenidhi.edu.in (optional)"
+                      />
+                      {isRegEmailValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                    </div>
+                    {isRegEmailInvalid && (
+                      <p className="mt-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">Enter a valid email address</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       Mobile Number (10 digits)
                     </label>
-                    <input
-                      type="tel"
-                      value={regPhone}
-                      onChange={(e) => setRegPhone(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="9876543210"
-                      required
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type="tel"
+                        value={regPhone}
+                        onChange={(e) => setRegPhone(e.target.value)}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-mono font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegPhoneValid ? validBorder : isRegPhoneInvalid ? warnBorder : defaultBorder}`}
+                        placeholder="9876543210"
+                        required
+                      />
+                      {isRegPhoneValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                    </div>
+                    {isRegPhoneInvalid && (
+                      <p className="mt-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">Enter a valid 10-digit Indian mobile</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       {regRiderType === 'FACULTY' ? 'Emergency Contact (Optional)' : 'Parent Mobile (Optional — 10 digits)'}
                     </label>
-                    <input
-                      type="tel"
-                      value={regParentPhone}
-                      onChange={(e) => setRegParentPhone(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="9876543210 (optional)"
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type="tel"
+                        value={regParentPhone}
+                        onChange={(e) => setRegParentPhone(e.target.value)}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-mono font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegParentValid ? validBorder : isRegParentInvalid ? warnBorder : defaultBorder}`}
+                        placeholder="9876543210 (optional)"
+                      />
+                      {isRegParentValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                    </div>
+                    {isRegParentInvalid && (
+                      <p className="mt-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">10-digit number or leave blank</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
@@ -1147,15 +1258,31 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                     Password (at least 8 characters)
                   </label>
-                  <input
-                    type="password"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                    placeholder="Create a password"
-                    minLength={8}
-                    required
-                  />
+                  <div className="relative mt-1">
+                    <input
+                      type="password"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegPwdValid ? validBorder : regPassword.length > 0 ? warnBorder : defaultBorder}`}
+                      placeholder="Create a password"
+                      minLength={8}
+                      required
+                    />
+                    {isRegPwdValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                  </div>
+                  {regPassword.length > 0 && (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-[#2E3646]">
+                        <div
+                          className={`h-full transition-all duration-200 ${isRegPwdValid ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                          style={{ width: `${Math.min(100, (regPassword.length / 8) * 100)}%` }}
+                        />
+                      </div>
+                      <span className={`text-[10px] font-bold ${isRegPwdValid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                        {isRegPwdValid ? 'Ready' : `${regPassword.length}/8`}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
@@ -1219,8 +1346,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 </p>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
+                  disabled={isSubmitting || !isRegisterFormValid}
+                  className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <span>{isSubmitting ? 'Creating Account...' : 'Create Account'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -1277,15 +1404,18 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   Forgot PIN?
                 </button>
               </div>
-              <input
-                type="password"
-                maxLength={12}
-                value={driverPin}
-                onChange={(e) => setDriverPin(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-sm font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                placeholder="Enter Driver PIN (6–12 chars)"
-                required
-              />
+              <div className="relative mt-1">
+                <input
+                  type="password"
+                  maxLength={12}
+                  value={driverPin}
+                  onChange={(e) => setDriverPin(e.target.value)}
+                  className={`w-full rounded-xl border bg-white px-3 py-2.5 text-center text-sm font-mono font-bold tracking-widest text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isDriverPinValid ? validBorder : defaultBorder}`}
+                  placeholder="Enter Driver PIN (6–12 chars)"
+                  required
+                />
+                {isDriverPinValid && <Check aria-hidden="true" className="absolute right-3 top-2.5 h-4 w-4 text-emerald-500 animate-confirm-pop" />}
+              </div>
             </div>
             {IS_DEMO_MODE && (
               <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
@@ -1303,8 +1433,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             )}
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
+              disabled={isSubmitting || !isDriverPinValid}
+              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <span>{isSubmitting ? 'Signing In...' : 'Sign In as Driver'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -1448,14 +1578,17 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                 Admin ID / Email
               </label>
-              <input
-                type="text"
-                value={adminId}
-                onChange={(e) => setAdminId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                placeholder="Admin ID or official email"
-                required
-              />
+              <div className="relative mt-1">
+                <input
+                  type="text"
+                  value={adminId}
+                  onChange={(e) => setAdminId(e.target.value)}
+                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isAdminIdValid ? validBorder : defaultBorder}`}
+                  placeholder="Admin ID or official email"
+                  required
+                />
+                {isAdminIdValid && <Check aria-hidden="true" className="absolute right-3 top-2.5 h-4 w-4 text-emerald-500 animate-confirm-pop" />}
+              </div>
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
@@ -1466,7 +1599,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   type={showAdminPassword ? 'text' : 'password'}
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${adminPassword.length >= 1 ? validBorder : defaultBorder}`}
                   placeholder="Password"
                   required
                 />
@@ -1496,8 +1629,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             )}
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
+              disabled={isSubmitting || !isAdminLoginValid}
+              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <span>{isSubmitting ? 'Signing In...' : 'Sign In as Admin'}</span>
               <ArrowRight className="h-3.5 w-3.5" />

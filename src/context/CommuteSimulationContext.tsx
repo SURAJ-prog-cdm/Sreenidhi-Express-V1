@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   clearApiOverrides,
   loadEffectiveApiConfig,
@@ -476,7 +477,33 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     };
   }, []);
 
-  const toggleDark = useCallback(() => setIsDark((d) => !d), []);
+  const toggleDark = useCallback(() => {
+    const root = document.documentElement;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+    if (!prefersReduced && typeof doc.startViewTransition === 'function') {
+      doc.startViewTransition(() => {
+        flushSync(() => {
+          setIsDark((d) => {
+            const next = !d;
+            if (next) root.classList.add('dark');
+            else root.classList.remove('dark');
+            return next;
+          });
+        });
+      });
+      return;
+    }
+    if (!prefersReduced) {
+      root.classList.add('theme-transitioning');
+      window.setTimeout(() => root.classList.remove('theme-transitioning'), 320);
+    }
+    setIsDark((d) => !d);
+  }, []);
   const dismissToast = useCallback(() => setLatestToast(null), []);
   const dismissWakeUpBanner = useCallback(() => setWakeUpBannerStopName(null), []);
 

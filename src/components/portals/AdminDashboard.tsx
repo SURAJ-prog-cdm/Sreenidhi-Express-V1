@@ -26,6 +26,8 @@ import {
 import { useCommuteSimulation } from '../../context/useCommuteSimulation';
 import { MetroSchematicMap } from '../map/MetroSchematicMap';
 import { excelService } from '../../services/excelService';
+import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
+import { ReportListSkeleton } from '../common/Skeleton';
 
 const ENABLE_AREA_SKIPPING = import.meta.env.VITE_ENABLE_AREA_SKIPPING === 'true';
 
@@ -1076,6 +1078,13 @@ export const AdminDashboard: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {/* Live Loading Skeleton */}
+            {isReportLoading && (
+              <div className="mt-4">
+                <ReportListSkeleton rows={3} />
+              </div>
+            )}
 
             {/* 4 Compact KPI Summary Cards */}
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -2923,10 +2932,14 @@ export const AdminDashboard: React.FC = () => {
               >
                 Cancel
               </button>
-              <button
-                type="button"
+              <HoldToConfirmButton
+                durationMs={1000}
+                variant="danger"
                 disabled={deletingRoster}
-                onClick={async () => {
+                label={deletingRoster ? 'Removing...' : 'Hold to Remove'}
+                holdingLabel="Keep holding…"
+                confirmedLabel="Removed"
+                onConfirm={async () => {
                   setDeletingRoster(true);
                   const res = await excelService.adminDeleteStudent(confirmDeleteRoll.rollNumber);
                   setDeletingRoster(false);
@@ -2938,10 +2951,8 @@ export const AdminDashboard: React.FC = () => {
                     pushToast('danger', 'Remove Failed', res.message || 'Could not delete user.');
                   }
                 }}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
-              >
-                {deletingRoster ? 'Removing...' : 'Yes, Remove User'}
-              </button>
+                className="px-4 py-2 text-xs"
+              />
             </div>
           </div>
         </div>

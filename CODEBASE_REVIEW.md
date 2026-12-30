@@ -4,13 +4,13 @@
 > **Target Institution:** Sreenidhi Institute of Science and Technology (SNIST), Yamnampet, Ghatkesar, Hyderabad, Telangana 501301
 > **Target Reviewer:** Gemini Argon / Senior System Architect / Evaluation Committee
 > **Date of Compilation:** December 29, 2026
-> **Build Status:** Production Pilot Release / v20.7.5 Campus CGNAT, Auto-Check-In Cap Parity & Social Preview Fix (`registerLimiter` Raised to `50` / 15 min in Prod for Shared Campus Wi-Fi & CGNAT, `StudentPortal` Auto-Check-In Radius Aligned to `150 + Math.min(accuracyM, 40)` Matching Server, Absolute HTTPS `og:image` / `twitter:image` URLs in `index.html`, `package.json` & `sreenidhi-express-v20.7.5` SW Cache) — Verified (**80/80** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite + `tsc -b` Clean Build in `1.57s`, **0** Lint Errors)
+> **Build Status:** Production Pilot Release / v20.7.6 Hold-to-Confirm & Admin ID Parity Patch (`HoldToConfirmButton` Neutral `submitting` Phase + `onBlur={stopHold}` Without Premature Green Checkmark, `StudentLoginPage` `isAdminIdValid >= 3` Matching Server `3–80` Char Rule, `package.json` `20.7.6` & `sreenidhi-express-v20.7.6` SW Cache) — Verified (**80/80** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite + `tsc -b` Clean Build in `4.26s`, **0** Lint Errors on 59 Files)
 
 ---
 
 ## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit
 
-Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.7.4 releases, and the **v20.7.5 Targeted Production Polish Patch** (raised `registerLimiter` production cap from `10` to `50` per 15 min window for shared campus Wi-Fi and mobile CGNAT; aligned `StudentPortal` client auto-check-in radius check to `150 + Math.min(accuracyM, 40)` so GPS fixes between `190 m` and `250 m` no longer trigger silent `403`s; switched `og:image` and `twitter:image` in `index.html` to absolute HTTPS URLs for WhatsApp/social link previews; and bumped `package.json` and `public/sw.js` cache to `v20.7.5` / `sreenidhi-express-v20.7.5`), all tracked issues across Critical, High, Medium, and Low tiers are resolved and verified (**80/80** unit/regression tests passing, `npm run build` clean, **0** lint errors).
+Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.7.5 releases, Tactile UI Micro-Interactions update, and the **v20.7.6 Hold-to-Confirm & Admin ID Parity Patch** (replaced premature `confirmed` checkmark state in `HoldToConfirmButton.tsx` with a neutral `submitting` phase running `Promise.resolve().then(() => onConfirm())` and resetting to `idle` only in `.finally()`, plus `onBlur={stopHold}` so keyboard holds cancel cleanly when focus leaves; aligned `isAdminIdValid` in `StudentLoginPage.tsx` from `>= 4` to `>= 3` to match server `POST /api/admin/admins` `3–80` char validation; and bumped `package.json` to `20.7.6` and `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.6`), all tracked issues across Critical, High, Medium, and Low tiers are resolved and verified (**80/80** unit/regression tests passing, `npm run build` clean, **0** lint errors across 59 files).
 
 ### Summary Audit Matrix:
 
@@ -152,6 +152,8 @@ Following the rigorous static architecture, HOD pre-pilot review, Prismatic Dayl
 | **134** | **P0/P1/P2** | v20.7.3 Full-Audit Cross-Category Hardening | **Backend Route Normalization, Isolated Firebase Sync, `PHONE_GPS` Parity, Modal A11y, SW `v20.7.3` & Android Foreground Location**: Aligned `normalizeRoute`/`extractRouteNum`, pinned `STUDENT` event routes, fixed secret rate-limit key, flexible numeric/dash faculty IDs, server-clock check-in & 30s dwell dedupe, empty-route SSE isolation, null `board-stop` & zero rating guards; scoped `firebaseSyncService` to `transitpulse-sync`; fixed slow-congestion & destination ETA, offline queue JSON/UTF-8 handling, GPS speed commit order, and Context online breadcrumb flush; added `PHONE_GPS` support & UI/a11y fixes across `StudentPortal`, `ParentPortal`, `DriverConsole`, `AdminDashboard`, `MetroSchematicMap`, `StudentLoginPage`, modals & drawers; bumped SW cache to `sreenidhi-express-v20.7.3` with PNG push badge & awaited cache puts; added `FOREGROUND_SERVICE_LOCATION`, hardened scripts, and Test #79 (**79/79** `npm test`, `npm run build`, **0** lint errors, `test:pilot`, `test:load`, `cap sync android`). | [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`server/security.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/security.js), [`server/dbExtras.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/dbExtras.js), [`src/types/transit.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/types/transit.ts), [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`android/app/src/main/AndroidManifest.xml`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/android/app/src/main/AndroidManifest.xml), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
 | **135** | **P0/P1/P2** | v20.7.4 Live UI Polish & Security Loophole Patch | **Parent Session Revocation, Admin-Only Driver Swap, Rate Limiters, Undo Skip, Self Check-In Cap & Live UI Fixes**: Added `parent_session_version` revocation + `POST /api/students/me/parent-access-code/revoke` + Student Portal `Revoke Access`; restricted `POST /api/admin/routes/:routeId/driver` to `ADMIN`; added `registerLimiter` & `driverBroadcastLimiter`; scoped driver `/api/announcements` to `Driver Route Update` (`INFO`); added `undoOptOutToday` + `POST /api/trips/undo-opt-out` + `STUDENT_OPT_OUT_UNDO` SSE + Driver Console `Undo` / `Board` recovery; capped `/api/boarding/self-checkin` `accuracyM` buffer to `40 m` (max `190 m`); fixed `InstallAppModal` (`z-10` close, `Escape`/backdrop dismiss, scroll & tab wrap), `StudentLoginPage` (dark-mode active card contrast, equal height, helpline wrap, reset icons, Driver PIN label), and Open Graph/Twitter meta tags in `index.html`; bumped `package.json` & `public/sw.js` to `v20.7.4`; removed duplicate method declarations in `src/services/excelService.ts`; and added Test #80 (**80/80** `npm test`, `npm run build`, **0** lint errors, **9/9** `test:pilot`, **50/50** `test:load`, `cap sync android`). | [`package.json`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/package.json), [`index.html`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/index.html), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`server/dbExtras.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/dbExtras.js), [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`src/services/excelService.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/services/excelService.ts), [`src/context/useCommuteSimulation.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/useCommuteSimulation.ts), [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`src/components/modals/InstallAppModal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/modals/InstallAppModal.tsx), [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
 | **136** | **P2** | v20.7.5 Campus CGNAT, Auto-Check-In Parity & OG Preview Fix | **Shared Wi-Fi Registration Cap, Client/Server Radius Parity & Absolute Preview URLs**: Raised `registerLimiter` production cap from `10` to `50` per 15 min window in `server/index.js`; aligned `StudentPortal.tsx` auto-check-in distance guard to `150 + Math.min(accuracyM, 40)` to match server `SELF_CHECKIN_RADIUS_M + Math.min(accuracyM, 40)`; updated `og:image` and `twitter:image` in `index.html` to `https://sreenidhi-express-r87g.onrender.com/sreenidhi_express_logo.jpg`; and bumped `package.json` to `20.7.5` and `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.5` (**80/80** `npm test`, `npm run build` clean in `1.57s`, **0** lint errors). | [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`index.html`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/index.html), [`package.json`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/package.json), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js) |
+| **137** | **P2/UX** | Tactile UI Micro-Interactions (`@ofuqlabs` Spec) | **Smooth Theme Switching, Shimmer Skeletons, Staggered Reveals, Reduced Motion, Live Form Validation & Hold-to-Confirm Critical Actions**: Added `::view-transition-*` + `.theme-transitioning` fallback, `.skeleton-shimmer`, `.stagger-item`, `.animate-confirm-pop`, and global `prefers-reduced-motion` rules in `src/index.css`; upgraded `toggleDark` with `startViewTransition` + `flushSync` in `CommuteSimulationContext.tsx`; added reusable `HoldToConfirmButton.tsx` (60fps `scaleX` fill, haptics, keyboard/pointer cancel, completion checkmark) wired to **End Bus Trip** (`DriverConsole.tsx`), **SOS** & **Revoke Access** (`StudentPortal.tsx`), and **Remove User Permanently** (`AdminDashboard.tsx`); added `Skeleton.tsx` (`PortalShellSkeleton` in `App.tsx`, `ReportListSkeleton` in `AdminDashboard.tsx`); added staggered role card reveals & real-time inline validation (emerald checks, borders, password progress/match hints, gated submit buttons) across all auth forms in `StudentLoginPage.tsx` (**80/80** `npm test`, `npm run build` clean in `5.57s`, **0** lint errors on 59 files). | [`src/index.css`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/index.css), [`src/components/common/HoldToConfirmButton.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/common/HoldToConfirmButton.tsx), [`src/components/common/Skeleton.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/common/Skeleton.tsx), [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`src/App.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/App.tsx), [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx) |
+| **138** | **P2** | v20.7.6 Hold-to-Confirm & Admin ID Parity Patch | **Pending `submitting` Phase, Keyboard `onBlur` Cancel, `isAdminIdValid >= 3` & SW `v20.7.6` Bump**: Updated `HoldToConfirmButton.tsx` to transition from `holding` to neutral `submitting` (`"Working…"`, `aria-busy`, re-trigger disabled) on 100% hold completion instead of flashing a premature confirmed checkmark before `onConfirm()` resolves, resetting to `idle` strictly in `.finally()` with unmount guard, and added `onBlur={stopHold}` for keyboard holds; lowered `isAdminIdValid` in `StudentLoginPage.tsx` from `>= 4` to `>= 3` to match server `POST /api/admin/admins` (`3–80` chars); and bumped `package.json` to `20.7.6` and `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.6` (**80/80** `npm test`, `npm run build` clean in `4.26s`, **0** lint errors on 59 files). | [`src/components/common/HoldToConfirmButton.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/common/HoldToConfirmButton.tsx), [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`package.json`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/package.json), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js) |
 
 ---
 
@@ -222,6 +224,8 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 57. [`scripts/test-all-portals.mjs`](#scriptstestallportalsmjs) — *All-5-portal login smoke test verifying HTTP/body pass assertions and exiting non-zero on failure.*
 58. [`android/app/src/main/AndroidManifest.xml`](#androidappsrcmainandroidmanifestxml) — *Android Capacitor application manifest with foreground location service permissions and strict backup disabled.*
 59. [`android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java`](#androidappsrcandroidtestjavacomgetcapacitormyappexampleinstrumentedtestjava) — *Android instrumentation package verification aligned to in.edu.suh.express.*
+61. [`src/components/common/Skeleton.tsx`](#srccomponentscommonskeletontsx) — *Layout-matched shimmer skeleton placeholders (SkeletonBlock, PortalShellSkeleton, ReportListSkeleton) with staggered entrance reveals.*
+60. [`src/components/common/HoldToConfirmButton.tsx`](#srccomponentscommonholdtoconfirmbuttontsx) — *Reusable accessible press-and-hold confirmation button with 60fps progress fill, haptics, keyboard support, cancel-on-leave, and completion checkmark.*
 
 ---
 
@@ -234,7 +238,7 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 {
   "name": "sreenidhi-express",
   "private": true,
-  "version": "20.7.5",
+  "version": "20.7.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -651,7 +655,7 @@ window.addEventListener('appinstalled', function () {
 
 ```javascript
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.7.5';
+const CACHE_NAME = 'sreenidhi-express-v20.7.6';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -1182,6 +1186,91 @@ self.addEventListener('notificationclick', (event) => {
 .animate-fade-in,
 .animate-in.fade-in {
   animation: fade-in 0.2s ease-out both;
+}
+
+/* Smooth Theme Switching (View Transitions API + fallback class) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: background-color 0.28s ease, color 0.24s ease, border-color 0.28s ease, box-shadow 0.28s ease !important;
+}
+
+/* Layout-Matched Skeleton Shimmer */
+@keyframes skeleton-sweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(226, 232, 240, 0.72) 25%,
+    rgba(241, 245, 249, 0.96) 50%,
+    rgba(226, 232, 240, 0.72) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-sweep 1.5s ease-in-out infinite;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(46, 54, 70, 0.65) 25%,
+    rgba(71, 85, 105, 0.62) 50%,
+    rgba(46, 54, 70, 0.65) 75%
+  );
+  background-size: 200% 100%;
+}
+
+/* Staggered Entrance Reveal */
+@keyframes stagger-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.stagger-item {
+  animation: stagger-rise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger-i, 0) * 55ms);
+}
+
+/* Hold-to-Confirm completion pop */
+@keyframes confirm-pop {
+  0% { transform: scale(0.94); }
+  55% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.animate-confirm-pop {
+  animation: confirm-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Respect user reduced-motion preferences globally */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-electric-sheen::after {
+    animation: none !important;
+    display: none;
+  }
 }
 
 ```
@@ -14927,6 +15016,7 @@ if (rootEl) {
 import React, { useEffect, Suspense } from 'react';
 import { BatteryCharging, Monitor, Signal, Wifi, X, Moon, Sun, Smartphone } from 'lucide-react';
 import { MobileBottomNav } from './components/common/MobileBottomNav';
+import { PortalShellSkeleton } from './components/common/Skeleton';
 import { ApiKeyModal } from './components/modals/ApiKeyModal';
 import { InstallAppModal } from './components/modals/InstallAppModal';
 import { StudentLoginPage } from './components/auth/StudentLoginPage';
@@ -14947,17 +15037,7 @@ const ParentPortal = React.lazy(() =>
 );
 const ENABLE_PARENT_PORTAL = import.meta.env.VITE_ENABLE_PARENT_PORTAL === 'true';
 
-const PortalLoadingSkeleton: React.FC = () => (
-  <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3.5 text-slate-600 dark:text-slate-300">
-    <div className="relative flex h-12 w-12 items-center justify-center">
-      <span className="absolute inset-0 animate-ping rounded-full bg-cyan-400/30" />
-      <div className="h-10 w-10 animate-spin rounded-full border-3 border-[#4F46E5] border-t-cyan-400 dark:border-indigo-400 dark:border-t-cyan-400" />
-    </div>
-    <span className="text-xs font-extrabold uppercase tracking-widest text-[#4F46E5] dark:text-indigo-300">
-      Loading live bus info...
-    </span>
-  </div>
-);
+const PortalLoadingSkeleton: React.FC = () => <PortalShellSkeleton />;
 
 const ActiveViewBody: React.FC = () => {
   const { activeView, currentUser, logoutUser } = useCommuteSimulation();
@@ -15387,6 +15467,7 @@ export function useCommuteSimulation(): CommuteSimulationContextValue {
 
 ```tsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   clearApiOverrides,
   loadEffectiveApiConfig,
@@ -15864,7 +15945,33 @@ export const CommuteSimulationProvider: React.FC<{ children: React.ReactNode }> 
     };
   }, []);
 
-  const toggleDark = useCallback(() => setIsDark((d) => !d), []);
+  const toggleDark = useCallback(() => {
+    const root = document.documentElement;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+    if (!prefersReduced && typeof doc.startViewTransition === 'function') {
+      doc.startViewTransition(() => {
+        flushSync(() => {
+          setIsDark((d) => {
+            const next = !d;
+            if (next) root.classList.add('dark');
+            else root.classList.remove('dark');
+            return next;
+          });
+        });
+      });
+      return;
+    }
+    if (!prefersReduced) {
+      root.classList.add('theme-transitioning');
+      window.setTimeout(() => root.classList.remove('theme-transitioning'), 320);
+    }
+    setIsDark((d) => !d);
+  }, []);
   const dismissToast = useCallback(() => setLatestToast(null), []);
   const dismissWakeUpBanner = useCallback(() => setWakeUpBannerStopName(null), []);
 
@@ -18393,6 +18500,7 @@ import {
   EyeOff,
   Mail,
   Zap,
+  Check,
 } from 'lucide-react';
 import { useCommuteSimulation } from '../../context/useCommuteSimulation';
 import { INITIAL_BUS_FLEET } from '../../data/sreenidhiData';
@@ -18769,6 +18877,53 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
     }
   };
 
+  // Real-time live inline validation state
+  const validBorder = 'border-emerald-400 focus:border-emerald-500 dark:border-emerald-500/70 dark:focus:border-emerald-400';
+  const defaultBorder = 'border-slate-200 focus:border-[#4F46E5] dark:border-[#2E3646]';
+  const warnBorder = 'border-amber-400 focus:border-amber-500 dark:border-amber-500/70';
+
+  const isParentCodeValid = parentCode.trim().length >= 6;
+  const isStudentRollValid = studentRoll.trim().length >= 4;
+  const isStudentPwdValid = studentPassword.length >= 1;
+  const isStudentLoginValid = isStudentRollValid && isStudentPwdValid;
+
+  const isRegRollValid = regRoll.trim().length >= 4;
+  const isRegNameValid = regName.trim().length >= 2;
+  const regEmailTrim = regEmail.trim();
+  const isRegEmailValid = regEmailTrim.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmailTrim);
+  const isRegEmailInvalid = regEmailTrim.length > 0 && !isRegEmailValid;
+  const isRegPhoneValid = Boolean(parseIndianPhone10(regPhone));
+  const isRegPhoneInvalid = regPhone.trim().length > 0 && !isRegPhoneValid;
+  const regParentTrim = regParentPhone.trim();
+  const isRegParentValid = regParentTrim.length > 0 && Boolean(parseIndianPhone10(regParentTrim));
+  const isRegParentInvalid = regParentTrim.length > 0 && !isRegParentValid;
+  const isRegPwdValid = regPassword.length >= 8;
+  const isRegStopValid = Boolean(regPickupStop.trim());
+  const isRegisterFormValid =
+    isRegRollValid &&
+    isRegNameValid &&
+    !isRegEmailInvalid &&
+    isRegPhoneValid &&
+    !isRegParentInvalid &&
+    isRegPwdValid &&
+    isRegStopValid;
+
+  const isResetRollValid = resetRoll.trim().length >= 4;
+  const isResetPhoneValid = Boolean(parseIndianPhone10(resetContact));
+  const isResetContactAnyValid =
+    isResetPhoneValid || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetContact.trim());
+  const isResetPwdValid = resetNewPassword.length >= 8;
+  const isResetMatch = resetConfirmPassword.length >= 8 && resetConfirmPassword === resetNewPassword;
+  const isResetMismatch = resetConfirmPassword.length > 0 && resetConfirmPassword !== resetNewPassword;
+  const isInstantResetValid =
+    isResetRollValid && isResetPhoneValid && Boolean(resetPickupStop.trim()) && isResetPwdValid && isResetMatch;
+  const isResetRequestValid = isResetRollValid && isResetContactAnyValid;
+  const isResetConfirmValid = resetCode.length === 6 && isResetPwdValid && isResetMatch;
+
+  const isDriverPinValid = driverPin.trim().length >= 6 && driverPin.trim().length <= 12;
+  const isAdminIdValid = adminId.trim().length >= 3;
+  const isAdminLoginValid = isAdminIdValid && adminPassword.length >= 1;
+
   return (
     <div className="mx-auto flex min-h-[85vh] w-full max-w-5xl flex-col justify-center px-1 sm:px-4 py-2 sm:py-6 antialiased">
       {/* Top Banner */}
@@ -18852,11 +19007,12 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 setResetRequestedMsg(null);
                 setDriverResetFeedback(null);
               }}
-              className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+              className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
                 selectedRole === 'PARENT'
                   ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                   : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
               }`}
+              style={{ ['--stagger-i' as string]: 0 }}
             >
               <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
                 <Users className="h-5 w-5 stroke-[2.2]" />
@@ -18885,11 +19041,12 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'STUDENT'
                 ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
+            style={{ ['--stagger-i' as string]: 1 }}
           >
             <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
               <GraduationCap className="h-5 w-5 stroke-[2.2]" />
@@ -18917,11 +19074,12 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'DRIVER'
                 ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
+            style={{ ['--stagger-i' as string]: 2 }}
           >
             <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
               <svg
@@ -18963,11 +19121,12 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
               selectedRole === 'ADMIN'
                 ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
                 : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
             }`}
+            style={{ ['--stagger-i' as string]: 3 }}
           >
             <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
               <LayoutGrid className="h-5 w-5 stroke-[2.2]" />
@@ -19008,14 +19167,19 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                 Parent Access Code
               </label>
-              <input
-                type="text"
-                value={parentCode}
-                onChange={(e) => setParentCode(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                placeholder="Enter 10-character parent access code"
-                required
-              />
+              <div className="relative mt-1">
+                <input
+                  type="text"
+                  value={parentCode}
+                  onChange={(e) => setParentCode(e.target.value)}
+                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isParentCodeValid ? validBorder : defaultBorder}`}
+                  placeholder="Enter 10-character parent access code"
+                  required
+                />
+                {isParentCodeValid && (
+                  <Check aria-hidden="true" className="absolute right-3 top-2.5 h-4 w-4 text-emerald-500 animate-confirm-pop" />
+                )}
+              </div>
             </div>
             {IS_DEMO_MODE && (
               <div className="flex items-center justify-between rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300">
@@ -19034,8 +19198,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             </p>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
+              disabled={isSubmitting || !isParentCodeValid}
+              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <span>{isSubmitting ? 'Locating Bus...' : 'Track Child’s Bus'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -19087,14 +19251,19 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                     Roll Number / Faculty ID
                   </label>
-                  <input
-                    type="text"
-                    value={studentRoll}
-                    onChange={(e) => setStudentRoll(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                    placeholder="Enter your Roll Number or Faculty ID"
-                    required
-                  />
+                  <div className="relative mt-1">
+                    <input
+                      type="text"
+                      value={studentRoll}
+                      onChange={(e) => setStudentRoll(e.target.value)}
+                      className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isStudentRollValid ? validBorder : defaultBorder}`}
+                      placeholder="Enter your Roll Number or Faculty ID"
+                      required
+                    />
+                    {isStudentRollValid && (
+                      <Check aria-hidden="true" className="absolute right-3 top-2.5 h-4 w-4 text-emerald-500 animate-confirm-pop" />
+                    )}
+                  </div>
                 </div>
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -19120,7 +19289,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       type={showStudentPassword ? 'text' : 'password'}
                       value={studentPassword}
                       onChange={(e) => setStudentPassword(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                      className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isStudentPwdValid ? validBorder : defaultBorder}`}
                       placeholder="Enter your password"
                       required
                     />
@@ -19160,8 +19329,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 )}
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
+                  disabled={isSubmitting || !isStudentLoginValid}
+                  className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <span>{isSubmitting ? 'Signing In...' : 'Sign In as Student / Faculty'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -19305,12 +19474,27 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     </div>
                     <button
                       type="submit"
-                      disabled={isSubmitting}
-                      className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+                      disabled={isSubmitting || !isInstantResetValid}
+                      className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                       <span>{isSubmitting ? 'Verifying & Resetting...' : 'Reset Password Immediately'}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
+                    {resetNewPassword.length > 0 && !isResetPwdValid && (
+                      <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                        Password needs {8 - resetNewPassword.length} more character{8 - resetNewPassword.length === 1 ? '' : 's'}.
+                      </p>
+                    )}
+                    {isResetMismatch && (
+                      <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                        Passwords do not match yet.
+                      </p>
+                    )}
+                    {isResetMatch && (
+                      <p className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        <Check className="h-3.5 w-3.5" /> Passwords match
+                      </p>
+                    )}
                   </form>
                 ) : (
                   <>
@@ -19348,8 +19532,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       </div>
                       <button
                         type="submit"
-                        disabled={isSubmitting}
-                        className="tactile-btn flex w-full items-center justify-center gap-2 rounded-xl border border-[#4F46E5]/30 bg-indigo-50 py-2 text-xs font-extrabold text-[#4F46E5] hover:bg-indigo-100 disabled:opacity-50 dark:border-cyan-500/30 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+                        disabled={isSubmitting || !isResetRequestValid}
+                        className="tactile-btn flex w-full items-center justify-center gap-2 rounded-xl border border-[#4F46E5]/30 bg-indigo-50 py-2 text-xs font-extrabold text-[#4F46E5] hover:bg-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed dark:border-cyan-500/30 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
                       >
                         <span>{isSubmitting ? 'Sending Code...' : 'Send 6-Digit Reset Code'}</span>
                       </button>
@@ -19406,12 +19590,22 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       </div>
                       <button
                         type="submit"
-                        disabled={isSubmitting}
-                        className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
+                        disabled={isSubmitting || !isResetConfirmValid}
+                        className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
                         <span>{isSubmitting ? 'Updating Password...' : 'Update Password'}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
+                      {isResetMismatch && (
+                        <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                          Passwords do not match yet.
+                        </p>
+                      )}
+                      {isResetMatch && (
+                        <p className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                          <Check className="h-3.5 w-3.5" /> Passwords match
+                        </p>
+                      )}
                     </form>
                   </>
                 )}
@@ -19452,27 +19646,33 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       {regRiderType === 'FACULTY' ? 'Faculty ID' : 'Student Roll Number'}
                     </label>
-                    <input
-                      type="text"
-                      value={regRoll}
-                      onChange={(e) => setRegRoll(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder={regRiderType === 'FACULTY' ? 'Enter your Faculty ID' : 'Enter your Roll Number'}
-                      required
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type="text"
+                        value={regRoll}
+                        onChange={(e) => setRegRoll(e.target.value)}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegRollValid ? validBorder : defaultBorder}`}
+                        placeholder={regRiderType === 'FACULTY' ? 'Enter your Faculty ID' : 'Enter your Roll Number'}
+                        required
+                      />
+                      {isRegRollValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                    </div>
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       Full Name
                     </label>
-                    <input
-                      type="text"
-                      value={regName}
-                      onChange={(e) => setRegName(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="Your full name"
-                      required
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type="text"
+                        value={regName}
+                        onChange={(e) => setRegName(e.target.value)}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegNameValid ? validBorder : defaultBorder}`}
+                        placeholder="Your full name"
+                        required
+                      />
+                      {isRegNameValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                    </div>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -19480,38 +19680,56 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       Email (Optional — for password reset)
                     </label>
-                    <input
-                      type="email"
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="name@sreenidhi.edu.in (optional)"
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type="email"
+                        value={regEmail}
+                        onChange={(e) => setRegEmail(e.target.value)}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegEmailValid ? validBorder : isRegEmailInvalid ? warnBorder : defaultBorder}`}
+                        placeholder="name@sreenidhi.edu.in (optional)"
+                      />
+                      {isRegEmailValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                    </div>
+                    {isRegEmailInvalid && (
+                      <p className="mt-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">Enter a valid email address</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       Mobile Number (10 digits)
                     </label>
-                    <input
-                      type="tel"
-                      value={regPhone}
-                      onChange={(e) => setRegPhone(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="9876543210"
-                      required
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type="tel"
+                        value={regPhone}
+                        onChange={(e) => setRegPhone(e.target.value)}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-mono font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegPhoneValid ? validBorder : isRegPhoneInvalid ? warnBorder : defaultBorder}`}
+                        placeholder="9876543210"
+                        required
+                      />
+                      {isRegPhoneValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                    </div>
+                    {isRegPhoneInvalid && (
+                      <p className="mt-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">Enter a valid 10-digit Indian mobile</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       {regRiderType === 'FACULTY' ? 'Emergency Contact (Optional)' : 'Parent Mobile (Optional — 10 digits)'}
                     </label>
-                    <input
-                      type="tel"
-                      value={regParentPhone}
-                      onChange={(e) => setRegParentPhone(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                      placeholder="9876543210 (optional)"
-                    />
+                    <div className="relative mt-1">
+                      <input
+                        type="tel"
+                        value={regParentPhone}
+                        onChange={(e) => setRegParentPhone(e.target.value)}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-mono font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegParentValid ? validBorder : isRegParentInvalid ? warnBorder : defaultBorder}`}
+                        placeholder="9876543210 (optional)"
+                      />
+                      {isRegParentValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                    </div>
+                    {isRegParentInvalid && (
+                      <p className="mt-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">10-digit number or leave blank</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
@@ -19531,15 +19749,31 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                     Password (at least 8 characters)
                   </label>
-                  <input
-                    type="password"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                    placeholder="Create a password"
-                    minLength={8}
-                    required
-                  />
+                  <div className="relative mt-1">
+                    <input
+                      type="password"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegPwdValid ? validBorder : regPassword.length > 0 ? warnBorder : defaultBorder}`}
+                      placeholder="Create a password"
+                      minLength={8}
+                      required
+                    />
+                    {isRegPwdValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
+                  </div>
+                  {regPassword.length > 0 && (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-[#2E3646]">
+                        <div
+                          className={`h-full transition-all duration-200 ${isRegPwdValid ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                          style={{ width: `${Math.min(100, (regPassword.length / 8) * 100)}%` }}
+                        />
+                      </div>
+                      <span className={`text-[10px] font-bold ${isRegPwdValid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                        {isRegPwdValid ? 'Ready' : `${regPassword.length}/8`}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
@@ -19603,8 +19837,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 </p>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
+                  disabled={isSubmitting || !isRegisterFormValid}
+                  className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <span>{isSubmitting ? 'Creating Account...' : 'Create Account'}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -19661,15 +19895,18 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   Forgot PIN?
                 </button>
               </div>
-              <input
-                type="password"
-                maxLength={12}
-                value={driverPin}
-                onChange={(e) => setDriverPin(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-sm font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                placeholder="Enter Driver PIN (6–12 chars)"
-                required
-              />
+              <div className="relative mt-1">
+                <input
+                  type="password"
+                  maxLength={12}
+                  value={driverPin}
+                  onChange={(e) => setDriverPin(e.target.value)}
+                  className={`w-full rounded-xl border bg-white px-3 py-2.5 text-center text-sm font-mono font-bold tracking-widest text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isDriverPinValid ? validBorder : defaultBorder}`}
+                  placeholder="Enter Driver PIN (6–12 chars)"
+                  required
+                />
+                {isDriverPinValid && <Check aria-hidden="true" className="absolute right-3 top-2.5 h-4 w-4 text-emerald-500 animate-confirm-pop" />}
+              </div>
             </div>
             {IS_DEMO_MODE && (
               <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
@@ -19687,8 +19924,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             )}
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
+              disabled={isSubmitting || !isDriverPinValid}
+              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <span>{isSubmitting ? 'Signing In...' : 'Sign In as Driver'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -19832,14 +20069,17 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                 Admin ID / Email
               </label>
-              <input
-                type="text"
-                value={adminId}
-                onChange={(e) => setAdminId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
-                placeholder="Admin ID or official email"
-                required
-              />
+              <div className="relative mt-1">
+                <input
+                  type="text"
+                  value={adminId}
+                  onChange={(e) => setAdminId(e.target.value)}
+                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isAdminIdValid ? validBorder : defaultBorder}`}
+                  placeholder="Admin ID or official email"
+                  required
+                />
+                {isAdminIdValid && <Check aria-hidden="true" className="absolute right-3 top-2.5 h-4 w-4 text-emerald-500 animate-confirm-pop" />}
+              </div>
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
@@ -19850,7 +20090,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   type={showAdminPassword ? 'text' : 'password'}
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${adminPassword.length >= 1 ? validBorder : defaultBorder}`}
                   placeholder="Password"
                   required
                 />
@@ -19880,8 +20120,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             )}
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
+              disabled={isSubmitting || !isAdminLoginValid}
+              className="electric-cta animate-electric-sheen flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <span>{isSubmitting ? 'Signing In...' : 'Sign In as Admin'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -20174,6 +20414,7 @@ import { calculateStopEtaSeconds, getGoogleMapsLiveEta } from '../../services/ma
 import { haversineMeters, projectGpsOntoStops } from '../../services/corridorProjection';
 import { nativeDeviceService } from '../../services/nativeDeviceService';
 import { TechnicalFeedbackCard } from '../common/TechnicalFeedbackCard';
+import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
 import { PhoneOnboardingModal } from '../notifications/PhoneOnboardingModal';
 import { LiveTransitTracker } from '../notifications/LiveTransitTracker';
 import { MobileAlertCard } from '../notifications/MobileAlertCard';
@@ -21655,14 +21896,16 @@ export const StudentPortal: React.FC = () => {
                   Send an emergency SOS to the transport office?
                 </p>
                 <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleConfirmSos}
+                  <HoldToConfirmButton
+                    durationMs={1100}
+                    variant="danger"
                     disabled={isSendingSos}
-                    className="tactile-btn flex-1 rounded-xl bg-rose-600 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-rose-700 cursor-pointer"
-                  >
-                    {isSendingSos ? 'Dispatching SOS...' : 'Yes, Send SOS'}
-                  </button>
+                    label={isSendingSos ? 'Dispatching SOS...' : 'Hold to Send SOS'}
+                    holdingLabel="Keep holding for SOS…"
+                    confirmedLabel="SOS Sent"
+                    onConfirm={handleConfirmSos}
+                    className="flex-1 py-2.5 text-xs"
+                  />
                   <button
                     type="button"
                     onClick={() => setConfirmSos(false)}
@@ -21728,14 +21971,16 @@ export const StudentPortal: React.FC = () => {
                   >
                     {isGeneratingParentCode ? 'Updating...' : parentLinkCode ? 'Refresh Code' : 'Generate Code'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleRevokeParentAccess()}
+                  <HoldToConfirmButton
+                    durationMs={900}
+                    variant="danger"
                     disabled={isGeneratingParentCode}
-                    className="tactile-btn rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
-                  >
-                    Revoke Access
-                  </button>
+                    label="Revoke Access"
+                    holdingLabel="Keep holding…"
+                    confirmedLabel="Revoked"
+                    onConfirm={handleRevokeParentAccess}
+                    className="px-3 py-2 text-xs"
+                  />
                 </div>
               </div>
 
@@ -22325,6 +22570,7 @@ import { nativeDeviceService } from '../../services/nativeDeviceService';
 import { calculateStopEtaSeconds, haversineKm } from '../../services/mapsService';
 import { projectGpsOntoStops } from '../../services/corridorProjection';
 import { TechnicalFeedbackCard } from '../common/TechnicalFeedbackCard';
+import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
 import type { RouteStop } from '../../types/transit';
 
 const ENABLE_AREA_SKIPPING = import.meta.env.VITE_ENABLE_AREA_SKIPPING === 'true';
@@ -23243,14 +23489,16 @@ export const DriverConsole: React.FC = () => {
                   End active trip now? Headcount will reset to 0 and live GPS tracking will stop.
                 </p>
                 <div className="flex gap-2">
-                  <button
-                    type="button"
+                  <HoldToConfirmButton
+                    durationMs={1000}
+                    variant="danger"
                     disabled={isTogglingTrip}
-                    onClick={() => void performToggleTrip()}
-                    className="tactile-btn flex-1 rounded-xl bg-rose-600 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
-                  >
-                    {isTogglingTrip ? 'Updating...' : 'Yes, End Trip'}
-                  </button>
+                    label={isTogglingTrip ? 'Updating...' : 'Hold to End Trip'}
+                    holdingLabel="Keep holding to end…"
+                    confirmedLabel="Trip Ended"
+                    onConfirm={performToggleTrip}
+                    className="flex-1 py-2.5 text-xs"
+                  />
                   <button
                     type="button"
                     onClick={() => setConfirmEndTrip(false)}
@@ -24048,6 +24296,8 @@ import {
 import { useCommuteSimulation } from '../../context/useCommuteSimulation';
 import { MetroSchematicMap } from '../map/MetroSchematicMap';
 import { excelService } from '../../services/excelService';
+import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
+import { ReportListSkeleton } from '../common/Skeleton';
 
 const ENABLE_AREA_SKIPPING = import.meta.env.VITE_ENABLE_AREA_SKIPPING === 'true';
 
@@ -25098,6 +25348,13 @@ export const AdminDashboard: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {/* Live Loading Skeleton */}
+            {isReportLoading && (
+              <div className="mt-4">
+                <ReportListSkeleton rows={3} />
+              </div>
+            )}
 
             {/* 4 Compact KPI Summary Cards */}
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -26945,10 +27202,14 @@ export const AdminDashboard: React.FC = () => {
               >
                 Cancel
               </button>
-              <button
-                type="button"
+              <HoldToConfirmButton
+                durationMs={1000}
+                variant="danger"
                 disabled={deletingRoster}
-                onClick={async () => {
+                label={deletingRoster ? 'Removing...' : 'Hold to Remove'}
+                holdingLabel="Keep holding…"
+                confirmedLabel="Removed"
+                onConfirm={async () => {
                   setDeletingRoster(true);
                   const res = await excelService.adminDeleteStudent(confirmDeleteRoll.rollNumber);
                   setDeletingRoster(false);
@@ -26960,10 +27221,8 @@ export const AdminDashboard: React.FC = () => {
                     pushToast('danger', 'Remove Failed', res.message || 'Could not delete user.');
                   }
                 }}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
-              >
-                {deletingRoster ? 'Removing...' : 'Yes, Remove User'}
-              </button>
+                className="px-4 py-2 text-xs"
+              />
             </div>
           </div>
         </div>
@@ -36179,5 +36438,286 @@ public class ExampleInstrumentedTest {
         assertEquals("in.edu.suh.express", appContext.getPackageName());
     }
 }
+
+```
+
+---
+
+## 60. `src/components/common/HoldToConfirmButton.tsx` <a id="srccomponentscommonholdtoconfirmbuttontsx"></a>
+
+**Description:** Reusable accessible press-and-hold confirmation button with 60fps progress fill, haptics, keyboard support, cancel-on-leave, and completion checkmark.  
+**File Path:** `sreenidhi-express/src/components/common/HoldToConfirmButton.tsx`  
+
+```tsx
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+
+export interface HoldToConfirmButtonProps {
+  onConfirm: () => void | Promise<void>;
+  label: string;
+  holdingLabel?: string;
+  submittingLabel?: string;
+  /** @deprecated Kept for caller compatibility; pending state uses submittingLabel until onConfirm resolves. */
+  confirmedLabel?: string;
+  durationMs?: number;
+  disabled?: boolean;
+  variant?: 'danger' | 'warning' | 'primary';
+  className?: string;
+  ariaLabel?: string;
+  icon?: React.ReactNode;
+}
+
+const VARIANT_CLASSES: Record<'danger' | 'warning' | 'primary', { base: string; fill: string; pending: string }> = {
+  danger: {
+    base: 'border border-rose-300/80 bg-rose-50 text-rose-700 hover:bg-rose-100/90 dark:border-rose-700/60 dark:bg-rose-950/55 dark:text-rose-200 dark:hover:bg-rose-950/80',
+    fill: 'bg-rose-600/95',
+    pending: 'border border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
+  },
+  warning: {
+    base: 'border border-amber-300/80 bg-amber-50 text-amber-800 hover:bg-amber-100/90 dark:border-amber-700/60 dark:bg-amber-950/55 dark:text-amber-200',
+    fill: 'bg-amber-600/95',
+    pending: 'border border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
+  },
+  primary: {
+    base: 'border border-indigo-300/80 bg-indigo-50 text-indigo-700 hover:bg-indigo-100/90 dark:border-indigo-700/60 dark:bg-indigo-950/55 dark:text-indigo-200',
+    fill: 'bg-[#4F46E5]',
+    pending: 'border border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
+  },
+};
+
+export const HoldToConfirmButton: React.FC<HoldToConfirmButtonProps> = ({
+  onConfirm,
+  label,
+  holdingLabel = 'Keep holding…',
+  submittingLabel = 'Working…',
+  durationMs = 950,
+  disabled = false,
+  variant = 'danger',
+  className = '',
+  ariaLabel,
+  icon,
+}) => {
+  const [phase, setPhase] = useState<'idle' | 'holding' | 'submitting'>('idle');
+  const [progress, setProgress] = useState(0);
+  const rafRef = useRef<number | null>(null);
+  const startRef = useRef<number>(0);
+  const firedRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  const stopHold = useCallback(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (!firedRef.current && mountedRef.current) {
+      setPhase('idle');
+      setProgress(0);
+    }
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const triggerConfirm = useCallback(() => {
+    if (firedRef.current) return;
+    firedRef.current = true;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    try {
+      navigator.vibrate?.([18, 35, 24]);
+    } catch {
+      // Haptics unavailable
+    }
+    setProgress(1);
+    setPhase('submitting');
+    Promise.resolve()
+      .then(() => onConfirm())
+      .finally(() => {
+        if (!mountedRef.current) return;
+        firedRef.current = false;
+        setPhase('idle');
+        setProgress(0);
+      });
+  }, [onConfirm]);
+
+  const startHold = useCallback(() => {
+    if (disabled || firedRef.current || phase !== 'idle') return;
+    try {
+      navigator.vibrate?.(10);
+    } catch {
+      // Haptics unavailable
+    }
+    setPhase('holding');
+    startRef.current = performance.now();
+
+    const tick = (now: number) => {
+      const pct = Math.min(1, (now - startRef.current) / durationMs);
+      setProgress(pct);
+      if (pct >= 1) {
+        triggerConfirm();
+        return;
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  }, [disabled, durationMs, phase, triggerConfirm]);
+
+  const colors = VARIANT_CLASSES[variant];
+  const isSubmitting = phase === 'submitting';
+  const isHolding = phase === 'holding';
+
+  return (
+    <button
+      type="button"
+      disabled={disabled || isSubmitting}
+      aria-busy={isSubmitting || undefined}
+      aria-label={ariaLabel || `${label} (press and hold)`}
+      title="Press and hold to confirm"
+      onPointerDown={(e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        startHold();
+      }}
+      onPointerUp={stopHold}
+      onPointerLeave={stopHold}
+      onPointerCancel={stopHold}
+      onBlur={stopHold}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+          e.preventDefault();
+          startHold();
+        }
+      }}
+      onKeyUp={(e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          stopHold();
+        }
+      }}
+      className={`relative select-none touch-none overflow-hidden rounded-xl font-extrabold transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-rose-500 disabled:opacity-60 cursor-pointer ${
+        isSubmitting ? colors.pending : colors.base
+      } ${isHolding ? 'scale-[0.985]' : ''} ${className}`}
+    >
+      {/* Filling progress track */}
+      {!isSubmitting && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 origin-left ${colors.fill}`}
+          style={{
+            transform: `scaleX(${progress})`,
+            transition: isHolding ? 'none' : 'transform 160ms ease-out',
+          }}
+        />
+      )}
+      <span
+        className={`relative z-10 flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+          isHolding && progress > 0.42 ? 'text-white' : ''
+        }`}
+      >
+        {isSubmitting ? (
+          <span>{submittingLabel}</span>
+        ) : (
+          <>
+            {icon}
+            <span>{isHolding ? holdingLabel : label}</span>
+          </>
+        )}
+      </span>
+    </button>
+  );
+};
+
+```
+
+---
+
+## 61. `src/components/common/Skeleton.tsx` <a id="srccomponentscommonskeletontsx"></a>
+
+**Description:** Layout-matched shimmer skeleton placeholders (SkeletonBlock, PortalShellSkeleton, ReportListSkeleton) with staggered entrance reveals.  
+**File Path:** `sreenidhi-express/src/components/common/Skeleton.tsx`  
+
+```tsx
+import React from 'react';
+
+export const SkeletonBlock: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <div aria-hidden="true" className={`skeleton-shimmer rounded-xl ${className}`} />
+);
+
+export const PortalShellSkeleton: React.FC = () => (
+  <div
+    role="status"
+    aria-live="polite"
+    aria-label="Loading live bus portal"
+    className="mx-auto w-full max-w-4xl space-y-4 px-3 py-4 sm:px-6 sm:py-6"
+  >
+    {/* Top Header Bar */}
+    <div className="prismatic-card stagger-item flex items-center justify-between gap-3 rounded-3xl p-4" style={{ ['--stagger-i' as string]: 0 }}>
+      <div className="flex items-center gap-3">
+        <SkeletonBlock className="h-10 w-10 rounded-2xl" />
+        <div className="space-y-2">
+          <SkeletonBlock className="h-3.5 w-32" />
+          <SkeletonBlock className="h-2.5 w-44" />
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <SkeletonBlock className="h-8 w-8 rounded-full" />
+        <SkeletonBlock className="h-8 w-20 rounded-xl" />
+      </div>
+    </div>
+
+    {/* Hero Telemetry Card */}
+    <div className="prismatic-card stagger-item space-y-4 rounded-3xl p-5" style={{ ['--stagger-i' as string]: 1 }}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="space-y-2">
+          <SkeletonBlock className="h-3 w-24" />
+          <SkeletonBlock className="h-7 w-40" />
+        </div>
+        <SkeletonBlock className="h-8 w-24 rounded-full" />
+      </div>
+      <div className="grid grid-cols-3 gap-2.5">
+        <SkeletonBlock className="h-16 rounded-2xl" />
+        <SkeletonBlock className="h-16 rounded-2xl" />
+        <SkeletonBlock className="h-16 rounded-2xl" />
+      </div>
+      <SkeletonBlock className="h-10 w-full rounded-xl" />
+    </div>
+
+    {/* Route Corridor Map Placeholder */}
+    <div className="prismatic-card stagger-item space-y-3 rounded-3xl p-5" style={{ ['--stagger-i' as string]: 2 }}>
+      <div className="flex items-center justify-between">
+        <SkeletonBlock className="h-3.5 w-36" />
+        <SkeletonBlock className="h-6 w-24 rounded-full" />
+      </div>
+      <SkeletonBlock className="h-40 w-full rounded-2xl" />
+    </div>
+
+    <span className="sr-only">Loading live bus info...</span>
+  </div>
+);
+
+export const ReportListSkeleton: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
+  <div role="status" aria-label="Loading report rows" className="space-y-2.5 py-2">
+    {Array.from({ length: rows }).map((_, i) => (
+      <div
+        key={i}
+        className="prismatic-subcard stagger-item flex items-center justify-between gap-3 rounded-2xl p-3"
+        style={{ ['--stagger-i' as string]: i }}
+      >
+        <div className="flex-1 space-y-2">
+          <SkeletonBlock className="h-3 w-1/3" />
+          <SkeletonBlock className="h-2.5 w-2/3" />
+        </div>
+        <SkeletonBlock className="h-6 w-16 rounded-full" />
+      </div>
+    ))}
+    <span className="sr-only">Loading report data...</span>
+  </div>
+);
 
 ```

@@ -322,3 +322,88 @@
 .animate-in.fade-in {
   animation: fade-in 0.2s ease-out both;
 }
+
+/* Smooth Theme Switching (View Transitions API + fallback class) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: background-color 0.28s ease, color 0.24s ease, border-color 0.28s ease, box-shadow 0.28s ease !important;
+}
+
+/* Layout-Matched Skeleton Shimmer */
+@keyframes skeleton-sweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(226, 232, 240, 0.72) 25%,
+    rgba(241, 245, 249, 0.96) 50%,
+    rgba(226, 232, 240, 0.72) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-sweep 1.5s ease-in-out infinite;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(46, 54, 70, 0.65) 25%,
+    rgba(71, 85, 105, 0.62) 50%,
+    rgba(46, 54, 70, 0.65) 75%
+  );
+  background-size: 200% 100%;
+}
+
+/* Staggered Entrance Reveal */
+@keyframes stagger-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.stagger-item {
+  animation: stagger-rise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger-i, 0) * 55ms);
+}
+
+/* Hold-to-Confirm completion pop */
+@keyframes confirm-pop {
+  0% { transform: scale(0.94); }
+  55% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.animate-confirm-pop {
+  animation: confirm-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Respect user reduced-motion preferences globally */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-electric-sheen::after {
+    animation: none !important;
+    display: none;
+  }
+}

@@ -30,6 +30,7 @@ import { nativeDeviceService } from '../../services/nativeDeviceService';
 import { calculateStopEtaSeconds, haversineKm } from '../../services/mapsService';
 import { projectGpsOntoStops } from '../../services/corridorProjection';
 import { TechnicalFeedbackCard } from '../common/TechnicalFeedbackCard';
+import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
 import type { RouteStop } from '../../types/transit';
 
 const ENABLE_AREA_SKIPPING = import.meta.env.VITE_ENABLE_AREA_SKIPPING === 'true';
@@ -948,14 +949,16 @@ export const DriverConsole: React.FC = () => {
                   End active trip now? Headcount will reset to 0 and live GPS tracking will stop.
                 </p>
                 <div className="flex gap-2">
-                  <button
-                    type="button"
+                  <HoldToConfirmButton
+                    durationMs={1000}
+                    variant="danger"
                     disabled={isTogglingTrip}
-                    onClick={() => void performToggleTrip()}
-                    className="tactile-btn flex-1 rounded-xl bg-rose-600 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
-                  >
-                    {isTogglingTrip ? 'Updating...' : 'Yes, End Trip'}
-                  </button>
+                    label={isTogglingTrip ? 'Updating...' : 'Hold to End Trip'}
+                    holdingLabel="Keep holding to end…"
+                    confirmedLabel="Trip Ended"
+                    onConfirm={performToggleTrip}
+                    className="flex-1 py-2.5 text-xs"
+                  />
                   <button
                     type="button"
                     onClick={() => setConfirmEndTrip(false)}
