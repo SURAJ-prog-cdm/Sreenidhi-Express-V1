@@ -113,7 +113,7 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
         {/* Drawer Header */}
         <div className="p-4 bg-white border-b border-slate-200/80 dark:bg-[#1A2130] dark:border-white/10 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#161B26] border border-white/10 border-t-2 border-t-[#E53C2E] flex items-center justify-center text-white">
+            <div className="w-10 h-10 rounded-2xl bg-[#161B26] border border-white/10 border-t-2 border-t-[#2563EB] flex items-center justify-center text-white">
               <MessageSquare className="w-5 h-5" />
             </div>
             <div>
@@ -229,7 +229,7 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
         {/* Footer simulation indicator */}
         <div className="p-3 bg-white border-t border-slate-200/80 dark:bg-[#1A2130] dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
           <span className="flex items-center space-x-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#E53C2E] animate-pulse"></span>
+            <span className="w-2 h-2 rounded-full bg-[#2563EB] animate-pulse"></span>
             <span>Real-time Transit Alert Gateway</span>
           </span>
           <span className="font-mono font-bold text-slate-900 dark:text-slate-200">Sreenidhi Express</span>

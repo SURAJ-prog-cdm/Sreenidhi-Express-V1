@@ -1,7 +1,7 @@
 {
   "name": "sreenidhi-express",
   "private": true,
-  "version": "20.7.7",
+  "version": "20.7.8",
   "type": "module",
   "scripts": {
     "dev": "vite",

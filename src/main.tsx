@@ -98,7 +98,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
             <button
               onClick={() => window.location.reload()}
               style={{
-                backgroundColor: '#E53C2E',
+                backgroundColor: '#2563EB',
                 color: '#fff',
                 border: 'none',
                 padding: '12px 24px',
@@ -107,7 +107,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 fontWeight: 600,
                 cursor: 'pointer',
                 width: '100%',
-                boxShadow: '0 6px 18px -8px rgba(229, 60, 46, 0.5)',
+                boxShadow: '0 6px 18px -8px rgba(37, 99, 235, 0.45)',
               }}
             >
               Reload Application

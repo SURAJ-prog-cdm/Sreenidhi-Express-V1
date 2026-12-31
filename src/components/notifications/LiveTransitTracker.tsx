@@ -117,13 +117,13 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/10">
         <div className="flex items-center space-x-3">
           <div className="relative">
-            <div className="w-10 h-10 rounded-2xl bg-[#E53C2E] flex items-center justify-center text-white shadow-none">
+            <div className="w-10 h-10 rounded-2xl bg-[#2563EB] flex items-center justify-center text-white shadow-none">
               <Bus className="w-5 h-5" />
             </div>
             {isTripStarted && (
               <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#E53C2E]"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2563EB] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#2563EB]"></span>
               </span>
             )}
           </div>
@@ -186,7 +186,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
                   <div
                     className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold ${
                       isActive
-                        ? 'bg-[#E53C2E] text-white shadow-xs animate-pulse'
+                        ? 'bg-[#2563EB] text-white shadow-xs animate-pulse'
                         : isCompleted
                         ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/60 dark:text-emerald-300 dark:border-emerald-600/40'
                         : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
@@ -207,7 +207,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
       {/* Footer Info Strip */}
       <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400">
-          <Radio className={`w-3.5 h-3.5 ${isTripStarted ? 'text-[#E53C2E] animate-pulse' : 'text-slate-400'}`} />
+          <Radio className={`w-3.5 h-3.5 ${isTripStarted ? 'text-[#2563EB] animate-pulse' : 'text-slate-400'}`} />
           <span>{isTripStarted ? 'Live GPS bus tracking is on' : 'Live GPS turns on automatically when driver starts trip'}</span>
         </div>
         <div className="flex items-center space-x-2">

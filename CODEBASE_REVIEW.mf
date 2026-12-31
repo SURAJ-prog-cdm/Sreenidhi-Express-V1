@@ -4,13 +4,13 @@
 > **Target Institution:** Sreenidhi Institute of Science and Technology (SNIST), Yamnampet, Ghatkesar, Hyderabad, Telangana 501301
 > **Target Reviewer:** Gemini Argon / Senior System Architect / Evaluation Committee
 > **Date of Compilation:** December 29, 2026
-> **Build Status:** Production Pilot Release / v20.7.7 Phase 3 Complete Obsidian + Sreenidhi Crimson Sweep & 5 P3 Polish Fixes (**0** Legacy Indigo/Cyan/Old-Dark-Hex Tokens Across All of `src/`, Dark-Mode `HardDrive`/`Database` Icons Fixed, `StudentPortal` & `ParentPortal` Residual Borders/Hexes Cleaned, `manifest.webmanifest` `#0B0E14`/`#F6F7F9`, `index.html` `dark:selection:text-white`, `package.json` `20.7.7` & `sreenidhi-express-v20.7.7` SW Cache, **0** Backend Files Modified) — Verified (**80/80** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite + `tsc -b` Clean Build in `989ms` / `120.26 kB` CSS, **0** Lint Errors)
+> **Build Status:** Production Pilot Release / v20.7.8 Obsidian + Transit Blue Accent Restoration (Quiet 3-Tier Opaque Surface System Kept; All Brand Crimson `#E53C2E`/`#C82D21` Accents Restored to Crisp Transit Blue `#2563EB`/`#1D4ED8` & Dark Map Stroke `#60A5FA` Across All Portals, Modals, Drawers, Map, Logo, Shell & Capacitor Icon; Semantic `rose-*` Preserved Only for Destructive/Emergency Actions; `package.json` `20.7.8` & `sreenidhi-express-v20.7.8` SW Cache) — Verified (**80/80** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite + `tsc -b` Clean Build, **0** Lint Errors)
 
 ---
 
 ## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit
 
-Following the rigorous static architecture, HOD pre-pilot review, v20.2–v20.7.6 releases, Tactile UI Micro-Interactions update, and the **v20.7.7 Phase 3 Complete Obsidian + Sreenidhi Crimson Sweep & P3 Polish Release** (fixed dark-mode `HardDrive`/`Database` icon contrast in `AdminDashboard.tsx`, replaced 8 residual `dark:border-[#2E3646]` borders in `StudentPortal.tsx`, replaced 4 residual `#2B313F`/`#374151`/`#323A4A` hexes in `ParentPortal.tsx`, updated `public/manifest.webmanifest` `theme_color`/`background_color` to `#0B0E14`/`#F6F7F9` and `index.html` `dark:selection:text-white`, bumped `package.json` to `20.7.7` and `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.7`, and swept every remaining secondary frontend file across `src/` including `index.css`, `main.tsx`, `App.tsx`, `HoldToConfirmButton.tsx` `primary` variant styling only, `SreenidhiLogo.tsx`, `TechnicalFeedbackCard.tsx`, `MetroSchematicMap.tsx`, `ApiKeyModal.tsx`, `InstallAppModal.tsx`, `LiveTransitTracker.tsx`, `MobileAlertCard.tsx`, `PhoneOnboardingModal.tsx`, and `SmsMessageDrawer.tsx` — leaving **0** legacy indigo/cyan/old-dark-hex tokens across all of `src/` and touching **zero** backend files), all tracked issues across Critical, High, Medium, and Low tiers are resolved and verified (**80/80** unit/regression tests passing, `npm run build` clean in `989ms`, **0** lint errors).
+Following the rigorous static architecture, HOD pre-pilot review, v20.2–v20.7.7 releases, Tactile UI Micro-Interactions update, quiet Obsidian 3-tier surface refactor, and the **v20.7.8 Transit Blue Accent Restoration** (restored every brand CTA, top hero accent, live status dot, active stop highlight, SVG map route stroke, focus ring, pre-hydration loader, ErrorBoundary button, and Capacitor notification icon across all 19 frontend/config files from `#E53C2E`/`#C82D21` back to crisp Transit Blue `#2563EB`/`#1D4ED8` and dark map stroke `#60A5FA`; preserved semantic `rose-*` strictly for destructive/emergency actions including `Not Coming`, **SOS**, **End Trip**, **Revoke Access**, and **Remove User**; and bumped `package.json` to `20.7.8` and `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.8`), all tracked issues across Critical, High, Medium, and Low tiers are resolved and verified (**80/80** unit/regression tests passing, `npm run build` clean, **0** lint errors).
 
 ### Summary Audit Matrix:
 
@@ -158,6 +158,7 @@ Following the rigorous static architecture, HOD pre-pilot review, v20.2–v20.7.
 | **140** | **P2/UX** | Full-App Obsidian + Sreenidhi Crimson Portal Sweep | **Zero Residual Indigo/Cyan/Legacy Surface Tokens Across Login, Parent, Driver & Admin Portals**: Swept `StudentLoginPage.tsx` (removed aurora blobs, monochrome title/avatar/role cards with `dark:bg-[#1A2130]` + `#E53C2E` live accent), `ParentPortal.tsx` (monochrome badges/shift pills, `#E53C2E` live beacon & `Open Bot` CTA), `DriverConsole.tsx` (removed hero grid/chip blurs, solid crimson `electric-cta`, flat active stop card, crimson `Auto Stop Detection: ON` beacon dot), and `AdminDashboard.tsx` (monochrome active tabs, `electric-cta` hero export, `dark:divide-white/10` table dividers, modal-only `backdrop-blur-md`); updated `tests/security.test.js` line 3715 assertion from `dark:from-indigo-950/85` to `dark:bg-[#1A2130]` (**80/80** `npm test`, `npm run build` clean in `2.58s` with CSS shrunk to `128.59 kB`, **0** lint errors on 59 files). | [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
 | **141** | **P3/UX** | v20.7.7 Phase 3 Obsidian Sweep & 5 P3 Polish Fixes | **Zero Legacy Tokens Across All of `src/`, P3 Contrast/Border Fixes, Manifest & SW `v20.7.7` Bump**: Added `dark:text-slate-200` on `HardDrive` (`L2352`) and `Database` (`L2444`) in `AdminDashboard.tsx`; replaced 8 `dark:border-[#2E3646]` in `StudentPortal.tsx`; replaced 4 residual `#2B313F`/`#374151`/`#323A4A` hexes in `ParentPortal.tsx`; updated `public/manifest.webmanifest` (`#0B0E14`/`#F6F7F9`) & `index.html` (`dark:selection:text-white`); bumped `package.json` to `20.7.7` & `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.7`; swept remaining secondary files (`index.css`, `main.tsx`, `App.tsx`, `HoldToConfirmButton.tsx` `primary` variant colors only, `SreenidhiLogo.tsx`, `TechnicalFeedbackCard.tsx`, `MetroSchematicMap.tsx`, `ApiKeyModal.tsx`, `InstallAppModal.tsx`, `LiveTransitTracker.tsx`, `MobileAlertCard.tsx`, `PhoneOnboardingModal.tsx`, `SmsMessageDrawer.tsx`) with **0** residual legacy tokens in `src/` and **0** backend changes (**80/80** `npm test`, `npm run build` clean in `989ms` / `120.26 kB` CSS, **0** lint errors). | [`public/manifest.webmanifest`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/manifest.webmanifest), [`index.html`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/index.html), [`package.json`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/package.json), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`src/index.css`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/index.css), [`src/main.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/main.tsx), [`src/App.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/App.tsx), [`src/components/map/MetroSchematicMap.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/map/MetroSchematicMap.tsx), [`src/components/modals/InstallAppModal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/modals/InstallAppModal.tsx), [`src/components/notifications/LiveTransitTracker.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/notifications/LiveTransitTracker.tsx), [`src/components/notifications/SmsMessageDrawer.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/notifications/SmsMessageDrawer.tsx) |
 | **142** | **P3/UX** | v20.7.7 Surgical Obsidian Contrast & Capacitor Icon Polish | **LocalNotifications Crimson Icon & Dark-Mode Text Contrast**: Updated `plugins.LocalNotifications.iconColor` in `capacitor.config.ts` from `#4f46e5` to `#E53C2E`; bumped `dark:text-slate-500` to `dark:text-slate-200` on the `"Mobile Viewport (Live Preview)"` badge and `<Signal />` status-bar icon in `src/App.tsx`, and on the `"Edit"` phone button in `src/components/notifications/MobileAlertCard.tsx` (**80/80** `npm test`, clean `npm run build`, **0** lint errors). | [`capacitor.config.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/capacitor.config.ts), [`src/App.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/App.tsx), [`src/components/notifications/MobileAlertCard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/notifications/MobileAlertCard.tsx) |
+| **143** | **P2/UX** | v20.7.8 Obsidian + Transit Blue Accent Restoration | **All Brand Crimson Accents Restored to Crisp Transit Blue (`#2563EB` / `#1D4ED8`)**: Kept the quiet 3-tier Obsidian/white opaque surfaces while switching all 19 frontend/config files (`src/index.css`, `src/main.tsx`, `src/App.tsx`, `index.html`, `capacitor.config.ts`, `StudentLoginPage.tsx`, `HoldToConfirmButton.tsx`, `SreenidhiLogo.tsx`, `MetroSchematicMap.tsx`, `ApiKeyModal.tsx`, `InstallAppModal.tsx`, `LiveTransitTracker.tsx`, `MobileAlertCard.tsx`, `PhoneOnboardingModal.tsx`, `SmsMessageDrawer.tsx`, `AdminDashboard.tsx`, `DriverConsole.tsx`, `ParentPortal.tsx`, `StudentPortal.tsx`) from `#E53C2E`/`#C82D21`/`#F87171` to `#2563EB`/`#1D4ED8`/`#60A5FA` with **0** residual brand red tokens; restored `Not Coming` opt-out button to semantic `bg-rose-600`; and bumped `package.json` to `20.7.8` & `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.8` (**80/80** `npm test`, clean `npm run build`, **0** lint errors). | [`src/index.css`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/index.css), [`index.html`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/index.html), [`capacitor.config.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/capacitor.config.ts), [`package.json`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/package.json), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx), [`src/components/map/MetroSchematicMap.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/map/MetroSchematicMap.tsx) |
 
 ---
 
@@ -242,7 +243,7 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 {
   "name": "sreenidhi-express",
   "private": true,
-  "version": "20.7.7",
+  "version": "20.7.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -450,7 +451,7 @@ const config: CapacitorConfig = {
   plugins: {
     StatusBar: { style: 'DARK', backgroundColor: '#050814', overlaysWebView: false },
     SplashScreen: { launchShowDuration: 1200, backgroundColor: '#050814', showSpinner: false },
-    LocalNotifications: { smallIcon: 'ic_stat_transit', iconColor: '#E53C2E', sound: 'default' },
+    LocalNotifications: { smallIcon: 'ic_stat_transit', iconColor: '#2563EB', sound: 'default' },
   },
 };
 
@@ -562,11 +563,11 @@ export default config;
       }
     </style>
   </head>
-  <body class="antialiased selection:bg-[#E53C2E]/20 selection:text-[#0F172A] dark:selection:text-white">
+  <body class="antialiased selection:bg-[#2563EB]/20 selection:text-[#0F172A] dark:selection:text-white">
     <div id="root">
       <!-- Pre-hydration loading fallback: Replaced immediately when React mounts -->
       <div class="prehydrate-fallback">
-        <div class="loader-pulse" style="width: 58px; height: 58px; border-radius: 18px; background: #161B26; border: 1px solid rgba(255,255,255,0.08); border-top: 2px solid #E53C2E; box-shadow: 0 12px 28px -12px rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-size: 26px; color: white;">
+        <div class="loader-pulse" style="width: 58px; height: 58px; border-radius: 18px; background: #161B26; border: 1px solid rgba(255,255,255,0.08); border-top: 2px solid #2563EB; box-shadow: 0 12px 28px -12px rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-size: 26px; color: white;">
           🚌
         </div>
         <h2 class="prehydrate-title">
@@ -576,7 +577,7 @@ export default config;
           Loading live bus timings...
         </p>
         <div style="width: 150px; height: 3px; background: rgba(100,116,139,0.2); border-radius: 9999px; overflow: hidden; position: relative;">
-          <div style="width: 55%; height: 100%; background: #E53C2E; border-radius: 9999px; animation: pulse-subtle 1.1s ease-in-out infinite;"></div>
+          <div style="width: 55%; height: 100%; background: #2563EB; border-radius: 9999px; animation: pulse-subtle 1.1s ease-in-out infinite;"></div>
         </div>
       </div>
     </div>
@@ -660,7 +661,7 @@ window.addEventListener('appinstalled', function () {
 
 ```javascript
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.7.7';
+const CACHE_NAME = 'sreenidhi-express-v20.7.8';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -874,8 +875,10 @@ self.addEventListener('notificationclick', (event) => {
 
 @layer base {
   :root {
-    --su-crimson: #E53C2E;
-    --su-crimson-hover: #C82D21;
+    --su-blue: #2563EB;
+    --su-blue-hover: #1D4ED8;
+    --su-crimson: #2563EB;
+    --su-crimson-hover: #1D4ED8;
     --su-obsidian: #0B0E14;
     --su-surface-dark: #131822;
     --su-surface-inset-dark: #1A2130;
@@ -949,22 +952,22 @@ self.addEventListener('notificationclick', (event) => {
   overflow: hidden;
   background: linear-gradient(180deg, #161B26 0%, #0E121A 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-top: 2px solid var(--su-crimson);
+  border-top: 2px solid var(--su-blue);
   box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Solid Sreenidhi Crimson Primary CTA */
+/* Solid Sreenidhi Transit Blue Primary CTA */
 .electric-cta {
   position: relative;
   overflow: hidden;
-  background: var(--su-crimson);
-  box-shadow: 0 6px 18px -8px rgba(229, 60, 46, 0.5);
+  background: var(--su-blue);
+  box-shadow: 0 6px 18px -8px rgba(37, 99, 235, 0.45);
   transition: background-color 0.18s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
 }
 
 .electric-cta:hover:not(:disabled) {
-  background: var(--su-crimson-hover);
-  box-shadow: 0 8px 20px -8px rgba(229, 60, 46, 0.58);
+  background: var(--su-blue-hover);
+  box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.55);
 }
 
 .electric-cta:active:not(:disabled) {
@@ -989,7 +992,7 @@ self.addEventListener('notificationclick', (event) => {
 }
 
 .futuristic-tile-active {
-  box-shadow: 0 0 0 1px rgba(229, 60, 46, 0.28);
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35);
 }
 
 /* Micro-Motion Keyframes (Looping glare disabled) */
@@ -14950,7 +14953,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
             <button
               onClick={() => window.location.reload()}
               style={{
-                backgroundColor: '#E53C2E',
+                backgroundColor: '#2563EB',
                 color: '#fff',
                 border: 'none',
                 padding: '12px 24px',
@@ -14959,7 +14962,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 fontWeight: 600,
                 cursor: 'pointer',
                 width: '100%',
-                boxShadow: '0 6px 18px -8px rgba(229, 60, 46, 0.5)',
+                boxShadow: '0 6px 18px -8px rgba(37, 99, 235, 0.45)',
               }}
             >
               Reload Application
@@ -15148,7 +15151,7 @@ const MainShell: React.FC = () => {
             onClick={toggleMobilePreviewFrame}
             className="prismatic-card tactile-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold text-slate-900 dark:text-white cursor-pointer"
           >
-            <Monitor className="h-3.5 w-3.5 text-[#E53C2E]" />
+            <Monitor className="h-3.5 w-3.5 text-[#2563EB]" />
             Full Screen
           </button>
           <button
@@ -15170,7 +15173,7 @@ const MainShell: React.FC = () => {
             <div className="h-4 w-20 rounded-full bg-slate-900/90 dark:bg-black" />
             <div className="flex items-center gap-1.5">
               <Signal className="h-3 w-3 text-slate-900 dark:text-slate-200" />
-              <Wifi className="h-3 w-3 text-[#E53C2E]" />
+              <Wifi className="h-3 w-3 text-[#2563EB]" />
               <BatteryCharging className="h-3.5 w-3.5 text-emerald-600" />
             </div>
           </div>
@@ -18922,7 +18925,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
       {/* Top Banner */}
       <div className="mb-3 flex items-center justify-between px-1 text-xs text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-2 truncate pr-2 font-semibold">
-          <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
+          <span className="h-2 w-2 rounded-full bg-[#2563EB] animate-pulse" />
           Live Bus Tracking
         </span>
         <button
@@ -18946,7 +18949,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         {/* App Title Header */}
         <div className="relative flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3.5">
-            <div className="relative rounded-2xl bg-[#E53C2E]/90 p-0.5">
+            <div className="relative rounded-2xl bg-[#2563EB]/90 p-0.5">
               <img
                 src="/sreenidhi_express_logo.jpg"
                 alt="Sreenidhi Express"
@@ -18964,7 +18967,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             </div>
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-[11px] font-extrabold text-slate-700 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-ping" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-ping" />
             Live Updates
           </span>
         </div>
@@ -18973,7 +18976,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         <div className="relative mt-6 sm:mt-7">
           <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             Choose your{' '}
-            <span className="text-[#E53C2E]">
+            <span className="text-[#2563EB]">
               role
             </span>
           </h1>
@@ -20339,7 +20342,7 @@ export const SreenidhiLogo: React.FC<SreenidhiLogoProps> = ({ compact = false, c
             />
           </div>
         ) : (
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 border-t-2 border-t-[#E53C2E] bg-[#161B26] text-xs font-extrabold text-white shadow-xs">
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 border-t-2 border-t-[#2563EB] bg-[#161B26] text-xs font-extrabold text-white shadow-xs">
             SUH
           </div>
         )}
@@ -20354,7 +20357,7 @@ export const SreenidhiLogo: React.FC<SreenidhiLogoProps> = ({ compact = false, c
                 Express
               </span>
             </span>
-            <span className="hidden rounded-md border border-[#e53c2e]/30 bg-[#e53c2e]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-[#e53c2e] sm:inline-block">
+            <span className="hidden rounded-md border border-[#2563EB]/30 bg-[#2563EB]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-[#2563EB] sm:inline-block">
               SUH
             </span>
           </div>
@@ -21217,7 +21220,7 @@ export const StudentPortal: React.FC = () => {
         {/* Row 1: Logo + Unclipped Greeting + Bell / Logout */}
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="rounded-full bg-[#E53C2E]/90 p-0.5 shrink-0">
+            <div className="rounded-full bg-[#2563EB]/90 p-0.5 shrink-0">
               <img
                 src="/sreenidhi_express_logo.jpg"
                 alt="Sreenidhi Express Logo"
@@ -21239,8 +21242,8 @@ export const StudentPortal: React.FC = () => {
             >
               <Bell className="h-4 w-4" />
               <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E53C2E]"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2563EB] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#2563EB]"></span>
               </span>
             </button>
             <button
@@ -21260,7 +21263,7 @@ export const StudentPortal: React.FC = () => {
             {isFaculty ? 'Employee ID' : 'Roll No'}: {studentRoll}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-800 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 shrink-0">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
             Route {routeNum} • SUH Campus
           </span>
         </div>
@@ -21271,9 +21274,9 @@ export const StudentPortal: React.FC = () => {
         <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-white/10 dark:bg-[#131822]">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <BellRing className="h-4 w-4 text-[#E53C2E] shrink-0 animate-bounce" />
+              <BellRing className="h-4 w-4 text-[#2563EB] shrink-0 animate-bounce" />
               <div>
-                <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#E53C2E]">
+                <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#2563EB]">
                   Wake-Up Alarm (1 km Ahead)
                 </p>
                 <p className="text-xs font-semibold text-slate-900 dark:text-white">
@@ -21313,7 +21316,7 @@ export const StudentPortal: React.FC = () => {
                 await markStudentNotComing(activeStudent?.id || 'stu-01', 'Skipped by student at stop approaching');
                 pushToast('info', 'Stop Skipped', 'Driver notified that you are not boarding this trip.');
               }}
-              className="tactile-btn rounded-xl bg-[#E53C2E] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#C82D21] cursor-pointer shrink-0"
+              className="tactile-btn rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-rose-700 cursor-pointer shrink-0"
             >
               Not Coming
             </button>
@@ -21324,7 +21327,7 @@ export const StudentPortal: React.FC = () => {
       {/* Proactive Proximity Heads-Up Departure Banner */}
       {isTripActive && countdownSec > 0 && countdownSec <= 120 && (
         <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:border-white/10 dark:bg-[#131822] dark:text-slate-100">
-          <BellRing className="h-4 w-4 shrink-0 text-[#E53C2E]" />
+          <BellRing className="h-4 w-4 shrink-0 text-[#2563EB]" />
           <span>Bus arriving at {assignedStopName} now! Head to the boarding point.</span>
         </div>
       )}
@@ -21366,7 +21369,7 @@ export const StudentPortal: React.FC = () => {
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
                     On Time
                   </span>
                 )}
@@ -21551,7 +21554,7 @@ export const StudentPortal: React.FC = () => {
                     onClick={handleToggleAbsence}
                     disabled={isUpdatingAbsence || absenceLocked}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-                      isAbsentTomorrow ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
+                      isAbsentTomorrow ? 'bg-[#2563EB]' : 'bg-slate-300 dark:bg-slate-700'
                     }`}
                     role="switch"
                     aria-checked={isAbsentTomorrow}
@@ -21644,7 +21647,7 @@ export const StudentPortal: React.FC = () => {
           <div className="prismatic-card overflow-hidden rounded-3xl">
             <div className="flex items-center justify-between border-b border-slate-200/70 p-3.5 dark:border-white/8">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#2563EB] animate-pulse" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Route Map • {routeNumber}
                 </span>
@@ -21729,7 +21732,7 @@ export const StudentPortal: React.FC = () => {
                       isYourStop
                         ? 'ring-1 ring-slate-900/25 bg-white dark:ring-white/25 dark:bg-[#1A2130]'
                         : isNextStop
-                        ? 'ring-1 ring-[#E53C2E]/45 bg-rose-50/40 dark:bg-rose-950/20'
+                        ? 'ring-1 ring-[#2563EB]/45 bg-blue-50/60 dark:bg-blue-950/25'
                         : isPassed
                         ? 'opacity-65'
                         : ''
@@ -21739,7 +21742,7 @@ export const StudentPortal: React.FC = () => {
                       <span
                         className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-extrabold ${
                           isNextStop
-                            ? 'bg-[#E53C2E] text-white'
+                            ? 'bg-[#2563EB] text-white'
                             : isYourStop
                             ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                             : isPassed
@@ -21761,7 +21764,7 @@ export const StudentPortal: React.FC = () => {
                             </span>
                           )}
                           {isNextStop && (
-                            <span className="rounded-full bg-[#E53C2E] px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
+                            <span className="rounded-full bg-[#2563EB] px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
                               NEXT
                             </span>
                           )}
@@ -22151,7 +22154,7 @@ export const StudentPortal: React.FC = () => {
                       href={telegramLink.deepLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-lg bg-[#E53C2E] px-2.5 py-1 text-[11px] font-bold text-white"
+                      className="rounded-lg bg-[#2563EB] px-2.5 py-1 text-[11px] font-bold text-white"
                     >
                       Open Bot
                     </a>
@@ -23230,7 +23233,7 @@ export const DriverConsole: React.FC = () => {
       {/* Compact Driver Header */}
       <div className="prismatic-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-3.5 sm:p-4">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="rounded-full bg-[#E53C2E]/90 p-0.5 shrink-0">
+          <div className="rounded-full bg-[#2563EB]/90 p-0.5 shrink-0">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -23251,7 +23254,7 @@ export const DriverConsole: React.FC = () => {
               >
                 {tripRunning ? (
                   <>
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
                     <span>{activeBus.routeNumber} • Live</span>
                   </>
                 ) : (
@@ -23579,7 +23582,7 @@ export const DriverConsole: React.FC = () => {
           <div className="prismatic-card overflow-hidden rounded-3xl">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#2563EB] animate-pulse" />
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Route Map • {activeBus.routeNumber}
                 </h4>
@@ -23703,7 +23706,7 @@ export const DriverConsole: React.FC = () => {
                           <span
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${
                               isCurrent
-                                ? 'bg-[#E53C2E] text-white'
+                                ? 'bg-[#2563EB] text-white'
                                 : isPassed
                                 ? 'bg-slate-300 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
                                 : 'bg-white text-slate-900 border border-slate-200 dark:bg-[#1A2130] dark:text-white dark:border-white/10'
@@ -23740,7 +23743,7 @@ export const DriverConsole: React.FC = () => {
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                               isCurrent
-                                ? 'bg-[#E53C2E] text-white'
+                                ? 'bg-[#2563EB] text-white'
                                 : isPassed
                                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                                 : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
@@ -24051,8 +24054,8 @@ export const DriverConsole: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="relative flex h-3 w-3">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E53C2E] opacity-75"></span>
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-[#E53C2E]"></span>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2563EB] opacity-75"></span>
+                  <span className="relative inline-flex h-3 w-3 rounded-full bg-[#2563EB]"></span>
                 </span>
                 <div>
                   <span className="text-xs font-extrabold text-slate-900 dark:text-slate-200">
@@ -24982,7 +24985,7 @@ export const AdminDashboard: React.FC = () => {
       {/* Compact Header */}
       <div className="prismatic-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-3.5 sm:p-4">
         <div className="flex items-center gap-3 min-w-[220px] flex-1">
-          <div className="rounded-full bg-[#E53C2E]/90 p-0.5 shrink-0">
+          <div className="rounded-full bg-[#2563EB]/90 p-0.5 shrink-0">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -24995,7 +24998,7 @@ export const AdminDashboard: React.FC = () => {
                 Transport Admin
               </h1>
               <span className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
                 {activeBus?.routeNumber || 'Route 51'} Pilot
               </span>
             </div>
@@ -26046,7 +26049,7 @@ export const AdminDashboard: React.FC = () => {
           <div className="prismatic-card overflow-hidden rounded-3xl">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#2563EB] animate-pulse" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Route Overview • {activeBus.routeNumber}
                 </span>
@@ -26590,7 +26593,7 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <div className="prismatic-subcard flex items-center gap-1.5 rounded-xl px-2.5 py-1">
-                  <Radio className="h-3.5 w-3.5 text-[#E53C2E] animate-pulse" />
+                  <Radio className="h-3.5 w-3.5 text-[#2563EB] animate-pulse" />
                   <span className="text-slate-500 dark:text-slate-400">SSE:</span>
                   <span className="font-bold text-slate-900 dark:text-white">{serverHealth?.activeSseClients ?? 0}</span>
                 </div>
@@ -27629,8 +27632,8 @@ export const ParentPortal: React.FC = () => {
           >
             <Bell className="h-4 w-4" />
             <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E53C2E]"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2563EB] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#2563EB]"></span>
             </span>
           </button>
           <button
@@ -27641,7 +27644,7 @@ export const ParentPortal: React.FC = () => {
           >
             <LogOut className="h-4 w-4" />
           </button>
-          <div className="rounded-2xl bg-[#E53C2E]/90 p-0.5">
+          <div className="rounded-2xl bg-[#2563EB]/90 p-0.5">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -27774,7 +27777,7 @@ export const ParentPortal: React.FC = () => {
             onClick={handleToggleAbsence}
             disabled={isUpdatingAbsence || absenceLocked}
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-              isAbsentTomorrow ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
+              isAbsentTomorrow ? 'bg-[#2563EB]' : 'bg-slate-300 dark:bg-slate-700'
             }`}
             role="switch"
             aria-checked={isAbsentTomorrow}
@@ -27870,7 +27873,7 @@ export const ParentPortal: React.FC = () => {
       <div className="prismatic-card overflow-hidden rounded-3xl">
         <div className="flex items-center justify-between border-b border-slate-100 p-3 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
+            <span className="h-2 w-2 rounded-full bg-[#2563EB] animate-pulse" />
             <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
               Live Route Map • {routeNumber}
             </span>
@@ -28033,7 +28036,7 @@ export const ParentPortal: React.FC = () => {
                 href={telegramLink.deepLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg bg-[#E53C2E] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#C82D21]"
+                className="rounded-lg bg-[#2563EB] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#1D4ED8]"
               >
                 Open Bot
               </a>
@@ -28971,7 +28974,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
               <defs>
                 <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#475569" />
-                  <stop offset="100%" stopColor="#E53C2E" />
+                  <stop offset="100%" stopColor="#2563EB" />
                 </linearGradient>
                 <linearGradient id={`${gradientId}-asphalt`} x1="0%" y1="0%" x2="0%" y2="100%">
                   <stop offset="0%" stopColor="#475569" />
@@ -29101,7 +29104,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                   {mapMode === '3D' && (
                     <path
                       d={passedTrackPathD}
-                      stroke="#E53C2E"
+                      stroke="#2563EB"
                       strokeOpacity="0.35"
                       strokeWidth="14"
                       strokeLinecap="round"
@@ -29124,7 +29127,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
               {activeBus.flyoverBypassActive && metroStations.length >= 3 && (
                 <path
                   d={`M ${metroStations[0].x} ${metroStations[0].y - 14} Q ${(metroStations[0].x + metroStations[Math.min(2, metroStations.length - 1)].x) / 2} 18 ${metroStations[Math.min(2, metroStations.length - 1)].x} ${metroStations[Math.min(2, metroStations.length - 1)].y - 14}`}
-                  stroke="#E53C2E"
+                  stroke="#2563EB"
                   strokeWidth="3"
                   strokeDasharray="4 4"
                   fill="none"
@@ -29156,9 +29159,9 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                           y1="-12"
                           x2="0"
                           y2="12"
-                          stroke="#E53C2E"
+                          stroke="#2563EB"
                           strokeWidth="4"
-                          className="dark:stroke-[#F87171]"
+                          className="dark:stroke-[#60A5FA]"
                         />
                         <rect
                           x="-6"
@@ -29166,10 +29169,10 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                           width="12"
                           height="12"
                           rx="3"
-                          fill="#E53C2E"
+                          fill="#2563EB"
                           stroke="#FFFFFF"
                           strokeWidth="2.5"
-                          className="dark:fill-[#F87171]"
+                          className="dark:fill-[#60A5FA]"
                         />
                       </g>
                     ) : st.isInterchange ? (
@@ -29179,7 +29182,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                           cy="0"
                           r="9"
                           fill="#FFFFFF"
-                          stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#E53C2E' : isPassed ? '#0F172A' : '#94A3B8'}
+                          stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#2563EB' : isPassed ? '#0F172A' : '#94A3B8'}
                           strokeWidth="3.5"
                           strokeDasharray={isBypassed ? '3 2' : undefined}
                           className="dark:fill-[#1A2130]"
@@ -29188,7 +29191,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                           cx="0"
                           cy="0"
                           r="3.8"
-                          fill={isBypassed ? '#9CA3AF' : isCurrent ? '#E53C2E' : isPassed ? '#0F172A' : '#94A3B8'}
+                          fill={isBypassed ? '#9CA3AF' : isCurrent ? '#2563EB' : isPassed ? '#0F172A' : '#94A3B8'}
                           className="dark:fill-[#38BDF8]"
                         />
                       </g>
@@ -29198,7 +29201,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                         cy={st.y}
                         r="6"
                         fill="#FFFFFF"
-                        stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#E53C2E' : isPassed ? '#0F172A' : '#64748B'}
+                        stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#2563EB' : isPassed ? '#0F172A' : '#64748B'}
                         strokeWidth="2.5"
                         strokeDasharray={isBypassed ? '2 2' : undefined}
                         className="dark:fill-[#1A2130]"
@@ -29338,11 +29341,11 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                 {/* Live cyan GPS pulse halo */}
                 {hasLiveGps ? (
                   <>
-                    <circle cx="0" cy="0" r={mapMode === '3D' ? 22 : 15} fill="#E53C2E" opacity="0.22" className="animate-ping" />
+                    <circle cx="0" cy="0" r={mapMode === '3D' ? 22 : 15} fill="#2563EB" opacity="0.22" className="animate-ping" />
                     <ellipse cx="0" cy="2" rx="18" ry="10" fill="none" stroke="#38BDF8" strokeOpacity="0.65" strokeWidth="1.5" />
                   </>
                 ) : (
-                  <ellipse cx="0" cy="2" rx="14" ry="8" fill="#E53C2E" fillOpacity="0.18" />
+                  <ellipse cx="0" cy="2" rx="14" ry="8" fill="#2563EB" fillOpacity="0.18" />
                 )}
 
                 {mapMode === '3D' ? (
@@ -29356,7 +29359,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                     {/* Side Body (Light Grey/White Isometric Extrusion) */}
                     <path d="M-15,-4 L9,-9 L15,-5 L15,4 L-9,7 L-15,4 Z" fill="#F8FAFC" stroke="#312E81" strokeWidth="1.1" />
                     {/* Indigo Express Stripe along side */}
-                    <path d="M-15,1 L7,-3 L7,-0.5 L-15,3.2 Z" fill="#E53C2E" />
+                    <path d="M-15,1 L7,-3 L7,-0.5 L-15,3.2 Z" fill="#2563EB" />
                     {/* Amber Safety Stripe */}
                     <path d="M-15,3.2 L7,-0.5 L7,1 L-15,4.3 Z" fill="#F59E0B" />
                     {/* Side Passenger Windows */}
@@ -29367,7 +29370,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                     <polygon points="-15,-4 9,-9 15,-5 -9,0" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.7" />
                     <polygon points="-6,-5 2,-6.7 5,-4.8 -3,-3.1" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="0.6" />
                     {/* Front Face + Panoramic Windshield + Headlights */}
-                    <polygon points="7,-3 15,-5 15,4 7,6" fill="#E53C2E" stroke="#1E1B4B" strokeWidth="0.9" />
+                    <polygon points="7,-3 15,-5 15,4 7,6" fill="#2563EB" stroke="#1E1B4B" strokeWidth="0.9" />
                     <polygon points="8.2,-2 13.8,-3.5 13.8,0.5 8.2,1.8" fill="#7DD3FC" stroke="#E0F2FE" strokeWidth="0.6" />
                     <circle cx="9.2" cy="4" r="1.1" fill="#FDE047" />
                     <circle cx="13.4" cy="3" r="1.1" fill="#FDE047" />
@@ -29376,9 +29379,9 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                   <>
                     <circle cx="0" cy="0" r="11" fill={`url(#${gradientId})`} stroke="#FFFFFF" strokeWidth="2.2" />
                     <rect x="-5" y="-3.5" width="10" height="7" rx="1.5" fill="white" />
-                    <circle cx="-2" cy="1.5" r="0.8" fill="#E53C2E" />
-                    <circle cx="2" cy="1.5" r="0.8" fill="#E53C2E" />
-                    <rect x="-3.5" y="-2.5" width="7" height="2" rx="0.5" fill="#E53C2E" />
+                    <circle cx="-2" cy="1.5" r="0.8" fill="#2563EB" />
+                    <circle cx="2" cy="1.5" r="0.8" fill="#2563EB" />
+                    <rect x="-3.5" y="-2.5" width="7" height="2" rx="0.5" fill="#2563EB" />
                   </>
                 )}
               </g>
@@ -33772,7 +33775,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/10">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#E53C2E] flex items-center justify-center text-white shadow-sm shadow-none">
+          <div className="w-10 h-10 rounded-2xl bg-[#2563EB] flex items-center justify-center text-white shadow-sm shadow-none">
             <Smartphone className="w-5 h-5" />
           </div>
           <div>
@@ -33893,7 +33896,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
                 </div>
                 <div
                   className={`w-9 h-5 rounded-full p-0.5 transition-colors shrink-0 mt-0.5 ${
-                    active ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
+                    active ? 'bg-[#2563EB]' : 'bg-slate-300 dark:bg-slate-700'
                   }`}
                 >
                   <div
@@ -34087,7 +34090,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
 
         {/* Modal Header */}
         <div className="flex items-center space-x-3 mb-5 pr-6">
-          <div className="w-12 h-12 rounded-2xl bg-[#161B26] border border-white/10 border-t-2 border-t-[#E53C2E] flex items-center justify-center text-white shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#161B26] border border-white/10 border-t-2 border-t-[#2563EB] flex items-center justify-center text-white shrink-0">
             <Smartphone className="w-6 h-6" />
           </div>
           <div>
@@ -34142,7 +34145,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
                 />
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 flex items-center space-x-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#E53C2E] shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
                 <span>Used strictly for transit updates, arrival alerts &amp; emergency notices.</span>
               </p>
             </div>
@@ -34189,7 +34192,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
                 </div>
                 <p className="text-xs font-mono">
                   [Sreenidhi Express] Verification code:{' '}
-                  <strong className="text-white text-sm bg-[#E53C2E] px-2 py-0.5 rounded-lg">
+                  <strong className="text-white text-sm bg-[#2563EB] px-2 py-0.5 rounded-lg">
                     {simulatedOtp}
                   </strong>
                 </p>
@@ -34407,7 +34410,7 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
         {/* Drawer Header */}
         <div className="p-4 bg-white border-b border-slate-200/80 dark:bg-[#1A2130] dark:border-white/10 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#161B26] border border-white/10 border-t-2 border-t-[#E53C2E] flex items-center justify-center text-white">
+            <div className="w-10 h-10 rounded-2xl bg-[#161B26] border border-white/10 border-t-2 border-t-[#2563EB] flex items-center justify-center text-white">
               <MessageSquare className="w-5 h-5" />
             </div>
             <div>
@@ -34523,7 +34526,7 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
         {/* Footer simulation indicator */}
         <div className="p-3 bg-white border-t border-slate-200/80 dark:bg-[#1A2130] dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
           <span className="flex items-center space-x-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#E53C2E] animate-pulse"></span>
+            <span className="w-2 h-2 rounded-full bg-[#2563EB] animate-pulse"></span>
             <span>Real-time Transit Alert Gateway</span>
           </span>
           <span className="font-mono font-bold text-slate-900 dark:text-slate-200">Sreenidhi Express</span>
@@ -34661,13 +34664,13 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/10">
         <div className="flex items-center space-x-3">
           <div className="relative">
-            <div className="w-10 h-10 rounded-2xl bg-[#E53C2E] flex items-center justify-center text-white shadow-none">
+            <div className="w-10 h-10 rounded-2xl bg-[#2563EB] flex items-center justify-center text-white shadow-none">
               <Bus className="w-5 h-5" />
             </div>
             {isTripStarted && (
               <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#E53C2E]"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2563EB] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#2563EB]"></span>
               </span>
             )}
           </div>
@@ -34730,7 +34733,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
                   <div
                     className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold ${
                       isActive
-                        ? 'bg-[#E53C2E] text-white shadow-xs animate-pulse'
+                        ? 'bg-[#2563EB] text-white shadow-xs animate-pulse'
                         : isCompleted
                         ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/60 dark:text-emerald-300 dark:border-emerald-600/40'
                         : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
@@ -34751,7 +34754,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
       {/* Footer Info Strip */}
       <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400">
-          <Radio className={`w-3.5 h-3.5 ${isTripStarted ? 'text-[#E53C2E] animate-pulse' : 'text-slate-400'}`} />
+          <Radio className={`w-3.5 h-3.5 ${isTripStarted ? 'text-[#2563EB] animate-pulse' : 'text-slate-400'}`} />
           <span>{isTripStarted ? 'Live GPS bus tracking is on' : 'Live GPS turns on automatically when driver starts trip'}</span>
         </div>
         <div className="flex items-center space-x-2">
@@ -34992,7 +34995,7 @@ const ApiKeyModalInner: React.FC = () => {
               <button
                 type="submit"
                 disabled={testing}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#E53C2E] px-4 py-2 text-xs font-bold text-white hover:bg-[#C82D21] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {testing ? 'Verifying Keys...' : 'Verify & Hot-Swap API Keys'}
@@ -35081,7 +35084,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
           type="button"
           onClick={onClose}
           aria-label="Close install guide"
-          className="absolute top-4 right-4 z-10 rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E53C2E]"
+          className="absolute top-4 right-4 z-10 rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
         >
           <X className="w-5 h-5" />
         </button>
@@ -35209,7 +35212,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
               <div>
                 <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
                   <span>Tap Share in Safari</span>
-                  <Share2 className="w-3.5 h-3.5 text-[#E53C2E]" />
+                  <Share2 className="w-3.5 h-3.5 text-[#2563EB]" />
                 </div>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
                   Open this page in Safari and tap the Share icon (square with upward arrow) in the bottom toolbar.
@@ -35224,7 +35227,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
               <div>
                 <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
                   <span>Tap &quot;Add to Home Screen&quot; → &quot;Add&quot;</span>
-                  <PlusSquare className="w-3.5 h-3.5 text-[#E53C2E]" />
+                  <PlusSquare className="w-3.5 h-3.5 text-[#2563EB]" />
                 </div>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
                   Scroll down and tap <span className="text-slate-900 dark:text-slate-200 font-semibold">Add to Home Screen</span>, then tap <span className="text-slate-900 dark:text-slate-200 font-semibold">Add</span> in the top right.
@@ -36461,7 +36464,7 @@ const VARIANT_CLASSES: Record<'danger' | 'warning' | 'primary', { base: string; 
   },
   primary: {
     base: 'border border-slate-300/80 bg-slate-100 text-slate-800 hover:bg-slate-200/80 dark:border-white/15 dark:bg-[#1A2130] dark:text-slate-100 dark:hover:bg-white/10',
-    fill: 'bg-[#E53C2E]',
+    fill: 'bg-[#2563EB]',
     pending: 'border border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
   },
 };

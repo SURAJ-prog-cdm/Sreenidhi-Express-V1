@@ -213,7 +213,7 @@ const ApiKeyModalInner: React.FC = () => {
               <button
                 type="submit"
                 disabled={testing}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#E53C2E] px-4 py-2 text-xs font-bold text-white hover:bg-[#C82D21] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {testing ? 'Verifying Keys...' : 'Verify & Hot-Swap API Keys'}

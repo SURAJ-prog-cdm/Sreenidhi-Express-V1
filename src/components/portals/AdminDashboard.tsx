@@ -727,7 +727,7 @@ export const AdminDashboard: React.FC = () => {
       {/* Compact Header */}
       <div className="prismatic-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-3.5 sm:p-4">
         <div className="flex items-center gap-3 min-w-[220px] flex-1">
-          <div className="rounded-full bg-[#E53C2E]/90 p-0.5 shrink-0">
+          <div className="rounded-full bg-[#2563EB]/90 p-0.5 shrink-0">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -740,7 +740,7 @@ export const AdminDashboard: React.FC = () => {
                 Transport Admin
               </h1>
               <span className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
                 {activeBus?.routeNumber || 'Route 51'} Pilot
               </span>
             </div>
@@ -1791,7 +1791,7 @@ export const AdminDashboard: React.FC = () => {
           <div className="prismatic-card overflow-hidden rounded-3xl">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#2563EB] animate-pulse" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Route Overview • {activeBus.routeNumber}
                 </span>
@@ -2335,7 +2335,7 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <div className="prismatic-subcard flex items-center gap-1.5 rounded-xl px-2.5 py-1">
-                  <Radio className="h-3.5 w-3.5 text-[#E53C2E] animate-pulse" />
+                  <Radio className="h-3.5 w-3.5 text-[#2563EB] animate-pulse" />
                   <span className="text-slate-500 dark:text-slate-400">SSE:</span>
                   <span className="font-bold text-slate-900 dark:text-white">{serverHealth?.activeSseClients ?? 0}</span>
                 </div>

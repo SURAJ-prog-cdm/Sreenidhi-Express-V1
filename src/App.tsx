@@ -140,7 +140,7 @@ const MainShell: React.FC = () => {
             onClick={toggleMobilePreviewFrame}
             className="prismatic-card tactile-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold text-slate-900 dark:text-white cursor-pointer"
           >
-            <Monitor className="h-3.5 w-3.5 text-[#E53C2E]" />
+            <Monitor className="h-3.5 w-3.5 text-[#2563EB]" />
             Full Screen
           </button>
           <button
@@ -162,7 +162,7 @@ const MainShell: React.FC = () => {
             <div className="h-4 w-20 rounded-full bg-slate-900/90 dark:bg-black" />
             <div className="flex items-center gap-1.5">
               <Signal className="h-3 w-3 text-slate-900 dark:text-slate-200" />
-              <Wifi className="h-3 w-3 text-[#E53C2E]" />
+              <Wifi className="h-3 w-3 text-[#2563EB]" />
               <BatteryCharging className="h-3.5 w-3.5 text-emerald-600" />
             </div>
           </div>

@@ -21,7 +21,7 @@ export const SreenidhiLogo: React.FC<SreenidhiLogoProps> = ({ compact = false, c
             />
           </div>
         ) : (
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 border-t-2 border-t-[#E53C2E] bg-[#161B26] text-xs font-extrabold text-white shadow-xs">
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 border-t-2 border-t-[#2563EB] bg-[#161B26] text-xs font-extrabold text-white shadow-xs">
             SUH
           </div>
         )}
@@ -36,7 +36,7 @@ export const SreenidhiLogo: React.FC<SreenidhiLogoProps> = ({ compact = false, c
                 Express
               </span>
             </span>
-            <span className="hidden rounded-md border border-[#e53c2e]/30 bg-[#e53c2e]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-[#e53c2e] sm:inline-block">
+            <span className="hidden rounded-md border border-[#2563EB]/30 bg-[#2563EB]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-[#2563EB] sm:inline-block">
               SUH
             </span>
           </div>

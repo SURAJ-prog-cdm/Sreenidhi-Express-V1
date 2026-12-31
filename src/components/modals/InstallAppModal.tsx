@@ -59,7 +59,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
           type="button"
           onClick={onClose}
           aria-label="Close install guide"
-          className="absolute top-4 right-4 z-10 rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E53C2E]"
+          className="absolute top-4 right-4 z-10 rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
         >
           <X className="w-5 h-5" />
         </button>
@@ -187,7 +187,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
               <div>
                 <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
                   <span>Tap Share in Safari</span>
-                  <Share2 className="w-3.5 h-3.5 text-[#E53C2E]" />
+                  <Share2 className="w-3.5 h-3.5 text-[#2563EB]" />
                 </div>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
                   Open this page in Safari and tap the Share icon (square with upward arrow) in the bottom toolbar.
@@ -202,7 +202,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
               <div>
                 <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
                   <span>Tap &quot;Add to Home Screen&quot; → &quot;Add&quot;</span>
-                  <PlusSquare className="w-3.5 h-3.5 text-[#E53C2E]" />
+                  <PlusSquare className="w-3.5 h-3.5 text-[#2563EB]" />
                 </div>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
                   Scroll down and tap <span className="text-slate-900 dark:text-slate-200 font-semibold">Add to Home Screen</span>, then tap <span className="text-slate-900 dark:text-slate-200 font-semibold">Add</span> in the top right.

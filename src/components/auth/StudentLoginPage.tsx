@@ -438,7 +438,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
       {/* Top Banner */}
       <div className="mb-3 flex items-center justify-between px-1 text-xs text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-2 truncate pr-2 font-semibold">
-          <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
+          <span className="h-2 w-2 rounded-full bg-[#2563EB] animate-pulse" />
           Live Bus Tracking
         </span>
         <button
@@ -462,7 +462,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         {/* App Title Header */}
         <div className="relative flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3.5">
-            <div className="relative rounded-2xl bg-[#E53C2E]/90 p-0.5">
+            <div className="relative rounded-2xl bg-[#2563EB]/90 p-0.5">
               <img
                 src="/sreenidhi_express_logo.jpg"
                 alt="Sreenidhi Express"
@@ -480,7 +480,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             </div>
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-[11px] font-extrabold text-slate-700 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-ping" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-ping" />
             Live Updates
           </span>
         </div>
@@ -489,7 +489,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         <div className="relative mt-6 sm:mt-7">
           <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             Choose your{' '}
-            <span className="text-[#E53C2E]">
+            <span className="text-[#2563EB]">
               role
             </span>
           </h1>

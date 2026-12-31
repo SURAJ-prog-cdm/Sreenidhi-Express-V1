@@ -702,7 +702,7 @@ export const DriverConsole: React.FC = () => {
       {/* Compact Driver Header */}
       <div className="prismatic-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-3.5 sm:p-4">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="rounded-full bg-[#E53C2E]/90 p-0.5 shrink-0">
+          <div className="rounded-full bg-[#2563EB]/90 p-0.5 shrink-0">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -723,7 +723,7 @@ export const DriverConsole: React.FC = () => {
               >
                 {tripRunning ? (
                   <>
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
                     <span>{activeBus.routeNumber} • Live</span>
                   </>
                 ) : (
@@ -1051,7 +1051,7 @@ export const DriverConsole: React.FC = () => {
           <div className="prismatic-card overflow-hidden rounded-3xl">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#2563EB] animate-pulse" />
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Route Map • {activeBus.routeNumber}
                 </h4>
@@ -1175,7 +1175,7 @@ export const DriverConsole: React.FC = () => {
                           <span
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${
                               isCurrent
-                                ? 'bg-[#E53C2E] text-white'
+                                ? 'bg-[#2563EB] text-white'
                                 : isPassed
                                 ? 'bg-slate-300 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
                                 : 'bg-white text-slate-900 border border-slate-200 dark:bg-[#1A2130] dark:text-white dark:border-white/10'
@@ -1212,7 +1212,7 @@ export const DriverConsole: React.FC = () => {
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                               isCurrent
-                                ? 'bg-[#E53C2E] text-white'
+                                ? 'bg-[#2563EB] text-white'
                                 : isPassed
                                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                                 : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
@@ -1523,8 +1523,8 @@ export const DriverConsole: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="relative flex h-3 w-3">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E53C2E] opacity-75"></span>
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-[#E53C2E]"></span>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2563EB] opacity-75"></span>
+                  <span className="relative inline-flex h-3 w-3 rounded-full bg-[#2563EB]"></span>
                 </span>
                 <div>
                   <span className="text-xs font-extrabold text-slate-900 dark:text-slate-200">

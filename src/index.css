@@ -4,8 +4,10 @@
 
 @layer base {
   :root {
-    --su-crimson: #E53C2E;
-    --su-crimson-hover: #C82D21;
+    --su-blue: #2563EB;
+    --su-blue-hover: #1D4ED8;
+    --su-crimson: #2563EB;
+    --su-crimson-hover: #1D4ED8;
     --su-obsidian: #0B0E14;
     --su-surface-dark: #131822;
     --su-surface-inset-dark: #1A2130;
@@ -79,22 +81,22 @@
   overflow: hidden;
   background: linear-gradient(180deg, #161B26 0%, #0E121A 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-top: 2px solid var(--su-crimson);
+  border-top: 2px solid var(--su-blue);
   box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Solid Sreenidhi Crimson Primary CTA */
+/* Solid Sreenidhi Transit Blue Primary CTA */
 .electric-cta {
   position: relative;
   overflow: hidden;
-  background: var(--su-crimson);
-  box-shadow: 0 6px 18px -8px rgba(229, 60, 46, 0.5);
+  background: var(--su-blue);
+  box-shadow: 0 6px 18px -8px rgba(37, 99, 235, 0.45);
   transition: background-color 0.18s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
 }
 
 .electric-cta:hover:not(:disabled) {
-  background: var(--su-crimson-hover);
-  box-shadow: 0 8px 20px -8px rgba(229, 60, 46, 0.58);
+  background: var(--su-blue-hover);
+  box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.55);
 }
 
 .electric-cta:active:not(:disabled) {
@@ -119,7 +121,7 @@
 }
 
 .futuristic-tile-active {
-  box-shadow: 0 0 0 1px rgba(229, 60, 46, 0.28);
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35);
 }
 
 /* Micro-Motion Keyframes (Looping glare disabled) */

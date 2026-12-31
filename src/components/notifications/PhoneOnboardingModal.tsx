@@ -140,7 +140,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
 
         {/* Modal Header */}
         <div className="flex items-center space-x-3 mb-5 pr-6">
-          <div className="w-12 h-12 rounded-2xl bg-[#161B26] border border-white/10 border-t-2 border-t-[#E53C2E] flex items-center justify-center text-white shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#161B26] border border-white/10 border-t-2 border-t-[#2563EB] flex items-center justify-center text-white shrink-0">
             <Smartphone className="w-6 h-6" />
           </div>
           <div>
@@ -195,7 +195,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
                 />
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 flex items-center space-x-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#E53C2E] shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
                 <span>Used strictly for transit updates, arrival alerts &amp; emergency notices.</span>
               </p>
             </div>
@@ -242,7 +242,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
                 </div>
                 <p className="text-xs font-mono">
                   [Sreenidhi Express] Verification code:{' '}
-                  <strong className="text-white text-sm bg-[#E53C2E] px-2 py-0.5 rounded-lg">
+                  <strong className="text-white text-sm bg-[#2563EB] px-2 py-0.5 rounded-lg">
                     {simulatedOtp}
                   </strong>
                 </p>

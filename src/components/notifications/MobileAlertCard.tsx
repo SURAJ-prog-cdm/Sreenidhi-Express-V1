@@ -172,7 +172,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/10">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#E53C2E] flex items-center justify-center text-white shadow-sm shadow-none">
+          <div className="w-10 h-10 rounded-2xl bg-[#2563EB] flex items-center justify-center text-white shadow-sm shadow-none">
             <Smartphone className="w-5 h-5" />
           </div>
           <div>
@@ -293,7 +293,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
                 </div>
                 <div
                   className={`w-9 h-5 rounded-full p-0.5 transition-colors shrink-0 mt-0.5 ${
-                    active ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
+                    active ? 'bg-[#2563EB]' : 'bg-slate-300 dark:bg-slate-700'
                   }`}
                 >
                   <div

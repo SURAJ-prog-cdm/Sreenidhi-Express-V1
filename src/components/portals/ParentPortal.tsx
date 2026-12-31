@@ -403,8 +403,8 @@ export const ParentPortal: React.FC = () => {
           >
             <Bell className="h-4 w-4" />
             <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E53C2E]"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2563EB] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#2563EB]"></span>
             </span>
           </button>
           <button
@@ -415,7 +415,7 @@ export const ParentPortal: React.FC = () => {
           >
             <LogOut className="h-4 w-4" />
           </button>
-          <div className="rounded-2xl bg-[#E53C2E]/90 p-0.5">
+          <div className="rounded-2xl bg-[#2563EB]/90 p-0.5">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -548,7 +548,7 @@ export const ParentPortal: React.FC = () => {
             onClick={handleToggleAbsence}
             disabled={isUpdatingAbsence || absenceLocked}
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-              isAbsentTomorrow ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
+              isAbsentTomorrow ? 'bg-[#2563EB]' : 'bg-slate-300 dark:bg-slate-700'
             }`}
             role="switch"
             aria-checked={isAbsentTomorrow}
@@ -644,7 +644,7 @@ export const ParentPortal: React.FC = () => {
       <div className="prismatic-card overflow-hidden rounded-3xl">
         <div className="flex items-center justify-between border-b border-slate-100 p-3 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
+            <span className="h-2 w-2 rounded-full bg-[#2563EB] animate-pulse" />
             <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
               Live Route Map • {routeNumber}
             </span>
@@ -807,7 +807,7 @@ export const ParentPortal: React.FC = () => {
                 href={telegramLink.deepLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg bg-[#E53C2E] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#C82D21]"
+                className="rounded-lg bg-[#2563EB] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#1D4ED8]"
               >
                 Open Bot
               </a>

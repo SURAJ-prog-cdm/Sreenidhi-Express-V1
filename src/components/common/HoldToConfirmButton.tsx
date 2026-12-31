@@ -28,7 +28,7 @@ const VARIANT_CLASSES: Record<'danger' | 'warning' | 'primary', { base: string; 
   },
   primary: {
     base: 'border border-slate-300/80 bg-slate-100 text-slate-800 hover:bg-slate-200/80 dark:border-white/15 dark:bg-[#1A2130] dark:text-slate-100 dark:hover:bg-white/10',
-    fill: 'bg-[#E53C2E]',
+    fill: 'bg-[#2563EB]',
     pending: 'border border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
   },
 };

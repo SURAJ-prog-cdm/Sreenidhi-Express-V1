@@ -839,7 +839,7 @@ export const StudentPortal: React.FC = () => {
         {/* Row 1: Logo + Unclipped Greeting + Bell / Logout */}
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="rounded-full bg-[#E53C2E]/90 p-0.5 shrink-0">
+            <div className="rounded-full bg-[#2563EB]/90 p-0.5 shrink-0">
               <img
                 src="/sreenidhi_express_logo.jpg"
                 alt="Sreenidhi Express Logo"
@@ -861,8 +861,8 @@ export const StudentPortal: React.FC = () => {
             >
               <Bell className="h-4 w-4" />
               <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E53C2E]"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2563EB] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#2563EB]"></span>
               </span>
             </button>
             <button
@@ -882,7 +882,7 @@ export const StudentPortal: React.FC = () => {
             {isFaculty ? 'Employee ID' : 'Roll No'}: {studentRoll}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-800 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 shrink-0">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
             Route {routeNum} • SUH Campus
           </span>
         </div>
@@ -893,9 +893,9 @@ export const StudentPortal: React.FC = () => {
         <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-white/10 dark:bg-[#131822]">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <BellRing className="h-4 w-4 text-[#E53C2E] shrink-0 animate-bounce" />
+              <BellRing className="h-4 w-4 text-[#2563EB] shrink-0 animate-bounce" />
               <div>
-                <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#E53C2E]">
+                <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#2563EB]">
                   Wake-Up Alarm (1 km Ahead)
                 </p>
                 <p className="text-xs font-semibold text-slate-900 dark:text-white">
@@ -935,7 +935,7 @@ export const StudentPortal: React.FC = () => {
                 await markStudentNotComing(activeStudent?.id || 'stu-01', 'Skipped by student at stop approaching');
                 pushToast('info', 'Stop Skipped', 'Driver notified that you are not boarding this trip.');
               }}
-              className="tactile-btn rounded-xl bg-[#E53C2E] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#C82D21] cursor-pointer shrink-0"
+              className="tactile-btn rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-rose-700 cursor-pointer shrink-0"
             >
               Not Coming
             </button>
@@ -946,7 +946,7 @@ export const StudentPortal: React.FC = () => {
       {/* Proactive Proximity Heads-Up Departure Banner */}
       {isTripActive && countdownSec > 0 && countdownSec <= 120 && (
         <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:border-white/10 dark:bg-[#131822] dark:text-slate-100">
-          <BellRing className="h-4 w-4 shrink-0 text-[#E53C2E]" />
+          <BellRing className="h-4 w-4 shrink-0 text-[#2563EB]" />
           <span>Bus arriving at {assignedStopName} now! Head to the boarding point.</span>
         </div>
       )}
@@ -988,7 +988,7 @@ export const StudentPortal: React.FC = () => {
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] animate-pulse" />
                     On Time
                   </span>
                 )}
@@ -1173,7 +1173,7 @@ export const StudentPortal: React.FC = () => {
                     onClick={handleToggleAbsence}
                     disabled={isUpdatingAbsence || absenceLocked}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-                      isAbsentTomorrow ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
+                      isAbsentTomorrow ? 'bg-[#2563EB]' : 'bg-slate-300 dark:bg-slate-700'
                     }`}
                     role="switch"
                     aria-checked={isAbsentTomorrow}
@@ -1266,7 +1266,7 @@ export const StudentPortal: React.FC = () => {
           <div className="prismatic-card overflow-hidden rounded-3xl">
             <div className="flex items-center justify-between border-b border-slate-200/70 p-3.5 dark:border-white/8">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#2563EB] animate-pulse" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Route Map • {routeNumber}
                 </span>
@@ -1351,7 +1351,7 @@ export const StudentPortal: React.FC = () => {
                       isYourStop
                         ? 'ring-1 ring-slate-900/25 bg-white dark:ring-white/25 dark:bg-[#1A2130]'
                         : isNextStop
-                        ? 'ring-1 ring-[#E53C2E]/45 bg-rose-50/40 dark:bg-rose-950/20'
+                        ? 'ring-1 ring-[#2563EB]/45 bg-blue-50/60 dark:bg-blue-950/25'
                         : isPassed
                         ? 'opacity-65'
                         : ''
@@ -1361,7 +1361,7 @@ export const StudentPortal: React.FC = () => {
                       <span
                         className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-extrabold ${
                           isNextStop
-                            ? 'bg-[#E53C2E] text-white'
+                            ? 'bg-[#2563EB] text-white'
                             : isYourStop
                             ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                             : isPassed
@@ -1383,7 +1383,7 @@ export const StudentPortal: React.FC = () => {
                             </span>
                           )}
                           {isNextStop && (
-                            <span className="rounded-full bg-[#E53C2E] px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
+                            <span className="rounded-full bg-[#2563EB] px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
                               NEXT
                             </span>
                           )}
@@ -1773,7 +1773,7 @@ export const StudentPortal: React.FC = () => {
                       href={telegramLink.deepLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-lg bg-[#E53C2E] px-2.5 py-1 text-[11px] font-bold text-white"
+                      className="rounded-lg bg-[#2563EB] px-2.5 py-1 text-[11px] font-bold text-white"
                     >
                       Open Bot
                     </a>
