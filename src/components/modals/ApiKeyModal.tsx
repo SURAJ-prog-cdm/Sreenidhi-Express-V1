@@ -39,7 +39,7 @@ const ApiKeyModalInner: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="api-modal-title"
@@ -48,7 +48,7 @@ const ApiKeyModalInner: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
               <KeyRound className="h-5 w-5" />
             </div>
             <div>
@@ -127,7 +127,7 @@ const ApiKeyModalInner: React.FC = () => {
               value={draft.googleMapsApiKey}
               onChange={(e) => setDraft((d) => ({ ...d, googleMapsApiKey: e.target.value }))}
               placeholder="AIzaSy... (leave blank for zero-key OpenStreetMap/Leaflet simulator)"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Powers live Google Maps JS rendering, Hyderabad traffic overlay, Distance Matrix ETA, and area-skipping Directions API reroutes.
@@ -150,28 +150,28 @@ const ApiKeyModalInner: React.FC = () => {
                 value={draft.firebaseApiKey}
                 onChange={(e) => setDraft((d) => ({ ...d, firebaseApiKey: e.target.value }))}
                 placeholder="VITE_FIREBASE_API_KEY"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <input
                 type="text"
                 value={draft.firebaseProjectId}
                 onChange={(e) => setDraft((d) => ({ ...d, firebaseProjectId: e.target.value }))}
                 placeholder="VITE_FIREBASE_PROJECT_ID"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <input
                 type="text"
                 value={draft.firebaseAuthDomain}
                 onChange={(e) => setDraft((d) => ({ ...d, firebaseAuthDomain: e.target.value }))}
                 placeholder="VITE_FIREBASE_AUTH_DOMAIN"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <input
                 type="url"
                 value={draft.firebaseDatabaseUrl}
                 onChange={(e) => setDraft((d) => ({ ...d, firebaseDatabaseUrl: e.target.value }))}
                 placeholder="VITE_FIREBASE_DATABASE_URL (https://...-rtdb.firebaseio.com)"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
           </div>
@@ -213,7 +213,7 @@ const ApiKeyModalInner: React.FC = () => {
               <button
                 type="submit"
                 disabled={testing}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#E53C2E] px-4 py-2 text-xs font-bold text-white hover:bg-[#C82D21] disabled:opacity-60 cursor-pointer"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {testing ? 'Verifying Keys...' : 'Verify & Hot-Swap API Keys'}

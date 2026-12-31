@@ -78,7 +78,7 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
             aria-label="Issue Type"
             value={category}
             onChange={(e) => setCategory(e.target.value as any)}
-            className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+            className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
           >
             <option value="BUG_GLITCH">App Glitch / Crash / UI Bug</option>
             <option value="GPS_ETA">Live GPS / ETA / 3D Map Issue</option>
@@ -90,7 +90,7 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
             aria-label="App Screen"
             value={screen}
             onChange={(e) => setScreen(e.target.value)}
-            className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+            className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
           >
             <option value="Student & Faculty Portal — Help">Student &amp; Faculty Portal — Help</option>
             <option value="Student & Faculty Portal">Student &amp; Faculty Portal</option>
@@ -110,7 +110,7 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
           rows={2}
           maxLength={900}
           placeholder="Briefly explain what happened (e.g. ETA didn't update after stop 4, or proximity button didn't auto-check-in)"
-          className="w-full rounded-2xl border border-slate-200/80 bg-[#F7F9FF] p-3 text-xs text-slate-900 outline-none focus:border-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+          className="w-full rounded-2xl border border-slate-200/80 bg-[#F1F5F9] p-3 text-xs text-slate-900 outline-none focus:border-slate-900 dark:focus:border-white/40 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
           required
         />
 
@@ -125,7 +125,7 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
       </form>
 
       {recentReports.length > 0 && (
-        <div className="mt-3.5 border-t border-slate-100 pt-3 dark:border-[#2E3646] space-y-1.5">
+        <div className="mt-3.5 border-t border-slate-100 pt-3 dark:border-white/10 space-y-1.5">
           <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
             Your Recent Reports
           </p>
@@ -140,7 +140,7 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
                   r.status === 'RESOLVED'
                     ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                     : r.status === 'IN_PROGRESS'
-                      ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300'
+                      ? 'bg-slate-200/80 text-slate-700 dark:bg-[#1A2130] dark:text-slate-200'
                       : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
                 }`}
               >

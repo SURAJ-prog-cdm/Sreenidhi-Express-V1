@@ -381,11 +381,11 @@ export const ParentPortal: React.FC = () => {
             <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
               {studentName}
             </h1>
-            <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:border-indigo-700/50 dark:bg-indigo-950/60 dark:text-cyan-300">
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
               Verified Rider
             </span>
           </div>
-          <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
+          <p className="font-mono text-xs font-bold text-slate-900 dark:text-slate-200">
             Roll No: {studentRoll}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -398,24 +398,24 @@ export const ParentPortal: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsSmsDrawerOpen(true)}
-            className="tactile-btn relative rounded-2xl border border-slate-200 p-2 text-slate-600 transition hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:text-slate-300 dark:hover:bg-[#2B313F] cursor-pointer"
+            className="tactile-btn relative rounded-2xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:text-slate-300 dark:hover:bg-[#1A2130] cursor-pointer"
             title="Live Transit SMS & App Messages"
           >
             <Bell className="h-4 w-4" />
             <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#06B6D4] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#06B6D4]"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E53C2E]"></span>
             </span>
           </button>
           <button
             type="button"
             onClick={logoutUser}
-            className="tactile-btn rounded-2xl border border-slate-200 p-2 text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-[#2E3646] dark:text-slate-300 dark:hover:bg-[#2B313F] cursor-pointer"
+            className="tactile-btn rounded-2xl border border-slate-200 p-2 text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:text-slate-300 dark:hover:bg-[#1A2130] cursor-pointer"
             title="Sign Out"
           >
             <LogOut className="h-4 w-4" />
           </button>
-          <div className="rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] p-0.5">
+          <div className="rounded-2xl bg-[#E53C2E]/90 p-0.5">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -462,7 +462,7 @@ export const ParentPortal: React.FC = () => {
       {announcements.length > 0 && (
         <div className="prismatic-card rounded-3xl p-4 space-y-2">
           <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+            <Bell className="h-4 w-4 text-slate-900 dark:text-slate-200" />
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
               Important College Notices
             </h2>
@@ -482,7 +482,7 @@ export const ParentPortal: React.FC = () => {
       <div className="prismatic-card space-y-2 rounded-3xl p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <div className={`rounded-xl p-2 ${isAbsentTomorrow ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-indigo-50 text-[#4F46E5] dark:bg-slate-800 dark:text-cyan-300'}`}>
+            <div className={`rounded-xl p-2 ${isAbsentTomorrow ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-200'}`}>
               <CalendarX className="h-5 w-5" />
             </div>
             <div>
@@ -496,7 +496,7 @@ export const ParentPortal: React.FC = () => {
                     onClick={() => setAbsenceDay('TODAY')}
                     className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
                       absenceDay === 'TODAY'
-                        ? 'bg-[#4F46E5] text-white shadow-2xs'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -507,7 +507,7 @@ export const ParentPortal: React.FC = () => {
                     onClick={() => setAbsenceDay('TODAY_EVENING')}
                     className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
                       absenceDay === 'TODAY_EVENING'
-                        ? 'bg-[#4F46E5] text-white shadow-2xs'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -518,14 +518,14 @@ export const ParentPortal: React.FC = () => {
                     onClick={() => setAbsenceDay('TOMORROW')}
                     className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
                       absenceDay === 'TOMORROW'
-                        ? 'bg-[#4F46E5] text-white shadow-2xs'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     Tomorrow
                   </button>
                 </div>
-                <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-[#4F46E5] dark:bg-slate-800 dark:text-slate-400">
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-400">
                   Cutoff: 1 hour before bus departure
                 </span>
               </div>
@@ -548,7 +548,7 @@ export const ParentPortal: React.FC = () => {
             onClick={handleToggleAbsence}
             disabled={isUpdatingAbsence || absenceLocked}
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-              isAbsentTomorrow ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4]' : 'bg-slate-300 dark:bg-slate-700'
+              isAbsentTomorrow ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
             }`}
             role="switch"
             aria-checked={isAbsentTomorrow}
@@ -602,19 +602,19 @@ export const ParentPortal: React.FC = () => {
         <div className="bg-futuristic-grid pointer-events-none absolute inset-0 opacity-20" />
         <div className="relative flex items-start justify-between">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-100/85">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
               Live Commute Status
             </span>
             <h2 className="mt-0.5 text-base font-extrabold text-white">
               {routeNumber} • {isTripActive ? 'En Route' : 'Not Started'}
             </h2>
-            <p className="text-xs text-cyan-100">
+            <p className="text-xs text-slate-300">
               Next Stop: <b className="text-white">{nextStopName}</b>
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-right backdrop-blur-xs">
-            <span className="text-[10px] font-extrabold uppercase text-indigo-100">
+          <div className="rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-right">
+            <span className="text-[10px] font-extrabold uppercase text-slate-300">
               ETA ({etaSource})
             </span>
             <p className="font-mono-timer text-sm font-black text-white">
@@ -631,7 +631,7 @@ export const ParentPortal: React.FC = () => {
           </div>
         </div>
 
-        <div className="relative mt-4 flex items-center justify-between border-t border-white/20 pt-3 text-xs text-indigo-100">
+        <div className="relative mt-4 flex items-center justify-between border-t border-white/20 pt-3 text-xs text-slate-300">
           <span>
             {tripDirection === 'EVENING_FROM_CAMPUS' ? 'Evening Drop:' : 'Assigned Pickup:'}{' '}
             <b className="text-white">{pickupStopName}</b>
@@ -642,19 +642,19 @@ export const ParentPortal: React.FC = () => {
 
       {/* Live GPS Fleet Corridor Card */}
       <div className="prismatic-card overflow-hidden rounded-3xl">
-        <div className="flex items-center justify-between border-b border-slate-100 p-3 dark:border-[#2E3646]">
+        <div className="flex items-center justify-between border-b border-slate-100 p-3 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#06B6D4] animate-pulse" />
+            <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
             <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
               Live Route Map • {routeNumber}
             </span>
           </div>
-          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
             Live Route Map
           </span>
         </div>
 
-        <div className="p-2.5 sm:p-3 bg-[#F7F9FF] dark:bg-[#141821]">
+        <div className="p-2.5 sm:p-3 bg-[#F1F5F9] dark:bg-[#0B0E14]">
           <MetroSchematicMap
             activeBus={activeBus}
             highlightStopId={highlightStopId}
@@ -665,7 +665,7 @@ export const ParentPortal: React.FC = () => {
       {/* Official Sreenidhi Transport Assistance & Driver Help Desk */}
       <div className="prismatic-card rounded-3xl p-5">
         <div className="flex items-center gap-2">
-          <PhoneCall className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
+          <PhoneCall className="h-5 w-5 text-slate-900 dark:text-slate-200" />
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
             Direct Driver &amp; Campus Contacts
           </h2>
@@ -680,7 +680,7 @@ export const ParentPortal: React.FC = () => {
               <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                 {driverName}
               </p>
-              <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
+              <p className="font-mono text-xs font-bold text-slate-900 dark:text-slate-200">
                 {driverPhone}
               </p>
             </div>
@@ -702,7 +702,7 @@ export const ParentPortal: React.FC = () => {
               <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                 Campus Transport Desk
               </p>
-              <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
+              <p className="font-mono text-xs font-bold text-slate-900 dark:text-slate-200">
                 +91 77999 56801 / +91 77999 56802
               </p>
             </div>
@@ -716,7 +716,7 @@ export const ParentPortal: React.FC = () => {
             </a>
           </div>
 
-          <div className="rounded-xl border border-dashed border-indigo-200/80 p-2.5 text-[11px] text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+          <div className="rounded-xl border border-dashed border-slate-200/80 p-2.5 text-[11px] text-slate-500 dark:border-white/10 dark:text-slate-400">
             <p>
               <b>Campus EPABX:</b> +91 8415-395222 / 395444 • <b>General:</b> +91 9948119481
             </p>
@@ -740,7 +740,7 @@ export const ParentPortal: React.FC = () => {
       {/* Lost & Found Item Form for Parents */}
       <div className="prismatic-card rounded-3xl p-5">
         <div className="flex items-center gap-2">
-          <PackageSearch className="h-5 w-5 text-[#4F46E5] dark:text-[#06B6D4]" />
+          <PackageSearch className="h-5 w-5 text-slate-900 dark:text-slate-200" />
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-white">
             Lost Something on the Bus?
           </h2>
@@ -751,7 +751,7 @@ export const ParentPortal: React.FC = () => {
             onChange={(e) => setLostDescription(e.target.value)}
             rows={2}
             placeholder="Describe the lost item (e.g. child left school bag or calculator on Route 51)"
-            className="w-full rounded-2xl border border-indigo-100/90 bg-[#F7F9FF] p-3 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-[#4F46E5] focus:outline-hidden dark:border-[#374151] dark:bg-[#2B313F] dark:text-white"
+            className="w-full rounded-2xl border border-slate-200/80 bg-[#F1F5F9] p-3 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-slate-900 focus:outline-hidden dark:border-white/10 dark:bg-[#131822] dark:text-white"
             maxLength={280}
             required
           />
@@ -792,7 +792,7 @@ export const ParentPortal: React.FC = () => {
                 setIsGeneratingTelegram(false);
               }
             }}
-            className="tactile-btn shrink-0 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+            className="tactile-btn shrink-0 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-200/80 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
           >
             {isGeneratingTelegram ? 'Generating...' : 'Connect Telegram'}
           </button>
@@ -807,7 +807,7 @@ export const ParentPortal: React.FC = () => {
                 href={telegramLink.deepLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg bg-[#4F46E5] px-2.5 py-1 text-[11px] font-bold text-white"
+                className="rounded-lg bg-[#E53C2E] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#C82D21]"
               >
                 Open Bot
               </a>
@@ -822,9 +822,9 @@ export const ParentPortal: React.FC = () => {
           type="button"
           onClick={handleTestAppNotification}
           disabled={isSendingTestNotif}
-          className="tactile-btn prismatic-subcard rounded-2xl flex items-center justify-center gap-2 py-3 px-3 text-xs font-extrabold text-[#0F172A] hover:border-[#4F46E5]/40 hover:bg-indigo-50/60 dark:text-white dark:hover:bg-[#323A4A]"
+          className="tactile-btn prismatic-subcard rounded-2xl flex items-center justify-center gap-2 py-3 px-3 text-xs font-extrabold text-[#0F172A] hover:border-slate-900/40 hover:bg-slate-100 dark:text-white dark:hover:bg-[#1A2130]"
         >
-          <Bell className="h-4 w-4 text-[#4F46E5] dark:text-[#06B6D4]" />
+          <Bell className="h-4 w-4 text-slate-900 dark:text-slate-200" />
           <span>{isSendingTestNotif ? 'Sending...' : 'Send Test App Notification'}</span>
         </button>
 

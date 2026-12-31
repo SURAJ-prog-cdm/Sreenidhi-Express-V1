@@ -170,15 +170,15 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
   return (
     <div className="prismatic-card rounded-3xl p-5 text-slate-900 dark:text-slate-100">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-[#2E3646]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/10">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] flex items-center justify-center text-white shadow-sm shadow-indigo-500/20">
+          <div className="w-10 h-10 rounded-2xl bg-[#E53C2E] flex items-center justify-center text-white shadow-sm shadow-none">
             <Smartphone className="w-5 h-5" />
           </div>
           <div>
             <h4 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center space-x-2 flex-wrap">
               <span>{userType === 'PARENT' ? 'Parent Mobile Alert Center' : userType === 'FACULTY' ? 'Faculty Mobile Alert Center' : 'Student Mobile Alert Center'}</span>
-              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4F46E5] border border-indigo-200/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/50">
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-900 border border-slate-200/80 dark:bg-[#1A2130] dark:text-slate-400 dark:border-white/10">
                 Real-Time Push
               </span>
             </h4>
@@ -192,7 +192,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
         <div className="flex items-center space-x-2">
           {phoneNumber ? (
             <div className="prismatic-subcard flex items-center space-x-2 px-3 py-1.5 rounded-2xl">
-              <span className="text-xs font-mono text-[#4F46E5] dark:text-cyan-300 font-bold">
+              <span className="text-xs font-mono text-slate-900 dark:text-slate-200 font-bold">
                 {formatIndianPhone(phoneNumber)}
               </span>
               <span className={`flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${
@@ -206,7 +206,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
               <button
                 type="button"
                 onClick={onOpenPhoneModal}
-                className="text-xs font-bold text-[#4F46E5] hover:underline dark:text-indigo-400 ml-1 cursor-pointer"
+                className="text-xs font-bold text-slate-900 hover:underline dark:text-slate-200 ml-1 cursor-pointer"
               >
                 Edit
               </button>
@@ -227,7 +227,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
       {/* Browser Push Notification Permission Banner */}
       <div className="prismatic-subcard mt-4 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center space-x-2.5">
-          <div className="p-2 rounded-xl bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+          <div className="p-2 rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-400">
             <Bell className="w-4 h-4" />
           </div>
           <div>
@@ -247,7 +247,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
             <button
               type="button"
               onClick={requestPushPermission}
-              className="tactile-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-[#4F46E5] text-xs font-bold border border-indigo-200 dark:bg-[#1E2430] dark:text-indigo-300 dark:border-[#2E3646] cursor-pointer"
+              className="tactile-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold border border-slate-200 dark:bg-[#1A2130] dark:text-slate-400 dark:border-white/10 cursor-pointer"
             >
               Enable Browser Push
             </button>
@@ -283,8 +283,8 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
                 onClick={() => togglePreference(item.key as keyof typeof preferences)}
                 className={`w-full text-left p-3 rounded-2xl border cursor-pointer transition-all flex items-start justify-between space-x-2 ${
                   active
-                    ? 'bg-gradient-to-br from-indigo-50/75 via-white to-cyan-50/60 border-indigo-200 shadow-2xs dark:bg-[#1E2430] dark:border-indigo-500/40'
-                    : 'bg-[#F7F9FF]/70 border-slate-200/80 opacity-65 dark:bg-[#141821]/60 dark:border-[#2E3646]'
+                    ? 'bg-white border-slate-300 dark:bg-[#1A2130] dark:border-white/20'
+                    : 'bg-[#F1F5F9]/70 border-slate-200/80 opacity-65 dark:bg-[#0B0E14]/60 dark:border-white/10'
                 }`}
               >
                 <div>
@@ -293,7 +293,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
                 </div>
                 <div
                   className={`w-9 h-5 rounded-full p-0.5 transition-colors shrink-0 mt-0.5 ${
-                    active ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4]' : 'bg-slate-300 dark:bg-slate-700'
+                    active ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
                   }`}
                 >
                   <div
@@ -309,7 +309,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
       </div>
 
       {/* Quick Test Alert Action */}
-      <div className="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-[#2E3646] flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-slate-500 dark:text-slate-400">
           Preview how live arrival alerts look on your phone:
         </span>
@@ -321,7 +321,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
         >
           {testSent ? (
             <>
-              <Check className="w-3.5 h-3.5 text-cyan-200" />
+              <Check className="w-3.5 h-3.5 text-emerald-200" />
               <span>Test Alert Sent!</span>
             </>
           ) : (

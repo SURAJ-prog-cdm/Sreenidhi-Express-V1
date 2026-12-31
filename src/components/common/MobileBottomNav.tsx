@@ -38,7 +38,7 @@ const MobileBottomNavComponent: React.FC = () => {
   return (
     <nav
       aria-label="Mobile App Bottom Navigation"
-      className="border-t border-indigo-100/90 bg-white/90 px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_-14px_rgba(79,70,229,0.16)] backdrop-blur-2xl dark:border-[#2E3646] dark:bg-[#141821]/92"
+      className="border-t border-slate-200/80 bg-white/92 px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl dark:border-white/8 dark:bg-[#0B0E14]/92"
     >
       <div className={`grid gap-2 ${tabs.length === 1 ? 'grid-cols-2' : tabs.length === 2 ? 'grid-cols-3' : 'grid-cols-4'}`}>
         {tabs.map((tab) => {
@@ -51,11 +51,11 @@ const MobileBottomNavComponent: React.FC = () => {
               onClick={() => handleSelectTab(tab.id)}
               className={`tactile-btn flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10px] font-bold transition cursor-pointer ${
                 active
-                  ? 'bg-gradient-to-br from-[#4F46E5]/12 to-[#06B6D4]/12 text-[#4F46E5] ring-1 ring-[#4F46E5]/30 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-400/30'
-                  : 'text-slate-500 hover:bg-indigo-50/50 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white'
               }`}
             >
-              <Icon className={`h-4 w-4 transition-transform ${active ? 'scale-110 text-[#4F46E5] dark:text-cyan-300' : ''}`} />
+              <Icon className={`h-4 w-4 transition-transform ${active ? 'scale-105' : ''}`} />
               <span>{tab.label}</span>
             </button>
           );

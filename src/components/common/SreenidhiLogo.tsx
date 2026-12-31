@@ -11,7 +11,6 @@ export const SreenidhiLogo: React.FC<SreenidhiLogoProps> = ({ compact = false, c
   return (
     <div className={`flex items-center gap-3 select-none ${className}`}>
       <div className="relative">
-        <div className="absolute -inset-0.5 rounded-xl bg-gradient-to-br from-[#e53c2e]/50 via-indigo-500/40 to-cyan-400/50 blur-[3px]" />
         {!imgFailed ? (
           <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-white/40">
             <img
@@ -22,7 +21,7 @@ export const SreenidhiLogo: React.FC<SreenidhiLogoProps> = ({ compact = false, c
             />
           </div>
         ) : (
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#e53c2e] to-indigo-600 text-xs font-extrabold text-white shadow-sm">
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 border-t-2 border-t-[#E53C2E] bg-[#161B26] text-xs font-extrabold text-white shadow-xs">
             SUH
           </div>
         )}

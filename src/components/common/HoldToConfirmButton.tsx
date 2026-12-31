@@ -27,8 +27,8 @@ const VARIANT_CLASSES: Record<'danger' | 'warning' | 'primary', { base: string; 
     pending: 'border border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
   },
   primary: {
-    base: 'border border-indigo-300/80 bg-indigo-50 text-indigo-700 hover:bg-indigo-100/90 dark:border-indigo-700/60 dark:bg-indigo-950/55 dark:text-indigo-200',
-    fill: 'bg-[#4F46E5]',
+    base: 'border border-slate-300/80 bg-slate-100 text-slate-800 hover:bg-slate-200/80 dark:border-white/15 dark:bg-[#1A2130] dark:text-slate-100 dark:hover:bg-white/10',
+    fill: 'bg-[#E53C2E]',
     pending: 'border border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
   },
 };

@@ -57,7 +57,7 @@ const PaginationControls: React.FC<{
   const end = Math.min(totalItems, safePage * pageSize);
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-semibold text-slate-600 dark:border-[#2E3646] dark:text-slate-300">
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
       <span>
         Showing <b>{start}</b>–<b>{end}</b> of <b>{totalItems}</b>
       </span>
@@ -66,18 +66,18 @@ const PaginationControls: React.FC<{
           type="button"
           disabled={safePage <= 1}
           onClick={() => onPageChange(safePage - 1)}
-          className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1 font-bold text-slate-700 hover:bg-indigo-50 disabled:opacity-45 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+          className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1 font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-45 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer disabled:cursor-not-allowed"
         >
           Previous
         </button>
-        <span className="px-2 font-mono font-bold text-[#4F46E5] dark:text-cyan-300">
+        <span className="px-2 font-mono font-bold text-slate-900 dark:text-slate-200">
           {safePage} / {totalPages}
         </span>
         <button
           type="button"
           disabled={safePage >= totalPages}
           onClick={() => onPageChange(safePage + 1)}
-          className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1 font-bold text-slate-700 hover:bg-indigo-50 disabled:opacity-45 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+          className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1 font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-45 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer disabled:cursor-not-allowed"
         >
           Next
         </button>
@@ -727,7 +727,7 @@ export const AdminDashboard: React.FC = () => {
       {/* Compact Header */}
       <div className="prismatic-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-3.5 sm:p-4">
         <div className="flex items-center gap-3 min-w-[220px] flex-1">
-          <div className="rounded-full bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] p-0.5 shadow-sm shrink-0">
+          <div className="rounded-full bg-[#E53C2E]/90 p-0.5 shrink-0">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -739,8 +739,8 @@ export const AdminDashboard: React.FC = () => {
               <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
                 Transport Admin
               </h1>
-              <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200/80 bg-indigo-50/90 px-2.5 py-0.5 text-[11px] font-bold text-[#4F46E5] dark:border-indigo-700/50 dark:bg-indigo-950/60 dark:text-cyan-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4] animate-pulse" />
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
                 {activeBus?.routeNumber || 'Route 51'} Pilot
               </span>
             </div>
@@ -764,7 +764,7 @@ export const AdminDashboard: React.FC = () => {
           <button
             type="button"
             onClick={logoutUser}
-            className="tactile-btn flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-[#F7F9FF] text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer"
+            className="tactile-btn flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-[#F1F5F9] text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer"
             title="Sign Out"
           >
             <LogOut className="h-4 w-4" />
@@ -787,8 +787,8 @@ export const AdminDashboard: React.FC = () => {
             onClick={() => setAdminTab(id)}
             className={`tactile-btn rounded-xl py-2 text-xs font-extrabold transition cursor-pointer ${
               adminTab === id
-                ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm shadow-indigo-500/20'
-                : 'text-slate-500 hover:bg-indigo-50/70 hover:text-[#4F46E5] dark:text-slate-400 dark:hover:text-white'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
             {label}
@@ -800,21 +800,20 @@ export const AdminDashboard: React.FC = () => {
         <div className="animate-panel-in space-y-4">
           {/* Electric Indigo -> Cyan Summary Hero Card */}
           <div className="electric-hero rounded-3xl p-5 text-white">
-            <div className="bg-futuristic-grid pointer-events-none absolute inset-0 opacity-25" />
 
             <div className="relative flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-semibold text-indigo-100/90">Pending Approvals:</p>
+                <p className="text-[11px] font-semibold text-slate-300">Pending Approvals:</p>
                 <p className="font-mono-timer mt-0.5 text-3xl sm:text-4xl font-black tracking-tight text-white">
                   {pendingVerifications.length}
                 </p>
               </div>
 
               <div className="text-right">
-                <span className="inline-flex items-center rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/25 backdrop-blur-xs">
+                <span className="inline-flex items-center rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/25">
                   Active Buses: {buses.length} • On-Time: {fleetPunctualityPct}%
                 </span>
-                <p className="mt-1.5 text-[11px] font-medium text-cyan-100/95">
+                <p className="mt-1.5 text-[11px] font-medium text-slate-300">
                   Avg Delay: {avgFleetDelayMin}m • {activeIncidentsCount} Open Incident(s)
                 </p>
               </div>
@@ -828,7 +827,7 @@ export const AdminDashboard: React.FC = () => {
                   date: reportDateFilter || undefined,
                 })
               }
-              className="animate-electric-sheen tactile-btn relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-white py-2.5 text-xs font-extrabold text-[#4F46E5] shadow-md transition hover:bg-indigo-50 cursor-pointer"
+              className="electric-cta tactile-btn relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl py-2.5 text-xs font-extrabold text-white cursor-pointer"
             >
               <Download className="h-4 w-4" />
               <span>Export Driver Utility CSV</span>
@@ -837,7 +836,7 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Pending Verifications Card */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-white/10">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                   Pending Verifications (Self-Signup Desk)
@@ -849,7 +848,7 @@ export const AdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void reloadData()}
-                className="text-xs font-bold text-[#4F46E5] hover:underline dark:text-cyan-300 cursor-pointer"
+                className="text-xs font-bold text-slate-900 hover:underline dark:text-slate-200 cursor-pointer"
               >
                 Refresh Queue
               </button>
@@ -857,7 +856,7 @@ export const AdminDashboard: React.FC = () => {
 
             <div className="mt-3.5 space-y-2.5">
               {pendingVerifications.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-indigo-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+                <p className="rounded-2xl border border-dashed border-slate-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-white/10 dark:text-slate-400">
                   No new accounts waiting for approval yet.
                 </p>
               ) : (
@@ -873,7 +872,7 @@ export const AdminDashboard: React.FC = () => {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-xs font-black text-[#4F46E5] dark:text-cyan-300 truncate">
+                        <span className="font-mono text-xs font-black text-slate-900 dark:text-slate-200 truncate">
                           {stu.roll_number}
                         </span>
                         <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
@@ -902,7 +901,7 @@ export const AdminDashboard: React.FC = () => {
                         onChange={(e) =>
                           setVerifyRouteChoice((prev) => ({ ...prev, [stu.roll_number]: e.target.value }))
                         }
-                        className="rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                        className="rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                       >
                         {buses.map((b) => (
                           <option key={b.routeId} value={b.routeId}>
@@ -941,10 +940,10 @@ export const AdminDashboard: React.FC = () => {
             />
 
             {passwordResetRequests.length > 0 && (
-              <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-[#2E3646]">
+              <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-white/10">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Key className="h-3.5 w-3.5 text-[#4F46E5] dark:text-cyan-300" />
+                    <Key className="h-3.5 w-3.5 text-slate-900 dark:text-slate-200" />
                     <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                       Active Password Reset Codes
                     </h4>
@@ -953,7 +952,7 @@ export const AdminDashboard: React.FC = () => {
                     type="button"
                     onClick={() => void refreshPasswordResetRequests()}
                     disabled={isRefreshingResets}
-                    className="text-[11px] font-bold text-[#4F46E5] hover:underline disabled:opacity-50 dark:text-cyan-300 cursor-pointer"
+                    className="text-[11px] font-bold text-slate-900 hover:underline disabled:opacity-50 dark:text-slate-200 cursor-pointer"
                   >
                     {isRefreshingResets ? 'Refreshing…' : 'Refresh'}
                   </button>
@@ -974,7 +973,7 @@ export const AdminDashboard: React.FC = () => {
                       >
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                            <span className="font-mono font-black text-[#4F46E5] dark:text-cyan-300">
+                            <span className="font-mono font-black text-slate-900 dark:text-slate-200">
                               {req.account_roll}
                             </span>
                             {req.user_type === 'DRIVER' && (
@@ -988,7 +987,7 @@ export const AdminDashboard: React.FC = () => {
                             Expires in {minsRemaining} min • Verify ID before sharing
                           </p>
                         </div>
-                        <span className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1 font-mono text-sm font-black tracking-widest text-[#4F46E5] dark:border-indigo-700/60 dark:bg-indigo-950/60 dark:text-cyan-300">
+                        <span className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-1 font-mono text-sm font-black tracking-widest text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
                           {req.otp}
                         </span>
                       </div>
@@ -1007,10 +1006,10 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Detailed Timestamps & Stop Duration Report Panel */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-white/10">
               <div>
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+                  <Clock className="h-4 w-4 text-slate-900 dark:text-slate-200" />
                   <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                     Detailed Timestamps &amp; Stop Duration Report
                   </h3>
@@ -1025,7 +1024,7 @@ export const AdminDashboard: React.FC = () => {
                   aria-label="Filter report by route"
                   value={reportRouteFilter}
                   onChange={(e) => setReportRouteFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   <option value="">All Routes</option>
                   {buses.map((b) => (
@@ -1040,14 +1039,14 @@ export const AdminDashboard: React.FC = () => {
                   type="date"
                   value={reportDateFilter}
                   onChange={(e) => setReportDateFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
 
                 {reportDateFilter && (
                   <button
                     type="button"
                     onClick={() => setReportDateFilter('')}
-                    className="tactile-btn rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-[#4F46E5] hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+                    className="tactile-btn rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-slate-900 hover:bg-slate-200/80 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                   >
                     All Dates
                   </button>
@@ -1057,7 +1056,7 @@ export const AdminDashboard: React.FC = () => {
                   type="button"
                   onClick={() => void fetchDriverUtilityReport()}
                   disabled={isReportLoading}
-                  className="tactile-btn inline-flex items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] disabled:opacity-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                  className="tactile-btn inline-flex items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-50 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
                 >
                   <RotateCcw className={`h-3.5 w-3.5 ${isReportLoading ? 'animate-spin' : ''}`} />
                   <span>Refresh</span>
@@ -1101,7 +1100,7 @@ export const AdminDashboard: React.FC = () => {
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Avg Stop Wait Time
                 </p>
-                <p className="font-mono-timer mt-1 text-lg font-black text-[#4F46E5] dark:text-cyan-300">
+                <p className="font-mono-timer mt-1 text-lg font-black text-slate-900 dark:text-slate-200">
                   {driverUtilityReport.summary.avgDwellFormatted}
                 </p>
               </div>
@@ -1142,7 +1141,7 @@ export const AdminDashboard: React.FC = () => {
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Avg Speed ({driverUtilityReport.summary.speedSampleCount || 0} samples)
                 </p>
-                <p className="font-mono-timer mt-1 text-base sm:text-lg font-black text-[#4F46E5] dark:text-cyan-300">
+                <p className="font-mono-timer mt-1 text-base sm:text-lg font-black text-slate-900 dark:text-slate-200">
                   {driverUtilityReport.summary.avgSpeedKmh != null ? `${driverUtilityReport.summary.avgSpeedKmh} km/h` : '—'}
                 </p>
               </div>
@@ -1164,7 +1163,7 @@ export const AdminDashboard: React.FC = () => {
                     key={trip.route_id}
                     className="prismatic-subcard inline-flex flex-wrap items-center gap-2 rounded-2xl px-3 py-1.5 text-[11px]"
                   >
-                    <span className="font-mono font-black uppercase text-[#4F46E5] dark:text-cyan-300">
+                    <span className="font-mono font-black uppercase text-slate-900 dark:text-slate-200">
                       {trip.route_id}
                     </span>
                     <span className="text-slate-600 dark:text-slate-300">
@@ -1183,7 +1182,7 @@ export const AdminDashboard: React.FC = () => {
                       Headcount: {trip.headcount || 0}
                     </span>
                     {trip.avgSpeedKmh != null && (
-                      <span className="font-mono text-[10px] font-bold text-[#4F46E5] dark:text-cyan-300">
+                      <span className="font-mono text-[10px] font-bold text-slate-900 dark:text-slate-200">
                         Speed: {trip.minSpeedKmh ?? '—'}–{trip.maxSpeedKmh ?? '—'} km/h (avg {trip.avgSpeedKmh})
                       </span>
                     )}
@@ -1194,14 +1193,14 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Detailed Timestamp & Stopping Duration Table */}
             {driverUtilityReport.logs.length === 0 ? (
-              <p className="mt-4 rounded-2xl border border-dashed border-indigo-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+              <p className="mt-4 rounded-2xl border border-dashed border-slate-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-white/10 dark:text-slate-400">
                 No stop timestamps recorded for this filter yet. Start a trip in the Driver Console and pass a stop geofence (or tap Depart Stop) to log live arrival, departure, and stopping duration.
               </p>
             ) : (
               <>
-              <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-[#2E3646]">
+              <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/10">
                 <table className="w-full min-w-[740px] text-left text-xs">
-                  <thead className="bg-[#F7F9FF] text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:bg-[#141821] dark:text-slate-300 border-b border-slate-200/80 dark:border-[#2E3646]">
+                  <thead className="bg-[#F1F5F9] text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:bg-[#0B0E14] dark:text-slate-300 border-b border-slate-200/80 dark:border-white/10">
                     <tr>
                       <th className="px-3 py-2.5">Route</th>
                       <th className="px-3 py-2.5">Stop</th>
@@ -1213,7 +1212,7 @@ export const AdminDashboard: React.FC = () => {
                       <th className="px-3 py-2.5">Flag</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#2E3646] dark:bg-[#1E2430]">
+                  <tbody className="divide-y divide-slate-100 bg-white dark:divide-white/10 dark:bg-[#1A2130]">
                     {driverUtilityReport.logs
                       .slice(
                         (Math.min(logsPage, Math.max(1, Math.ceil(driverUtilityReport.logs.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
@@ -1252,8 +1251,8 @@ export const AdminDashboard: React.FC = () => {
                           : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300';
 
                       return (
-                        <tr key={row.id} className="hover:bg-[#F7F9FF]/70 dark:hover:bg-[#242B38]/60">
-                          <td className="px-3 py-2 font-mono font-bold uppercase text-[#4F46E5] dark:text-cyan-300 whitespace-nowrap">
+                        <tr key={row.id} className="hover:bg-[#F1F5F9]/70 dark:hover:bg-[#242B38]/60">
+                          <td className="px-3 py-2 font-mono font-bold uppercase text-slate-900 dark:text-slate-200 whitespace-nowrap">
                             {row.route_id}
                           </td>
                           <td className="px-3 py-2 font-bold text-slate-900 dark:text-white">
@@ -1307,7 +1306,7 @@ export const AdminDashboard: React.FC = () => {
             const visibleRoster = filteredRoster.slice((safeRosterPage - 1) * PAGE_SIZE, safeRosterPage * PAGE_SIZE);
             return (
               <div className="prismatic-card rounded-3xl p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-white/10">
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                       Registered Student &amp; Faculty Roster ({filteredRoster.length})
@@ -1324,18 +1323,18 @@ export const AdminDashboard: React.FC = () => {
                       setRosterPage(1);
                     }}
                     placeholder="Filter roll, name, stop..."
-                    className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                    className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                   />
                 </div>
                 {filteredRoster.length === 0 ? (
-                  <p className="mt-4 rounded-2xl border border-dashed border-indigo-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+                  <p className="mt-4 rounded-2xl border border-dashed border-slate-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-white/10 dark:text-slate-400">
                     No matching riders found.
                   </p>
                 ) : (
                   <>
-                    <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-[#2E3646]">
+                    <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/10">
                       <table className="w-full min-w-[680px] text-left text-xs">
-                        <thead className="bg-[#F7F9FF] text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:bg-[#141821] dark:text-slate-300 border-b border-slate-200/80 dark:border-[#2E3646]">
+                        <thead className="bg-[#F1F5F9] text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:bg-[#0B0E14] dark:text-slate-300 border-b border-slate-200/80 dark:border-white/10">
                           <tr>
                             <th className="px-3 py-2.5">Roll / ID</th>
                             <th className="px-3 py-2.5">Name</th>
@@ -1346,7 +1345,7 @@ export const AdminDashboard: React.FC = () => {
                             <th className="px-3 py-2.5 text-right">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#2E3646] dark:bg-[#1E2430]">
+                        <tbody className="divide-y divide-slate-100 bg-white dark:divide-white/10 dark:bg-[#1A2130]">
                           {visibleRoster.map((r, idx) => {
                             const roll = r['Roll Number'] || r.roll_number || `row-${idx}`;
                             const name = r['Student Name'] || r.name || 'Rider';
@@ -1357,8 +1356,8 @@ export const AdminDashboard: React.FC = () => {
                             const riderType = ((r.riderType || r.rider_type || 'STUDENT') as string).toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT';
                             const status = r.verification_status || r['Pass Status'] || r.pass_status || 'VERIFIED';
                             return (
-                              <tr key={roll} className="hover:bg-[#F7F9FF]/70 dark:hover:bg-[#242B38]/60">
-                                <td className="px-3 py-2 font-mono font-bold text-[#4F46E5] dark:text-cyan-300 whitespace-nowrap">
+                              <tr key={roll} className="hover:bg-[#F1F5F9]/70 dark:hover:bg-[#242B38]/60">
+                                <td className="px-3 py-2 font-mono font-bold text-slate-900 dark:text-slate-200 whitespace-nowrap">
                                   {roll}
                                 </td>
                                 <td className="px-3 py-2 font-bold text-slate-900 dark:text-white">{name}</td>
@@ -1368,7 +1367,7 @@ export const AdminDashboard: React.FC = () => {
                                 <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{stop}</td>
                                 <td className="px-3 py-2 text-slate-500 dark:text-slate-400 truncate max-w-[160px]">{email || '—'}</td>
                                 <td className="px-3 py-2 whitespace-nowrap">
-                                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                                     {status}
                                   </span>
                                 </td>
@@ -1396,7 +1395,7 @@ export const AdminDashboard: React.FC = () => {
                                           newPassword: '',
                                         });
                                       }}
-                                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-[#4F46E5] hover:bg-indigo-100 dark:border-indigo-700/50 dark:bg-indigo-950/50 dark:text-cyan-300 cursor-pointer"
+                                      className="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-900 hover:bg-slate-200/80 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                                     >
                                       Edit
                                     </button>
@@ -1429,21 +1428,21 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Master Scrutiny & Approval Workflow */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
+                <ShieldCheck className="h-5 w-5 text-slate-900 dark:text-slate-200" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Route &amp; Stop Requests
                 </h3>
               </div>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                 {applications.filter((a) => a.status === 'PENDING' || a.status === 'PENDING_SCRUTINY').length} Pending ({applications.length} Total)
               </span>
             </div>
 
             <div className="mt-4 space-y-3">
               {applications.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400 italic p-4 text-center rounded-2xl border border-dashed border-slate-200 dark:border-[#2E3646]">
+                <p className="text-xs text-slate-500 dark:text-slate-400 italic p-4 text-center rounded-2xl border border-dashed border-slate-200 dark:border-white/10">
                   No pending requests. All student and faculty requests have been reviewed.
                 </p>
               ) : (
@@ -1454,13 +1453,13 @@ export const AdminDashboard: React.FC = () => {
                   >
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-black text-[#4F46E5] dark:text-cyan-300">
+                        <span className="font-mono text-xs font-black text-slate-900 dark:text-slate-200">
                           {app.id}
                         </span>
                         <span className="font-bold text-xs text-slate-900 dark:text-white">
                           {app.studentName} ({app.rollNumber})
                         </span>
-                        <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-[#1E2430] dark:text-slate-400">
+                        <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-[#1A2130] dark:text-slate-400">
                           {app.requestType.replace(/_/g, ' ')}
                         </span>
                       </div>
@@ -1512,7 +1511,7 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Bug & Glitch Reports (Technical Feedback) */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
               <div>
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Bug &amp; Glitch Reports (Technical Feedback)
@@ -1527,7 +1526,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
             <div className="mt-4 space-y-2.5">
               {technicalFeedbackList.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+                <p className="rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs italic text-slate-500 dark:border-white/10 dark:text-slate-400">
                   No technical bugs or glitches reported yet.
                 </p>
               ) : (
@@ -1540,7 +1539,7 @@ export const AdminDashboard: React.FC = () => {
                     <div key={fb.id} className="prismatic-subcard rounded-2xl p-3.5 text-xs space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                             {fb.category}
                           </span>
                           <span className="font-bold text-slate-900 dark:text-white">
@@ -1564,7 +1563,7 @@ export const AdminDashboard: React.FC = () => {
                       </div>
                       <p className="text-slate-700 dark:text-slate-200">{fb.description}</p>
                       {fb.admin_note && (
-                        <p className="text-[11px] font-semibold text-indigo-700 dark:text-cyan-300">
+                        <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
                           Admin Note: {fb.admin_note}
                         </p>
                       )}
@@ -1575,7 +1574,7 @@ export const AdminDashboard: React.FC = () => {
                             value={feedbackNoteById[fb.id] ?? fb.admin_note ?? ''}
                             onChange={(e) => setFeedbackNoteById((prev) => ({ ...prev, [fb.id]: e.target.value }))}
                             placeholder="Optional admin note..."
-                            className="flex-1 min-w-[180px] rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                            className="flex-1 min-w-[180px] rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                           />
                           {fb.status !== 'IN_PROGRESS' && (
                             <button
@@ -1635,10 +1634,10 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Authorized Admin Access Management */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5 dark:border-white/10">
               <div>
                 <div className="flex items-center gap-2">
-                  <Key className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+                  <Key className="h-4 w-4 text-slate-900 dark:text-slate-200" />
                   <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                     Authorized Admin Access Accounts
                   </h3>
@@ -1647,7 +1646,7 @@ export const AdminDashboard: React.FC = () => {
                   Grant Admin portal login credentials to additional HODs, supervisors, or coordinators.
                 </p>
               </div>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                 {adminAccounts.filter((a) => a.active).length} Active
               </span>
             </div>
@@ -1658,7 +1657,7 @@ export const AdminDashboard: React.FC = () => {
                 value={newAdminId}
                 onChange={(e) => setNewAdminId(e.target.value)}
                 placeholder="Admin ID / Email"
-                className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 required
               />
               <input
@@ -1666,7 +1665,7 @@ export const AdminDashboard: React.FC = () => {
                 value={newAdminName}
                 onChange={(e) => setNewAdminName(e.target.value)}
                 placeholder="Full Name (e.g. HOD CSE)"
-                className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 required
               />
               <input
@@ -1675,7 +1674,7 @@ export const AdminDashboard: React.FC = () => {
                 onChange={(e) => setNewAdminPassword(e.target.value)}
                 placeholder="Password (min 8 chars)"
                 minLength={8}
-                className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 required
               />
               <button
@@ -1699,7 +1698,7 @@ export const AdminDashboard: React.FC = () => {
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-black text-[#4F46E5] dark:text-cyan-300">
+                          <span className="font-mono text-xs font-black text-slate-900 dark:text-slate-200">
                             {adm.adminId}
                           </span>
                           <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -1771,8 +1770,8 @@ export const AdminDashboard: React.FC = () => {
                     onClick={() => setActiveRouteId(b.routeId)}
                     className={`rounded-2xl border p-2 text-left transition cursor-pointer ${
                       selected
-                        ? 'border-[#4F46E5] bg-indigo-50/90 dark:border-cyan-400 dark:bg-indigo-950/60'
-                        : 'border-slate-200/80 bg-[#F7F9FF] hover:bg-white dark:border-[#2E3646] dark:bg-[#141821]'
+                        ? 'border-slate-900 bg-slate-100 dark:border-white/25 dark:bg-[#1A2130]'
+                        : 'border-slate-200/80 bg-[#F1F5F9] hover:bg-white dark:border-white/10 dark:bg-[#0B0E14]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -1790,9 +1789,9 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Live GPS Fleet Radar Corridor Card */}
           <div className="prismatic-card overflow-hidden rounded-3xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.85)] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Route Overview • {activeBus.routeNumber}
                 </span>
@@ -1802,7 +1801,7 @@ export const AdminDashboard: React.FC = () => {
                   aria-label="Select route on map"
                   value={activeRouteId}
                   onChange={(e) => setActiveRouteId(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#F7F9FF] px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200 bg-[#F1F5F9] px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {buses.map((b) => (
                     <option key={b.routeId} value={b.routeId}>
@@ -1810,27 +1809,27 @@ export const AdminDashboard: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                   Live Route Map
                 </span>
               </div>
             </div>
 
-            <div className="p-2.5 sm:p-3 bg-[#F7F9FF] dark:bg-[#141821]">
+            <div className="p-2.5 sm:p-3 bg-[#F1F5F9] dark:bg-[#0B0E14]">
               <MetroSchematicMap activeBus={activeBus} />
             </div>
           </div>
 
           {/* Driver Swap, PIN Reset & Remote Dispatch Controls */}
           <div className="prismatic-card rounded-3xl p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
               <div>
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Driver Dispatch, Swap &amp; Remote Trip Control ({activeBus.routeNumber})
                 </h2>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Current Driver: <b className="text-slate-900 dark:text-white">{activeBus.driverName}</b> • Status:{' '}
-                  <b className="text-[#4F46E5] dark:text-cyan-300">{activeBus.status}</b>
+                  <b className="text-slate-900 dark:text-slate-200">{activeBus.status}</b>
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1875,7 +1874,7 @@ export const AdminDashboard: React.FC = () => {
                         ok ? `Updated delay for ${activeBus.routeNumber}.` : 'Could not broadcast delay.'
                       );
                     }}
-                    className="tactile-btn rounded-xl border border-slate-200 bg-[#F7F9FF] px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-indigo-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                    className="tactile-btn rounded-xl border border-slate-200 bg-[#F1F5F9] px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
                   >
                     {min === 0 ? 'On Time' : `+${min}m`}
                   </button>
@@ -1905,7 +1904,7 @@ export const AdminDashboard: React.FC = () => {
                   value={swapDriverInput}
                   onChange={(e) => setSwapDriverInput(e.target.value)}
                   placeholder="Relief driver full name..."
-                  className="flex-1 rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="flex-1 rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-semibold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                   maxLength={80}
                 />
                 <button
@@ -1942,12 +1941,12 @@ export const AdminDashboard: React.FC = () => {
                   value={driverPinInput}
                   onChange={(e) => setDriverPinInput(e.target.value.replace(/\D/g, '').slice(0, 12))}
                   placeholder="New Driver PIN (6+ digits)"
-                  className="flex-1 rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 font-mono text-xs font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="flex-1 rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 font-mono text-xs font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
                 <button
                   type="submit"
                   disabled={isResettingDriverPin || driverPinInput.length < 6}
-                  className="tactile-btn rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-[#4F46E5] disabled:opacity-50 dark:border-indigo-700/50 dark:bg-indigo-950/50 dark:text-cyan-300 cursor-pointer"
+                  className="tactile-btn rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-900 disabled:opacity-50 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                 >
                   {isResettingDriverPin ? 'Updating...' : 'Set Driver PIN'}
                 </button>
@@ -1960,7 +1959,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="prismatic-card rounded-3xl p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                     <Navigation className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
@@ -1968,13 +1967,13 @@ export const AdminDashboard: React.FC = () => {
                       <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                         Fleet Route Status
                       </h2>
-                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                         {activeRouteRosterSummary}
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                       Phase 1 Pilot Policy: Area-skipping is disabled — all stops remain active. Enable via{' '}
-                      <code className="font-mono text-[11px] font-semibold text-[#4F46E5] dark:text-cyan-300">
+                      <code className="font-mono text-[11px] font-semibold text-slate-900 dark:text-slate-200">
                         VITE_ENABLE_AREA_SKIPPING=true
                       </code>{' '}
                       for Phase 2.
@@ -1986,7 +1985,7 @@ export const AdminDashboard: React.FC = () => {
                   aria-label="Select fleet route"
                   value={activeRouteId}
                   onChange={(e) => setActiveRouteId(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {buses.map((b) => (
                     <option key={b.routeId} value={b.routeId}>
@@ -1998,9 +1997,9 @@ export const AdminDashboard: React.FC = () => {
             </div>
           ) : (
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/10">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                   <Navigation className="h-4 w-4" />
                 </span>
                 <div>
@@ -2008,7 +2007,7 @@ export const AdminDashboard: React.FC = () => {
                     <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                       Route Optimization &amp; Area Attendance Matrix
                     </h2>
-                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                       {activeRouteRosterSummary}
                     </span>
                   </div>
@@ -2022,7 +2021,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={activeRouteId}
                   onChange={(e) => setActiveRouteId(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {buses.map((b) => (
                     <option key={b.routeId} value={b.routeId}>
@@ -2058,7 +2057,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+                  <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:text-slate-400">
                     <th className="pb-2">Area Cluster</th>
                     <th className="pb-2">Stops</th>
                     <th className="pb-2 text-center">Registered</th>
@@ -2068,13 +2067,13 @@ export const AdminDashboard: React.FC = () => {
                     <th className="pb-2 text-right">Admin Override</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#2E3646]">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/10">
                   {(routeOptimizationPlan?.clusters || []).map((cluster: any) => {
                     const isOverridden =
                       Array.isArray(routeOptimizationPlan?.overrideKeepClusters) &&
                       routeOptimizationPlan.overrideKeepClusters.includes(cluster.clusterId);
                     return (
-                      <tr key={cluster.clusterId} className="hover:bg-indigo-50/40 dark:hover:bg-white/[0.02]">
+                      <tr key={cluster.clusterId} className="hover:bg-slate-100/70 dark:hover:bg-white/[0.02]">
                         <td className="py-2.5 font-bold text-slate-900 dark:text-white">
                           {cluster.clusterName}
                         </td>
@@ -2105,7 +2104,7 @@ export const AdminDashboard: React.FC = () => {
                               BYPASS (0 Riders)
                             </span>
                           ) : isOverridden ? (
-                            <span className="rounded-full bg-indigo-100 text-[#4F46E5] dark:bg-indigo-950 dark:text-indigo-300 px-2 py-0.5 text-[10px] font-bold">
+                            <span className="rounded-full bg-slate-200/80 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200 px-2 py-0.5 text-[10px] font-bold">
                               FORCE KEPT
                             </span>
                           ) : (
@@ -2121,8 +2120,8 @@ export const AdminDashboard: React.FC = () => {
                               onClick={() => setClusterOptimizationOverride(activeRouteId, cluster.clusterId, !isOverridden)}
                               className={`tactile-btn rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
                                 isOverridden
-                                  ? 'bg-indigo-100 text-[#4F46E5] hover:bg-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300'
-                                  : 'border border-slate-200 bg-[#F7F9FF] text-slate-800 hover:bg-white dark:border-[#2E3646] dark:bg-[#141821] dark:text-white'
+                                  ? 'bg-slate-200/80 text-slate-900 hover:bg-slate-200 dark:bg-[#1A2130] dark:text-slate-200'
+                                  : 'border border-slate-200 bg-[#F1F5F9] text-slate-800 hover:bg-white dark:border-white/10 dark:bg-[#0B0E14] dark:text-white'
                               }`}
                             >
                               {isOverridden ? 'Clear Keep Override' : 'Force Keep Stop'}
@@ -2140,7 +2139,7 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Live Incident Queue */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/10">
               <div className="flex items-center gap-2">
                 <AlertTriangle className={`h-5 w-5 ${activeIncidentsCount > 0 ? 'text-rose-500 animate-bounce' : 'text-slate-400'}`} />
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
@@ -2150,7 +2149,7 @@ export const AdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={reloadData}
-                className="text-xs font-bold text-[#4F46E5] hover:underline dark:text-cyan-300 cursor-pointer"
+                className="text-xs font-bold text-slate-900 hover:underline dark:text-slate-200 cursor-pointer"
               >
                 Refresh Feed
               </button>
@@ -2226,8 +2225,8 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Announcements Composer */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
-              <Bell className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
+              <Bell className="h-5 w-5 text-slate-900 dark:text-slate-200" />
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                 Campus Route Announcements Composer
               </h2>
@@ -2238,7 +2237,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={newAnnouncementRoute}
                   onChange={(e) => setNewAnnouncementRoute(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   <option value="ALL">Broadcast to All Routes</option>
                   {buses.map((b) => (
@@ -2253,7 +2252,7 @@ export const AdminDashboard: React.FC = () => {
                   value={newAnnouncementText}
                   onChange={(e) => setNewAnnouncementText(e.target.value)}
                   placeholder="e.g. Warangal Highway heavy rain advisory: Bus arriving with 10m caution."
-                  className="flex-1 min-w-[240px] rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="flex-1 min-w-[240px] rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                   maxLength={280}
                   required
                 />
@@ -2272,7 +2271,7 @@ export const AdminDashboard: React.FC = () => {
             {announcements.length > 0 && (() => {
               const clampedAnnouncementsPage = Math.min(announcementsPage, Math.max(1, Math.ceil(announcements.length / 8)));
               return (
-              <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 dark:border-[#2E3646]">
+              <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 dark:border-white/10">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Active Notices Shown to Students &amp; Parents ({announcements.length}):
                 </p>
@@ -2284,7 +2283,7 @@ export const AdminDashboard: React.FC = () => {
                     className="prismatic-subcard flex items-center justify-between rounded-xl p-2.5 text-xs"
                   >
                     <div>
-                      <span className="font-bold text-[#4F46E5] dark:text-cyan-300">[{ann.route_id}]:</span>{' '}
+                      <span className="font-bold text-slate-900 dark:text-slate-200">[{ann.route_id}]:</span>{' '}
                       <span className="text-slate-900 dark:text-white">{ann.msg}</span>
                       <span className="ml-2 text-[10px] text-slate-500 dark:text-slate-400">
                         {new Date(ann.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
@@ -2321,7 +2320,7 @@ export const AdminDashboard: React.FC = () => {
           <div className="prismatic-card rounded-3xl p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                   <Activity className="h-4 w-4" />
                 </span>
                 <div>
@@ -2336,7 +2335,7 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <div className="prismatic-subcard flex items-center gap-1.5 rounded-xl px-2.5 py-1">
-                  <Radio className="h-3.5 w-3.5 text-[#06B6D4] animate-pulse" />
+                  <Radio className="h-3.5 w-3.5 text-[#E53C2E] animate-pulse" />
                   <span className="text-slate-500 dark:text-slate-400">SSE:</span>
                   <span className="font-bold text-slate-900 dark:text-white">{serverHealth?.activeSseClients ?? 0}</span>
                 </div>
@@ -2350,7 +2349,7 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <div className="prismatic-subcard flex items-center gap-1.5 rounded-xl px-2.5 py-1">
-                  <HardDrive className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  <HardDrive className="h-3.5 w-3.5 text-slate-900 dark:text-slate-200" />
                   <span className="text-slate-500 dark:text-slate-400">WAL:</span>
                   <span className="font-mono font-bold text-slate-900 dark:text-white">
                     {serverHealth ? (serverHealth.walBytes < 1024 ? `${serverHealth.walBytes} B` : `${(serverHealth.walBytes / 1024).toFixed(1)} KB`) : '0 B'}
@@ -2394,7 +2393,7 @@ export const AdminDashboard: React.FC = () => {
                   onClick={fetchHealth}
                   disabled={isHealthRefreshing}
                   title="Refresh Server Health"
-                  className="tactile-btn rounded-xl border border-slate-200 bg-[#F7F9FF] p-1.5 text-slate-700 hover:bg-indigo-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                  className="tactile-btn rounded-xl border border-slate-200 bg-[#F1F5F9] p-1.5 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
                 >
                   <RotateCcw className={`h-3.5 w-3.5 ${isHealthRefreshing ? 'animate-spin' : ''}`} />
                 </button>
@@ -2404,9 +2403,9 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Bulk Onboard Roster (.xlsx) & SQLite WAL Backup */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/10">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                   <Upload className="h-4 w-4" />
                 </span>
                 <div>
@@ -2440,23 +2439,23 @@ export const AdminDashboard: React.FC = () => {
                   type="button"
                   onClick={handleCreateBackup}
                   disabled={isBackupLoading}
-                  className="tactile-btn flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F7F9FF] px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-indigo-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white cursor-pointer"
+                  className="tactile-btn flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F1F5F9] px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white cursor-pointer"
                 >
-                  <Database className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  <Database className="h-3.5 w-3.5 text-slate-900 dark:text-slate-200" />
                   <span>{isBackupLoading ? 'Backing Up...' : 'Create SQLite WAL Backup'}</span>
                 </button>
               </div>
             </div>
 
             {bulkImportResult && (
-              <div className="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
+              <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-100 p-4 dark:border-white/10 dark:bg-[#1A2130]">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                   <div>
-                    <h4 className="text-xs font-extrabold text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
-                      <Key className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+                    <h4 className="text-xs font-extrabold text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                      <Key className="h-4 w-4 text-slate-900 dark:text-slate-200" />
                       <span>One-Time Rider Activation PINs ({bulkImportResult.createdCount} Accounts Created)</span>
                     </h4>
-                    <p className="text-[11px] text-indigo-700 dark:text-indigo-300 mt-0.5">
+                    <p className="text-[11px] text-slate-800 dark:text-slate-200 mt-0.5">
                       {bulkImportResult.skippedExistingCount} existing preserved • {bulkImportResult.errors?.length || 0} errors skipped.
                     </p>
                   </div>
@@ -2472,7 +2471,7 @@ export const AdminDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setBulkImportResult(null)}
-                      className="tactile-btn rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#4F46E5] hover:bg-indigo-50 dark:border-indigo-800 dark:bg-[#1E2430] dark:text-indigo-300 cursor-pointer"
+                      className="tactile-btn rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 hover:bg-slate-100 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                     >
                       Dismiss
                     </button>
@@ -2480,9 +2479,9 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 {bulkImportResult.credentials && bulkImportResult.credentials.length > 0 && (
-                  <div className="overflow-x-auto max-h-64 rounded-xl border border-indigo-200 bg-white dark:border-indigo-900 dark:bg-[#141821]">
+                  <div className="overflow-x-auto max-h-64 rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#0B0E14]">
                     <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 bg-[#F7F9FF] dark:bg-[#1E2430] text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-[#2E3646]">
+                      <thead className="sticky top-0 bg-[#F1F5F9] dark:bg-[#1A2130] text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-white/10">
                         <tr>
                           <th className="px-3 py-2">Roll Number</th>
                           <th className="px-3 py-2">Name</th>
@@ -2492,7 +2491,7 @@ export const AdminDashboard: React.FC = () => {
                           <th className="px-3 py-2">Activation PIN</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-[#2E3646] font-medium">
+                      <tbody className="divide-y divide-slate-100 dark:divide-white/10 font-medium">
                         {bulkImportResult.credentials.map((c, idx) => (
                           <tr key={idx}>
                             <td className="px-3 py-1.5 font-mono font-bold text-slate-900 dark:text-white">{c.rollNumber}</td>
@@ -2504,7 +2503,7 @@ export const AdminDashboard: React.FC = () => {
                                 className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                   c.riderType === 'FACULTY'
                                     ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
-                                    : 'bg-indigo-100 text-[#4F46E5] dark:bg-indigo-950 dark:text-indigo-300'
+                                    : 'bg-slate-200/80 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200'
                                 }`}
                               >
                                 {c.riderType}
@@ -2528,7 +2527,7 @@ export const AdminDashboard: React.FC = () => {
           {/* 1-Click CSV Export Bar */}
           <div className="prismatic-card rounded-3xl p-4 sm:p-5">
             <div className="flex items-center gap-2 mb-3">
-              <Download className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+              <Download className="h-4 w-4 text-slate-900 dark:text-slate-200" />
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                 1-Click Administrative CSV Data Exports
               </h3>
@@ -2537,35 +2536,35 @@ export const AdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleDownloadCsv('incidents')}
-                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
               >
                 Export Incidents (CSV)
               </button>
               <button
                 type="button"
                 onClick={() => handleDownloadCsv('feedback')}
-                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
               >
                 Export Feedback (CSV)
               </button>
               <button
                 type="button"
                 onClick={() => handleDownloadCsv('absences')}
-                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
               >
                 Export Absences (CSV)
               </button>
               <button
                 type="button"
                 onClick={() => handleDownloadCsv('lost')}
-                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
               >
                 Export Lost &amp; Found (CSV)
               </button>
               <button
                 type="button"
                 onClick={() => handleDownloadCsv('boardings')}
-                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
               >
                 Export Boarding Roster (CSV)
               </button>
@@ -2587,8 +2586,8 @@ export const AdminDashboard: React.FC = () => {
           {/* Lost & Found Desk & Student Ride Feedback Dual Grid */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="prismatic-card rounded-3xl p-5">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
-                <PackageSearch className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
+                <PackageSearch className="h-5 w-5 text-slate-900 dark:text-slate-200" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Campus Lost &amp; Found Desk
                 </h3>
@@ -2629,7 +2628,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             <div className="prismatic-card rounded-3xl p-5">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
                 <Star className="h-5 w-5 text-amber-500 fill-amber-500" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Student Ride Feedback
@@ -2688,7 +2687,7 @@ export const AdminDashboard: React.FC = () => {
           aria-labelledby="edit-roster-modal-title"
         >
           <div className="prismatic-card w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-3.5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-[#2E3646]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-white/10">
               <h3 id="edit-roster-modal-title" className="text-sm font-extrabold text-slate-900 dark:text-white">
                 Edit User Credentials — {editingRosterRow.originalRoll}
               </h3>
@@ -2707,7 +2706,7 @@ export const AdminDashboard: React.FC = () => {
                   type="text"
                   value={editingRosterRow.newRollNumber}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, newRollNumber: e.target.value.toUpperCase() })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
               <div>
@@ -2716,7 +2715,7 @@ export const AdminDashboard: React.FC = () => {
                   type="text"
                   value={editingRosterRow.name}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, name: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
               <div>
@@ -2724,7 +2723,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={editingRosterRow.riderType}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, riderType: e.target.value as 'STUDENT' | 'FACULTY' })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   <option value="STUDENT">Student</option>
                   <option value="FACULTY">Faculty / Staff</option>
@@ -2743,7 +2742,7 @@ export const AdminDashboard: React.FC = () => {
                       '';
                     setEditingRosterRow({ ...editingRosterRow, routeId: nextRoute, pickupStop: firstStop });
                   }}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {buses.map((b) => (
                     <option key={b.routeId} value={b.routeId}>
@@ -2757,7 +2756,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={editingRosterRow.pickupStop}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, pickupStop: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {editingRosterRow.pickupStop && (
                     <option value={editingRosterRow.pickupStop}>{editingRosterRow.pickupStop}</option>
@@ -2776,7 +2775,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={editingRosterRow.verificationStatus}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, verificationStatus: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   <option value="VERIFIED">VERIFIED</option>
                   <option value="PENDING_VERIFICATION">PENDING_VERIFICATION</option>
@@ -2790,7 +2789,7 @@ export const AdminDashboard: React.FC = () => {
                   value={editingRosterRow.phone}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, phone: e.target.value })}
                   placeholder="10-digit rider phone"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
               <div>
@@ -2800,7 +2799,7 @@ export const AdminDashboard: React.FC = () => {
                   value={editingRosterRow.parentPhone}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, parentPhone: e.target.value })}
                   placeholder="10-digit parent phone"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -2810,7 +2809,7 @@ export const AdminDashboard: React.FC = () => {
                   value={editingRosterRow.email}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, email: e.target.value })}
                   placeholder="student@sreenidhi.edu.in"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
             </div>
@@ -2824,10 +2823,10 @@ export const AdminDashboard: React.FC = () => {
                   value={editingRosterRow.newPassword}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, newPassword: e.target.value })}
                   placeholder="Min 8 characters to overwrite password"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-indigo-200/80 p-2.5 dark:border-[#2E3646]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-slate-200/80 p-2.5 dark:border-white/10">
                 <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                   Or issue a one-time Temporary PIN (forces user change on next sign-in)
                 </span>
@@ -2845,7 +2844,7 @@ export const AdminDashboard: React.FC = () => {
                       pushToast('danger', 'Failed', res.message || 'Could not issue temporary PIN.');
                     }
                   }}
-                  className="rounded-xl bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+                  className="rounded-xl bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-900 hover:bg-slate-200/80 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                 >
                   {isIssuingTempPw ? 'Generating...' : 'Generate One-Time PIN'}
                 </button>
@@ -2863,7 +2862,7 @@ export const AdminDashboard: React.FC = () => {
                   setEditingRosterRow(null);
                   setIssuedTempPassword(null);
                 }}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-[#2E3646] dark:text-slate-300 cursor-pointer"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:text-slate-300 cursor-pointer"
               >
                 Cancel
               </button>
@@ -2928,7 +2927,7 @@ export const AdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmDeleteRoll(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-[#2E3646] dark:text-slate-300 cursor-pointer"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:text-slate-300 cursor-pointer"
               >
                 Cancel
               </button>

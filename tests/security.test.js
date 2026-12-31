@@ -3712,7 +3712,7 @@ test('v20.7.4 UI polish & security loophole fixes: parent session revoke, admin-
     assert.ok(installModalSrc.includes('z-10'));
     assert.ok(installModalSrc.includes('Escape'));
     const loginPageSrc = fs.readFileSync('src/components/auth/StudentLoginPage.tsx', 'utf8');
-    assert.ok(loginPageSrc.includes('dark:from-indigo-950/85'));
+    assert.ok(loginPageSrc.includes('dark:bg-[#1A2130]'));
     assert.ok(loginPageSrc.includes('whitespace-nowrap'));
   } finally {
     if (prevLiveBus) liveBus.set('route-51', prevLiveBus);

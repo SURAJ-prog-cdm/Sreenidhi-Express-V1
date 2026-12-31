@@ -391,10 +391,10 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
 
   return (
     <div
-      className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 dark:border-[#2E3646] dark:bg-[#1E2430]/95 ${className}`}
+      className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#131822] ${className}`}
     >
       {/* Top External HUD Bar (Never overlaps schematic track) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-[#F7F9FF] px-3.5 py-2.5 text-[11px] dark:border-[#2E3646] dark:bg-[#141821]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-[#F1F5F9] px-3.5 py-2.5 text-[11px] dark:border-white/10 dark:bg-[#0B0E14]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span
             className={`h-2.5 w-2.5 shrink-0 rounded-full ${
@@ -409,7 +409,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
             {activeBus.routeNumber}
           </span>
           <span className="text-slate-300 dark:text-slate-600">•</span>
-          <span className="font-mono font-bold text-[#4F46E5] dark:text-cyan-300 whitespace-nowrap">
+          <span className="font-mono font-bold text-slate-900 dark:text-slate-200 whitespace-nowrap">
             {speedRounded} km/h
           </span>
           {nextStop && (
@@ -423,13 +423,13 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="inline-flex rounded-full border border-slate-200/90 bg-white/90 p-0.5 text-[10px] font-extrabold dark:border-[#2E3646] dark:bg-[#1E2430]">
+          <div className="inline-flex rounded-full border border-slate-200/90 bg-white/90 p-0.5 text-[10px] font-extrabold dark:border-white/10 dark:bg-[#1A2130]">
             <button
               type="button"
               onClick={() => setMapMode('3D')}
               className={`rounded-full px-2 py-0.5 transition cursor-pointer ${
                 mapMode === '3D'
-                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-2xs'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -440,7 +440,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
               onClick={() => setMapMode('2D')}
               className={`rounded-full px-2 py-0.5 transition cursor-pointer ${
                 mapMode === '2D'
-                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-2xs'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -453,7 +453,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
               !hasLiveGps
                 ? 'bg-slate-200/90 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                 : activeBus.isBackupGps
-                  ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/70 dark:text-cyan-300'
+                  ? 'bg-slate-200/80 text-slate-700 dark:bg-[#1A2130] dark:text-slate-200'
                   : isOffRoute
                     ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
                     : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
@@ -475,12 +475,12 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
         className={`${
           mapMode === '3D'
             ? 'bg-gradient-to-b from-[#EEF2FF] via-[#F1F5F9] to-[#E2E8F0] dark:from-[#0F172A] dark:via-[#141A29] dark:to-[#1E293B]'
-            : 'bg-[#F7F9FF]/75 dark:bg-[#161B26]'
+            : 'bg-[#F6F7F9] dark:bg-[#0B0E14]'
         } ${compact ? 'px-2 py-2' : 'px-2.5 py-2.5 sm:p-3.5'}`}
       >
         {(hasOverflow || stops.length > 5) && (
           <div className={`mb-1 flex items-center justify-center ${hasOverflow ? '' : 'sm:hidden'}`}>
-            <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] shadow-2xs dark:bg-indigo-950/60 dark:text-cyan-300">
+            <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[10px] font-bold text-slate-900 shadow-2xs dark:bg-[#1A2130] dark:text-slate-200">
               ← Swipe / Scroll {mapMode === '3D' ? '3D corridor' : 'route'} →
             </span>
           </div>
@@ -507,8 +507,8 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
             >
               <defs>
                 <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#4F46E5" />
-                  <stop offset="100%" stopColor="#06B6D4" />
+                  <stop offset="0%" stopColor="#475569" />
+                  <stop offset="100%" stopColor="#E53C2E" />
                 </linearGradient>
                 <linearGradient id={`${gradientId}-asphalt`} x1="0%" y1="0%" x2="0%" y2="100%">
                   <stop offset="0%" stopColor="#475569" />
@@ -590,7 +590,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                   transform={mapMode === '3D' ? 'translate(0, 5)' : undefined}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className={mapMode === '3D' ? '' : 'dark:stroke-[#374151]'}
+                  className={mapMode === '3D' ? '' : 'dark:stroke-[#334155]'}
                 />
               )}
 
@@ -638,7 +638,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                   {mapMode === '3D' && (
                     <path
                       d={passedTrackPathD}
-                      stroke="#06B6D4"
+                      stroke="#E53C2E"
                       strokeOpacity="0.35"
                       strokeWidth="14"
                       strokeLinecap="round"
@@ -661,7 +661,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
               {activeBus.flyoverBypassActive && metroStations.length >= 3 && (
                 <path
                   d={`M ${metroStations[0].x} ${metroStations[0].y - 14} Q ${(metroStations[0].x + metroStations[Math.min(2, metroStations.length - 1)].x) / 2} 18 ${metroStations[Math.min(2, metroStations.length - 1)].x} ${metroStations[Math.min(2, metroStations.length - 1)].y - 14}`}
-                  stroke="#4F46E5"
+                  stroke="#E53C2E"
                   strokeWidth="3"
                   strokeDasharray="4 4"
                   fill="none"
@@ -693,9 +693,9 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                           y1="-12"
                           x2="0"
                           y2="12"
-                          stroke="#4F46E5"
+                          stroke="#E53C2E"
                           strokeWidth="4"
-                          className="dark:stroke-[#818CF8]"
+                          className="dark:stroke-[#F87171]"
                         />
                         <rect
                           x="-6"
@@ -703,10 +703,10 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                           width="12"
                           height="12"
                           rx="3"
-                          fill="#4F46E5"
+                          fill="#E53C2E"
                           stroke="#FFFFFF"
                           strokeWidth="2.5"
-                          className="dark:fill-[#818CF8]"
+                          className="dark:fill-[#F87171]"
                         />
                       </g>
                     ) : st.isInterchange ? (
@@ -716,16 +716,16 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                           cy="0"
                           r="9"
                           fill="#FFFFFF"
-                          stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#06B6D4' : isPassed ? '#4F46E5' : '#94A3B8'}
+                          stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#E53C2E' : isPassed ? '#0F172A' : '#94A3B8'}
                           strokeWidth="3.5"
                           strokeDasharray={isBypassed ? '3 2' : undefined}
-                          className="dark:fill-[#1E2430]"
+                          className="dark:fill-[#1A2130]"
                         />
                         <circle
                           cx="0"
                           cy="0"
                           r="3.8"
-                          fill={isBypassed ? '#9CA3AF' : isCurrent ? '#06B6D4' : isPassed ? '#4F46E5' : '#94A3B8'}
+                          fill={isBypassed ? '#9CA3AF' : isCurrent ? '#E53C2E' : isPassed ? '#0F172A' : '#94A3B8'}
                           className="dark:fill-[#38BDF8]"
                         />
                       </g>
@@ -735,10 +735,10 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                         cy={st.y}
                         r="6"
                         fill="#FFFFFF"
-                        stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#06B6D4' : isPassed ? '#4F46E5' : '#64748B'}
+                        stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#E53C2E' : isPassed ? '#0F172A' : '#64748B'}
                         strokeWidth="2.5"
                         strokeDasharray={isBypassed ? '2 2' : undefined}
-                        className="dark:fill-[#1E2430]"
+                        className="dark:fill-[#1A2130]"
                       />
                     )}
 
@@ -875,11 +875,11 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                 {/* Live cyan GPS pulse halo */}
                 {hasLiveGps ? (
                   <>
-                    <circle cx="0" cy="0" r={mapMode === '3D' ? 22 : 15} fill="#06B6D4" opacity="0.24" className="animate-ping" />
+                    <circle cx="0" cy="0" r={mapMode === '3D' ? 22 : 15} fill="#E53C2E" opacity="0.22" className="animate-ping" />
                     <ellipse cx="0" cy="2" rx="18" ry="10" fill="none" stroke="#38BDF8" strokeOpacity="0.65" strokeWidth="1.5" />
                   </>
                 ) : (
-                  <ellipse cx="0" cy="2" rx="14" ry="8" fill="#4F46E5" fillOpacity="0.18" />
+                  <ellipse cx="0" cy="2" rx="14" ry="8" fill="#E53C2E" fillOpacity="0.18" />
                 )}
 
                 {mapMode === '3D' ? (
@@ -893,7 +893,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                     {/* Side Body (Light Grey/White Isometric Extrusion) */}
                     <path d="M-15,-4 L9,-9 L15,-5 L15,4 L-9,7 L-15,4 Z" fill="#F8FAFC" stroke="#312E81" strokeWidth="1.1" />
                     {/* Indigo Express Stripe along side */}
-                    <path d="M-15,1 L7,-3 L7,-0.5 L-15,3.2 Z" fill="#4F46E5" />
+                    <path d="M-15,1 L7,-3 L7,-0.5 L-15,3.2 Z" fill="#E53C2E" />
                     {/* Amber Safety Stripe */}
                     <path d="M-15,3.2 L7,-0.5 L7,1 L-15,4.3 Z" fill="#F59E0B" />
                     {/* Side Passenger Windows */}
@@ -904,7 +904,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                     <polygon points="-15,-4 9,-9 15,-5 -9,0" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.7" />
                     <polygon points="-6,-5 2,-6.7 5,-4.8 -3,-3.1" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="0.6" />
                     {/* Front Face + Panoramic Windshield + Headlights */}
-                    <polygon points="7,-3 15,-5 15,4 7,6" fill="#4F46E5" stroke="#1E1B4B" strokeWidth="0.9" />
+                    <polygon points="7,-3 15,-5 15,4 7,6" fill="#E53C2E" stroke="#1E1B4B" strokeWidth="0.9" />
                     <polygon points="8.2,-2 13.8,-3.5 13.8,0.5 8.2,1.8" fill="#7DD3FC" stroke="#E0F2FE" strokeWidth="0.6" />
                     <circle cx="9.2" cy="4" r="1.1" fill="#FDE047" />
                     <circle cx="13.4" cy="3" r="1.1" fill="#FDE047" />
@@ -913,9 +913,9 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                   <>
                     <circle cx="0" cy="0" r="11" fill={`url(#${gradientId})`} stroke="#FFFFFF" strokeWidth="2.2" />
                     <rect x="-5" y="-3.5" width="10" height="7" rx="1.5" fill="white" />
-                    <circle cx="-2" cy="1.5" r="0.8" fill="#4F46E5" />
-                    <circle cx="2" cy="1.5" r="0.8" fill="#4F46E5" />
-                    <rect x="-3.5" y="-2.5" width="7" height="2" rx="0.5" fill="#4F46E5" />
+                    <circle cx="-2" cy="1.5" r="0.8" fill="#E53C2E" />
+                    <circle cx="2" cy="1.5" r="0.8" fill="#E53C2E" />
+                    <rect x="-3.5" y="-2.5" width="7" height="2" rx="0.5" fill="#E53C2E" />
                   </>
                 )}
               </g>
@@ -925,9 +925,9 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
       </div>
 
       {/* Bottom External HUD Bar (Corridor Progress & Free Multi-Stop Google Maps Route) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-[#F7F9FF] px-3.5 py-2.5 text-[11px] dark:border-[#2E3646] dark:bg-[#141821]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-[#F1F5F9] px-3.5 py-2.5 text-[11px] dark:border-white/10 dark:bg-[#0B0E14]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-cyan-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
             {isTripIdle ? 'Stop 1 (Start)' : `Stop ${stops.length > 0 ? activeStationIdx + 1 : 0} of ${stops.length}`}
           </span>
           {distanceToHighlightText && (
@@ -941,9 +941,9 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
           href={googleMapsRouteUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 shadow-2xs transition hover:border-[#4F46E5] hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-slate-200 dark:hover:text-cyan-300"
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 shadow-2xs transition hover:border-slate-400 hover:text-slate-950 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 dark:hover:text-white"
         >
-          <Navigation className="h-3 w-3 text-[#4F46E5] dark:text-cyan-300" />
+          <Navigation className="h-3 w-3 text-slate-900 dark:text-slate-200" />
           <span>Open Full Route in Google Maps</span>
           <ExternalLink className="h-2.5 w-2.5 opacity-70" />
         </a>

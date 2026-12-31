@@ -114,16 +114,16 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
   return (
     <div className="prismatic-card animate-panel-in rounded-3xl p-5 text-slate-900 dark:text-slate-100 transition-all">
       {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-[#2E3646]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/10">
         <div className="flex items-center space-x-3">
           <div className="relative">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] flex items-center justify-center text-white shadow-sm shadow-indigo-500/25">
+            <div className="w-10 h-10 rounded-2xl bg-[#E53C2E] flex items-center justify-center text-white shadow-none">
               <Bus className="w-5 h-5" />
             </div>
             {isTripStarted && (
               <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#06B6D4]"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#E53C2E]"></span>
               </span>
             )}
           </div>
@@ -134,14 +134,14 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
               </h4>
               <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
                 isTripStarted 
-                  ? 'bg-cyan-50 text-cyan-800 border border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800/50' 
+                  ? 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-[#1A2130] dark:text-slate-200 dark:border-white/10' 
                   : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/40'
               }`}>
                 {isTripStarted ? '● EN ROUTE' : '○ NOT STARTED'}
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {routeName} · Pickup: <strong className="text-[#4F46E5] dark:text-cyan-300">{pickupStop}</strong>
+              {routeName} · Pickup: <strong className="text-slate-900 dark:text-slate-200">{pickupStop}</strong>
             </p>
           </div>
         </div>
@@ -156,7 +156,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
           )}
           <div className="prismatic-subcard px-3 py-1 rounded-xl text-xs font-mono">
             <span className="text-slate-500 dark:text-slate-400">{isTripStarted ? 'Arrival in: ' : 'Status: '}</span>
-            <span className="text-[#4F46E5] dark:text-cyan-300 font-bold">
+            <span className="text-slate-900 dark:text-slate-200 font-bold">
               {isTripStarted ? formattedCountdown : 'Waiting for Trip Start'}
             </span>
           </div>
@@ -176,17 +176,17 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
                 key={st.id}
                 className={`p-3.5 rounded-2xl border transition-all ${
                   isActive
-                    ? 'bg-gradient-to-br from-indigo-50/90 via-white to-cyan-50/80 border-[#4F46E5]/45 shadow-md shadow-indigo-500/10 ring-1 ring-[#4F46E5]/20 dark:from-indigo-950/50 dark:via-[#1E2430] dark:to-cyan-950/40 dark:border-cyan-500/40'
+                    ? 'bg-white border-slate-900/25 ring-1 ring-slate-900/10 dark:bg-[#1A2130] dark:border-white/25 dark:ring-white/10'
                     : isCompleted
                     ? 'bg-emerald-50/60 border-emerald-200/80 dark:bg-emerald-950/25 dark:border-emerald-800/40'
-                    : 'bg-[#F7F9FF]/80 border-slate-200/75 opacity-75 dark:bg-[#141821]/70 dark:border-[#2E3646]'
+                    : 'bg-[#F1F5F9]/80 border-slate-200/75 opacity-75 dark:bg-[#0B0E14]/70 dark:border-white/10'
                 }`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <div
                     className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold ${
                       isActive
-                        ? 'bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-white shadow-xs animate-pulse'
+                        ? 'bg-[#E53C2E] text-white shadow-xs animate-pulse'
                         : isCompleted
                         ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/60 dark:text-emerald-300 dark:border-emerald-600/40'
                         : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
@@ -205,17 +205,17 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
       </div>
 
       {/* Footer Info Strip */}
-      <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-[#2E3646] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400">
-          <Radio className={`w-3.5 h-3.5 ${isTripStarted ? 'text-[#06B6D4] animate-pulse' : 'text-slate-400'}`} />
+          <Radio className={`w-3.5 h-3.5 ${isTripStarted ? 'text-[#E53C2E] animate-pulse' : 'text-slate-400'}`} />
           <span>{isTripStarted ? 'Live GPS bus tracking is on' : 'Live GPS turns on automatically when driver starts trip'}</span>
         </div>
         <div className="flex items-center space-x-2">
           <span className="text-slate-600 dark:text-slate-400">Driver: <strong className="text-slate-900 dark:text-white">{driver}</strong></span>
           <span className="text-slate-400">·</span>
-          <a href={`tel:${driverPhone.replace(/\s+/g, '')}`} className="font-mono font-bold text-[#4F46E5] dark:text-cyan-300 hover:underline">{driverPhone}</a>
+          <a href={`tel:${driverPhone.replace(/\s+/g, '')}`} className="font-mono font-bold text-slate-900 dark:text-slate-200 hover:underline">{driverPhone}</a>
           <span className="text-slate-400">·</span>
-          <span className="font-mono text-[#4F46E5] dark:text-cyan-300 font-bold">Bus {plate}</span>
+          <span className="font-mono text-slate-900 dark:text-slate-200 font-bold">Bus {plate}</span>
         </div>
       </div>
     </div>

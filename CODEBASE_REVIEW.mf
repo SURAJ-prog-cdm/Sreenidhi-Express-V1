@@ -4,13 +4,13 @@
 > **Target Institution:** Sreenidhi Institute of Science and Technology (SNIST), Yamnampet, Ghatkesar, Hyderabad, Telangana 501301
 > **Target Reviewer:** Gemini Argon / Senior System Architect / Evaluation Committee
 > **Date of Compilation:** December 29, 2026
-> **Build Status:** Production Pilot Release / v20.7.6 Hold-to-Confirm & Admin ID Parity Patch (`HoldToConfirmButton` Neutral `submitting` Phase + `onBlur={stopHold}` Without Premature Green Checkmark, `StudentLoginPage` `isAdminIdValid >= 3` Matching Server `3–80` Char Rule, `package.json` `20.7.6` & `sreenidhi-express-v20.7.6` SW Cache) — Verified (**80/80** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite + `tsc -b` Clean Build in `4.26s`, **0** Lint Errors on 59 Files)
+> **Build Status:** Production Pilot Release / v20.7.7 Phase 3 Complete Obsidian + Sreenidhi Crimson Sweep & 5 P3 Polish Fixes (**0** Legacy Indigo/Cyan/Old-Dark-Hex Tokens Across All of `src/`, Dark-Mode `HardDrive`/`Database` Icons Fixed, `StudentPortal` & `ParentPortal` Residual Borders/Hexes Cleaned, `manifest.webmanifest` `#0B0E14`/`#F6F7F9`, `index.html` `dark:selection:text-white`, `package.json` `20.7.7` & `sreenidhi-express-v20.7.7` SW Cache, **0** Backend Files Modified) — Verified (**80/80** Unit & Regression Tests Passing on Ephemeral `os.tmpdir()` SQLite, Vite + `tsc -b` Clean Build in `989ms` / `120.26 kB` CSS, **0** Lint Errors)
 
 ---
 
 ## 0. Comprehensive Static Review Resolution & Pilot Hardening Audit
 
-Following the rigorous static architecture, HOD pre-pilot review, Prismatic Daylight Glass UI upgrade, v20.2–v20.7.5 releases, Tactile UI Micro-Interactions update, and the **v20.7.6 Hold-to-Confirm & Admin ID Parity Patch** (replaced premature `confirmed` checkmark state in `HoldToConfirmButton.tsx` with a neutral `submitting` phase running `Promise.resolve().then(() => onConfirm())` and resetting to `idle` only in `.finally()`, plus `onBlur={stopHold}` so keyboard holds cancel cleanly when focus leaves; aligned `isAdminIdValid` in `StudentLoginPage.tsx` from `>= 4` to `>= 3` to match server `POST /api/admin/admins` `3–80` char validation; and bumped `package.json` to `20.7.6` and `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.6`), all tracked issues across Critical, High, Medium, and Low tiers are resolved and verified (**80/80** unit/regression tests passing, `npm run build` clean, **0** lint errors across 59 files).
+Following the rigorous static architecture, HOD pre-pilot review, v20.2–v20.7.6 releases, Tactile UI Micro-Interactions update, and the **v20.7.7 Phase 3 Complete Obsidian + Sreenidhi Crimson Sweep & P3 Polish Release** (fixed dark-mode `HardDrive`/`Database` icon contrast in `AdminDashboard.tsx`, replaced 8 residual `dark:border-[#2E3646]` borders in `StudentPortal.tsx`, replaced 4 residual `#2B313F`/`#374151`/`#323A4A` hexes in `ParentPortal.tsx`, updated `public/manifest.webmanifest` `theme_color`/`background_color` to `#0B0E14`/`#F6F7F9` and `index.html` `dark:selection:text-white`, bumped `package.json` to `20.7.7` and `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.7`, and swept every remaining secondary frontend file across `src/` including `index.css`, `main.tsx`, `App.tsx`, `HoldToConfirmButton.tsx` `primary` variant styling only, `SreenidhiLogo.tsx`, `TechnicalFeedbackCard.tsx`, `MetroSchematicMap.tsx`, `ApiKeyModal.tsx`, `InstallAppModal.tsx`, `LiveTransitTracker.tsx`, `MobileAlertCard.tsx`, `PhoneOnboardingModal.tsx`, and `SmsMessageDrawer.tsx` — leaving **0** legacy indigo/cyan/old-dark-hex tokens across all of `src/` and touching **zero** backend files), all tracked issues across Critical, High, Medium, and Low tiers are resolved and verified (**80/80** unit/regression tests passing, `npm run build` clean in `989ms`, **0** lint errors).
 
 ### Summary Audit Matrix:
 
@@ -154,6 +154,10 @@ Following the rigorous static architecture, HOD pre-pilot review, Prismatic Dayl
 | **136** | **P2** | v20.7.5 Campus CGNAT, Auto-Check-In Parity & OG Preview Fix | **Shared Wi-Fi Registration Cap, Client/Server Radius Parity & Absolute Preview URLs**: Raised `registerLimiter` production cap from `10` to `50` per 15 min window in `server/index.js`; aligned `StudentPortal.tsx` auto-check-in distance guard to `150 + Math.min(accuracyM, 40)` to match server `SELF_CHECKIN_RADIUS_M + Math.min(accuracyM, 40)`; updated `og:image` and `twitter:image` in `index.html` to `https://sreenidhi-express-r87g.onrender.com/sreenidhi_express_logo.jpg`; and bumped `package.json` to `20.7.5` and `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.5` (**80/80** `npm test`, `npm run build` clean in `1.57s`, **0** lint errors). | [`server/index.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/server/index.js), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`index.html`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/index.html), [`package.json`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/package.json), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js) |
 | **137** | **P2/UX** | Tactile UI Micro-Interactions (`@ofuqlabs` Spec) | **Smooth Theme Switching, Shimmer Skeletons, Staggered Reveals, Reduced Motion, Live Form Validation & Hold-to-Confirm Critical Actions**: Added `::view-transition-*` + `.theme-transitioning` fallback, `.skeleton-shimmer`, `.stagger-item`, `.animate-confirm-pop`, and global `prefers-reduced-motion` rules in `src/index.css`; upgraded `toggleDark` with `startViewTransition` + `flushSync` in `CommuteSimulationContext.tsx`; added reusable `HoldToConfirmButton.tsx` (60fps `scaleX` fill, haptics, keyboard/pointer cancel, completion checkmark) wired to **End Bus Trip** (`DriverConsole.tsx`), **SOS** & **Revoke Access** (`StudentPortal.tsx`), and **Remove User Permanently** (`AdminDashboard.tsx`); added `Skeleton.tsx` (`PortalShellSkeleton` in `App.tsx`, `ReportListSkeleton` in `AdminDashboard.tsx`); added staggered role card reveals & real-time inline validation (emerald checks, borders, password progress/match hints, gated submit buttons) across all auth forms in `StudentLoginPage.tsx` (**80/80** `npm test`, `npm run build` clean in `5.57s`, **0** lint errors on 59 files). | [`src/index.css`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/index.css), [`src/components/common/HoldToConfirmButton.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/common/HoldToConfirmButton.tsx), [`src/components/common/Skeleton.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/common/Skeleton.tsx), [`src/context/CommuteSimulationContext.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/context/CommuteSimulationContext.tsx), [`src/App.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/App.tsx), [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx), [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx) |
 | **138** | **P2** | v20.7.6 Hold-to-Confirm & Admin ID Parity Patch | **Pending `submitting` Phase, Keyboard `onBlur` Cancel, `isAdminIdValid >= 3` & SW `v20.7.6` Bump**: Updated `HoldToConfirmButton.tsx` to transition from `holding` to neutral `submitting` (`"Working…"`, `aria-busy`, re-trigger disabled) on 100% hold completion instead of flashing a premature confirmed checkmark before `onConfirm()` resolves, resetting to `idle` strictly in `.finally()` with unmount guard, and added `onBlur={stopHold}` for keyboard holds; lowered `isAdminIdValid` in `StudentLoginPage.tsx` from `>= 4` to `>= 3` to match server `POST /api/admin/admins` (`3–80` chars); and bumped `package.json` to `20.7.6` and `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.6` (**80/80** `npm test`, `npm run build` clean in `4.26s`, **0** lint errors on 59 files). | [`src/components/common/HoldToConfirmButton.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/common/HoldToConfirmButton.tsx), [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`package.json`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/package.json), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js) |
+| **139** | **P2/UX** | Obsidian + Sreenidhi Crimson Transit UI Refactor | **Quiet 3-Tier Surface System, Solid Crimson CTA, Pre-Hydration Shell & Monochrome Nav**: Added `--su-crimson-hover`, `--su-obsidian` (`#0B0E14`), `--su-surface-dark` (`#131822`), `--su-surface-inset-dark` (`#1A2130`), and `--su-canvas-light` (`#F6F7F9`) in `src/index.css` while preserving all legacy class names; removed 32px grid lines, dual indigo/cyan aurora blobs, card `backdrop-filter`, hover `translateY` lifts, and 4.4s `.animate-electric-sheen` glare; restyled `.electric-hero` as dark Obsidian with `2px` `#E53C2E` top accent and `.electric-cta` as solid crimson; synced `theme-color` and solid pre-hydration splash in `index.html`; updated `MobileBottomNav.tsx` and `StudentPortal.tsx` to monochrome active pills, `#E53C2E` live dots/actions, overlay-only blur, slim secondary status strips, and `text-4xl sm:text-5xl` ETA readout with zero stray indigo/cyan classes (**80/80** `npm test`, `npm run build` clean in `2.61s`, **0** lint errors on 59 files). | [`src/index.css`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/index.css), [`index.html`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/index.html), [`src/components/common/MobileBottomNav.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/common/MobileBottomNav.tsx), [`src/components/portals/StudentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/StudentPortal.tsx) |
+| **140** | **P2/UX** | Full-App Obsidian + Sreenidhi Crimson Portal Sweep | **Zero Residual Indigo/Cyan/Legacy Surface Tokens Across Login, Parent, Driver & Admin Portals**: Swept `StudentLoginPage.tsx` (removed aurora blobs, monochrome title/avatar/role cards with `dark:bg-[#1A2130]` + `#E53C2E` live accent), `ParentPortal.tsx` (monochrome badges/shift pills, `#E53C2E` live beacon & `Open Bot` CTA), `DriverConsole.tsx` (removed hero grid/chip blurs, solid crimson `electric-cta`, flat active stop card, crimson `Auto Stop Detection: ON` beacon dot), and `AdminDashboard.tsx` (monochrome active tabs, `electric-cta` hero export, `dark:divide-white/10` table dividers, modal-only `backdrop-blur-md`); updated `tests/security.test.js` line 3715 assertion from `dark:from-indigo-950/85` to `dark:bg-[#1A2130]` (**80/80** `npm test`, `npm run build` clean in `2.58s` with CSS shrunk to `128.59 kB`, **0** lint errors on 59 files). | [`src/components/auth/StudentLoginPage.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/auth/StudentLoginPage.tsx), [`src/components/portals/ParentPortal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/ParentPortal.tsx), [`src/components/portals/DriverConsole.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/DriverConsole.tsx), [`src/components/portals/AdminDashboard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/portals/AdminDashboard.tsx), [`tests/security.test.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/tests/security.test.js) |
+| **141** | **P3/UX** | v20.7.7 Phase 3 Obsidian Sweep & 5 P3 Polish Fixes | **Zero Legacy Tokens Across All of `src/`, P3 Contrast/Border Fixes, Manifest & SW `v20.7.7` Bump**: Added `dark:text-slate-200` on `HardDrive` (`L2352`) and `Database` (`L2444`) in `AdminDashboard.tsx`; replaced 8 `dark:border-[#2E3646]` in `StudentPortal.tsx`; replaced 4 residual `#2B313F`/`#374151`/`#323A4A` hexes in `ParentPortal.tsx`; updated `public/manifest.webmanifest` (`#0B0E14`/`#F6F7F9`) & `index.html` (`dark:selection:text-white`); bumped `package.json` to `20.7.7` & `public/sw.js` `CACHE_NAME` to `sreenidhi-express-v20.7.7`; swept remaining secondary files (`index.css`, `main.tsx`, `App.tsx`, `HoldToConfirmButton.tsx` `primary` variant colors only, `SreenidhiLogo.tsx`, `TechnicalFeedbackCard.tsx`, `MetroSchematicMap.tsx`, `ApiKeyModal.tsx`, `InstallAppModal.tsx`, `LiveTransitTracker.tsx`, `MobileAlertCard.tsx`, `PhoneOnboardingModal.tsx`, `SmsMessageDrawer.tsx`) with **0** residual legacy tokens in `src/` and **0** backend changes (**80/80** `npm test`, `npm run build` clean in `989ms` / `120.26 kB` CSS, **0** lint errors). | [`public/manifest.webmanifest`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/manifest.webmanifest), [`index.html`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/index.html), [`package.json`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/package.json), [`public/sw.js`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/public/sw.js), [`src/index.css`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/index.css), [`src/main.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/main.tsx), [`src/App.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/App.tsx), [`src/components/map/MetroSchematicMap.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/map/MetroSchematicMap.tsx), [`src/components/modals/InstallAppModal.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/modals/InstallAppModal.tsx), [`src/components/notifications/LiveTransitTracker.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/notifications/LiveTransitTracker.tsx), [`src/components/notifications/SmsMessageDrawer.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/notifications/SmsMessageDrawer.tsx) |
+| **142** | **P3/UX** | v20.7.7 Surgical Obsidian Contrast & Capacitor Icon Polish | **LocalNotifications Crimson Icon & Dark-Mode Text Contrast**: Updated `plugins.LocalNotifications.iconColor` in `capacitor.config.ts` from `#4f46e5` to `#E53C2E`; bumped `dark:text-slate-500` to `dark:text-slate-200` on the `"Mobile Viewport (Live Preview)"` badge and `<Signal />` status-bar icon in `src/App.tsx`, and on the `"Edit"` phone button in `src/components/notifications/MobileAlertCard.tsx` (**80/80** `npm test`, clean `npm run build`, **0** lint errors). | [`capacitor.config.ts`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/capacitor.config.ts), [`src/App.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/App.tsx), [`src/components/notifications/MobileAlertCard.tsx`](file:///C:/Users/Rajeshwari/.gemini/antigravity/scratch/sreenidhi-transitpulse/src/components/notifications/MobileAlertCard.tsx) |
 
 ---
 
@@ -238,7 +242,7 @@ Sreenidhi Express (`in.edu.suh.express`) is a production-grade, zero-cost (₹0 
 {
   "name": "sreenidhi-express",
   "private": true,
-  "version": "20.7.6",
+  "version": "20.7.7",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -446,7 +450,7 @@ const config: CapacitorConfig = {
   plugins: {
     StatusBar: { style: 'DARK', backgroundColor: '#050814', overlaysWebView: false },
     SplashScreen: { launchShowDuration: 1200, backgroundColor: '#050814', showSpinner: false },
-    LocalNotifications: { smallIcon: 'ic_stat_transit', iconColor: '#4f46e5', sound: 'default' },
+    LocalNotifications: { smallIcon: 'ic_stat_transit', iconColor: '#E53C2E', sound: 'default' },
   },
 };
 
@@ -477,7 +481,8 @@ export default config;
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#4F46E5" />
+    <meta name="theme-color" content="#0B0E14" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)" />
     <meta name="description" content="Live Sreenidhi University campus bus tracking, stop ETAs, commuter attendance, and parent safety alerts." />
     <meta property="og:title" content="Sreenidhi Express — Smart Campus Bus Tracking" />
     <meta property="og:description" content="Real-time campus bus tracking, stop-by-stop ETAs, and student/parent safety alerts for Sreenidhi University." />
@@ -506,11 +511,11 @@ export default config;
         font-family: 'Inter', system-ui, -apple-system, sans-serif;
       }
       html.dark, html.dark body {
-        background-color: #141821 !important;
+        background-color: #0B0E14 !important;
         color: #f8fafc !important;
       }
       html:not(.dark), html:not(.dark) body {
-        background-color: #F7F9FF !important;
+        background-color: #F6F7F9 !important;
         color: #0F172A !important;
       }
       .prehydrate-fallback {
@@ -519,7 +524,7 @@ export default config;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: radial-gradient(circle at 80% 10%, rgba(6,182,212,0.10), transparent 45%), radial-gradient(circle at 15% 15%, rgba(79,70,229,0.10), transparent 45%), #F7F9FF;
+        background: #F6F7F9;
         color: #475569;
         text-align: center;
         padding: 24px;
@@ -539,7 +544,7 @@ export default config;
         line-height: 1.5;
       }
       html.dark .prehydrate-fallback {
-        background: radial-gradient(circle at 80% 10%, rgba(6,182,212,0.14), transparent 45%), radial-gradient(circle at 15% 15%, rgba(79,70,229,0.18), transparent 45%), #141821;
+        background: #0B0E14;
         color: #CBD5E1;
       }
       html.dark .prehydrate-title {
@@ -557,11 +562,11 @@ export default config;
       }
     </style>
   </head>
-  <body class="antialiased selection:bg-indigo-500/20 selection:text-indigo-900">
+  <body class="antialiased selection:bg-[#E53C2E]/20 selection:text-[#0F172A] dark:selection:text-white">
     <div id="root">
       <!-- Pre-hydration loading fallback: Replaced immediately when React mounts -->
       <div class="prehydrate-fallback">
-        <div class="loader-pulse" style="width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(135deg, #4F46E5, #06B6D4); box-shadow: 0 14px 32px -10px rgba(79,70,229,0.45); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-size: 26px; color: white;">
+        <div class="loader-pulse" style="width: 58px; height: 58px; border-radius: 18px; background: #161B26; border: 1px solid rgba(255,255,255,0.08); border-top: 2px solid #E53C2E; box-shadow: 0 12px 28px -12px rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-size: 26px; color: white;">
           🚌
         </div>
         <h2 class="prehydrate-title">
@@ -570,8 +575,8 @@ export default config;
         <p class="prehydrate-sub">
           Loading live bus timings...
         </p>
-        <div style="width: 150px; height: 4px; background: rgba(79,70,229,0.12); border-radius: 9999px; overflow: hidden; position: relative;">
-          <div style="width: 55%; height: 100%; background: linear-gradient(90deg, #4F46E5, #06B6D4); border-radius: 9999px; animation: pulse-subtle 1.1s ease-in-out infinite;"></div>
+        <div style="width: 150px; height: 3px; background: rgba(100,116,139,0.2); border-radius: 9999px; overflow: hidden; position: relative;">
+          <div style="width: 55%; height: 100%; background: #E53C2E; border-radius: 9999px; animation: pulse-subtle 1.1s ease-in-out infinite;"></div>
         </div>
       </div>
     </div>
@@ -615,8 +620,8 @@ window.addEventListener('appinstalled', function () {
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#4F46E5",
-  "background_color": "#F7F9FF",
+  "theme_color": "#0B0E14",
+  "background_color": "#F6F7F9",
   "icons": [
     {
       "src": "/pwa-192x192.png",
@@ -655,7 +660,7 @@ window.addEventListener('appinstalled', function () {
 
 ```javascript
 // Sreenidhi Express — Offline PWA Service Worker (v20)
-const CACHE_NAME = 'sreenidhi-express-v20.7.6';
+const CACHE_NAME = 'sreenidhi-express-v20.7.7';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -869,9 +874,12 @@ self.addEventListener('notificationclick', (event) => {
 
 @layer base {
   :root {
-    --su-crimson: #e53c2e;
-    --su-indigo: #4f46e5;
-    --su-cyan: #06b6d4;
+    --su-crimson: #E53C2E;
+    --su-crimson-hover: #C82D21;
+    --su-obsidian: #0B0E14;
+    --su-surface-dark: #131822;
+    --su-surface-inset-dark: #1A2130;
+    --su-canvas-light: #F6F7F9;
   }
 
   body {
@@ -888,117 +896,110 @@ self.addEventListener('notificationclick', (event) => {
   }
 }
 
-/* Prismatic Daylight Canvas (Pearl-White Architectural Grid + Atmospheric Aurora Bloom) */
+/* Quiet Native Transit Canvas (Solid Pearl Gray / Obsidian) */
 .bg-prismatic-canvas {
-  background-color: #F7F9FF;
-  background-image:
-    radial-gradient(620px circle at 92% -4%, rgba(6, 182, 212, 0.14), transparent 65%),
-    radial-gradient(680px circle at 6% 4%, rgba(79, 70, 229, 0.12), transparent 65%),
-    linear-gradient(to right, rgba(79, 70, 229, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(79, 70, 229, 0.045) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+  background-color: var(--su-canvas-light);
+  background-image: radial-gradient(640px circle at 50% -10%, rgba(15, 23, 42, 0.03), transparent 65%);
 }
 
 .dark .bg-prismatic-canvas {
-  background-color: #141821;
-  background-image:
-    radial-gradient(620px circle at 90% -5%, rgba(6, 182, 212, 0.12), transparent 65%),
-    radial-gradient(660px circle at 8% 5%, rgba(79, 70, 229, 0.16), transparent 65%),
-    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+  background-color: var(--su-obsidian);
+  background-image: radial-gradient(640px circle at 50% -10%, rgba(255, 255, 255, 0.035), transparent 65%);
 }
 
-/* Frosted Porcelain Surfaces */
+/* Tier-1 Opaque Card Surfaces */
 .prismatic-card {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(203, 213, 225, 0.78);
-  box-shadow: 0 12px 32px -14px rgba(79, 70, 229, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .prismatic-card:hover {
-  border-color: rgba(79, 70, 229, 0.26);
-  box-shadow: 0 18px 40px -16px rgba(79, 70, 229, 0.18), 0 4px 10px -2px rgba(6, 182, 212, 0.08);
+  border-color: rgba(15, 23, 42, 0.14);
 }
 
 .dark .prismatic-card {
-  background: rgba(30, 36, 48, 0.9);
-  border-color: rgba(46, 54, 70, 0.95);
-  box-shadow: 0 16px 38px -18px rgba(0, 0, 0, 0.65);
+  background: var(--su-surface-dark);
+  border-color: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
+.dark .prismatic-card:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Tier-2 Inset Surfaces */
 .prismatic-subcard {
-  background: rgba(247, 249, 255, 0.88);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  background: #F1F5F9;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .dark .prismatic-subcard {
-  background: rgba(20, 24, 33, 0.85);
-  border-color: rgba(46, 54, 70, 0.9);
+  background: var(--su-surface-inset-dark);
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
 }
 
-/* High-Voltage Electric Indigo -> Cyan Hero Surface */
+/* Quiet Dark Obsidian Hero Surface (Works in Light & Dark Modes) */
 .electric-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #4F46E5 0%, #5B52F0 54%, #06B6D4 100%);
-  box-shadow: 0 20px 44px -14px rgba(79, 70, 229, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  background: linear-gradient(180deg, #161B26 0%, #0E121A 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 2px solid var(--su-crimson);
+  box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
+/* Solid Sreenidhi Crimson Primary CTA */
 .electric-cta {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 55%, #0891B2 100%);
-  box-shadow: 0 10px 24px -10px rgba(79, 70, 229, 0.52);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.22s ease;
+  background: var(--su-crimson);
+  box-shadow: 0 6px 18px -8px rgba(229, 60, 46, 0.5);
+  transition: background-color 0.18s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
 }
 
 .electric-cta:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 28px -10px rgba(6, 182, 212, 0.46), 0 6px 16px -6px rgba(79, 70, 229, 0.4);
-  filter: brightness(1.05);
+  background: var(--su-crimson-hover);
+  box-shadow: 0 8px 20px -8px rgba(229, 60, 46, 0.58);
 }
 
 .electric-cta:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-/* Interactive Role & Action Tiles */
+/* Interactive Role & Action Tiles (Quiet Border Response, No Lift) */
 .futuristic-tile {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .futuristic-tile:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 32px -14px rgba(79, 70, 229, 0.24), 0 0 0 1px rgba(6, 182, 212, 0.2);
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+.dark .futuristic-tile:hover {
+  border-color: rgba(255, 255, 255, 0.18);
 }
 
 .futuristic-tile:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .futuristic-tile-active {
-  box-shadow: 0 14px 32px -12px rgba(79, 70, 229, 0.32), 0 0 0 1px rgba(79, 70, 229, 0.35);
+  box-shadow: 0 0 0 1px rgba(229, 60, 46, 0.28);
 }
 
-/* Micro-Motion Keyframes */
+/* Micro-Motion Keyframes (Looping glare disabled) */
 @keyframes electric-sheen {
-  0% { transform: translateX(-120%) skewX(-18deg); }
-  55%, 100% { transform: translateX(220%) skewX(-18deg); }
+  0%, 100% { transform: none; }
 }
 
 .animate-electric-sheen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.26), transparent);
-  animation: electric-sheen 4.4s ease-in-out infinite;
-  pointer-events: none;
+  content: none;
+  animation: none;
 }
 
 @keyframes panel-enter {
@@ -1016,47 +1017,37 @@ self.addEventListener('notificationclick', (event) => {
   animation: panel-enter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Subtle futuristic architectural background grid */
+/* Legacy Grid Class — Kept Quiet (Solid Surface Inherited) */
 .bg-futuristic-grid {
-  background-image:
-    linear-gradient(to right, rgba(79, 70, 229, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(6, 182, 212, 0.05) 1px, transparent 1px);
-  background-size: 32px 32px;
+  background-image: none;
 }
 
 .dark .bg-futuristic-grid {
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
-  background-size: 32px 32px;
+  background-image: none;
 }
 
-/* Clean glassmorphic panels */
+/* Tier-1 Opaque Panel Alias */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
-  transition: all 0.25s ease-in-out;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .dark .glass-panel {
-  background: rgba(15, 23, 42, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: all 0.25s ease-in-out;
+  background: var(--su-surface-dark);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
-/* SetuGov Interactive Cyber Glow Card */
+/* Quiet Card Hover Alias */
 .setu-glow-card {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .dark .setu-glow-card:hover {
-  border-color: rgba(6, 182, 212, 0.45) !important;
-  box-shadow: 0 10px 30px -10px rgba(6, 182, 212, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 
 .tactile-btn {
@@ -1065,7 +1056,7 @@ self.addEventListener('notificationclick', (event) => {
 }
 
 .tactile-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.98);
 }
 
 .telemetry-chip {
@@ -1078,17 +1069,19 @@ self.addEventListener('notificationclick', (event) => {
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  backdrop-filter: blur(8px);
 }
 
+/* Tier-2 Inset Panel Alias */
 .glass-subcard {
-  background: rgba(248, 250, 252, 0.78);
-  border: 1px solid rgba(226, 232, 240, 0.75);
+  background: #F1F5F9;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: none;
 }
 
 .dark .glass-subcard {
-  background: rgba(2, 6, 23, 0.55);
+  background: var(--su-surface-inset-dark);
   border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: none;
 }
 
 /* Animated Bus Radar Ring Keyframe */
@@ -13496,7 +13489,7 @@ test('v20.7.4 UI polish & security loophole fixes: parent session revoke, admin-
     assert.ok(installModalSrc.includes('z-10'));
     assert.ok(installModalSrc.includes('Escape'));
     const loginPageSrc = fs.readFileSync('src/components/auth/StudentLoginPage.tsx', 'utf8');
-    assert.ok(loginPageSrc.includes('dark:from-indigo-950/85'));
+    assert.ok(loginPageSrc.includes('dark:bg-[#1A2130]'));
     assert.ok(loginPageSrc.includes('whitespace-nowrap'));
   } finally {
     if (prevLiveBus) liveBus.set('route-51', prevLiveBus);
@@ -14957,7 +14950,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
             <button
               onClick={() => window.location.reload()}
               style={{
-                backgroundColor: '#4f46e5',
+                backgroundColor: '#E53C2E',
                 color: '#fff',
                 border: 'none',
                 padding: '12px 24px',
@@ -14966,7 +14959,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 fontWeight: 600,
                 cursor: 'pointer',
                 width: '100%',
-                boxShadow: '0 4px 14px rgba(79, 70, 229, 0.4)',
+                boxShadow: '0 6px 18px -8px rgba(229, 60, 46, 0.5)',
               }}
             >
               Reload Application
@@ -15108,7 +15101,7 @@ const MainShell: React.FC = () => {
   }, [latestToast, dismissToast]);
 
   const toastColors = {
-    info: 'border-indigo-200/90 bg-white/95 text-slate-900 shadow-[0_14px_34px_-12px_rgba(79,70,229,0.22)] dark:bg-[#1E2430]/95 dark:border-[#2E3646] dark:text-white',
+    info: 'border-slate-200/80 bg-white/95 text-slate-900 shadow-lg dark:bg-[#131822] dark:border-white/10 dark:text-white',
     success: 'border-emerald-200 bg-emerald-50/95 text-emerald-900 shadow-lg dark:bg-[#163828] dark:border-[#22543D] dark:text-[#A7F3D0]',
     warning: 'border-amber-200 bg-amber-50/95 text-amber-900 shadow-lg dark:bg-[#3D2C15] dark:border-[#523A1B] dark:text-[#FDE68A]',
     danger: 'border-rose-200 bg-rose-50/95 text-rose-900 shadow-lg dark:bg-[#3C1818] dark:border-[#5B2222] dark:text-[#FECACA]',
@@ -15116,7 +15109,7 @@ const MainShell: React.FC = () => {
 
   const toastEl = latestToast && (
     <div
-      className={`animate-panel-in z-50 rounded-2xl border p-3.5 shadow-xl backdrop-blur-xl ${
+      className={`animate-panel-in z-50 rounded-2xl border p-3.5 shadow-xl ${
         mobilePreviewFrame
           ? 'absolute bottom-20 inset-x-3'
           : isMobileShell
@@ -15134,7 +15127,7 @@ const MainShell: React.FC = () => {
           type="button"
           onClick={dismissToast}
           aria-label="Dismiss notification"
-          className="rounded-lg p-1.5 -m-0.5 text-slate-400 hover:bg-indigo-50 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+          className="rounded-lg p-1.5 -m-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
@@ -15147,7 +15140,7 @@ const MainShell: React.FC = () => {
     return (
       <div className="bg-prismatic-canvas relative flex min-h-screen flex-col items-center justify-center p-4 text-slate-900 dark:text-slate-100">
         <div className="relative z-10 mb-3 flex items-center gap-3">
-          <span className="prismatic-card rounded-full px-3.5 py-1 text-xs font-extrabold text-[#4F46E5] dark:text-indigo-400">
+          <span className="prismatic-card rounded-full px-3.5 py-1 text-xs font-extrabold text-slate-900 dark:text-slate-200">
             Mobile Viewport (Live Preview)
           </span>
           <button
@@ -15155,7 +15148,7 @@ const MainShell: React.FC = () => {
             onClick={toggleMobilePreviewFrame}
             className="prismatic-card tactile-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold text-slate-900 dark:text-white cursor-pointer"
           >
-            <Monitor className="h-3.5 w-3.5 text-[#06B6D4]" />
+            <Monitor className="h-3.5 w-3.5 text-[#E53C2E]" />
             Full Screen
           </button>
           <button
@@ -15170,14 +15163,14 @@ const MainShell: React.FC = () => {
         </div>
 
         {/* Phone Bezel */}
-        <div className="bg-prismatic-canvas transform-gpu relative z-10 flex h-[min(840px,calc(100vh-5.5rem))] w-[420px] max-w-full flex-col overflow-hidden rounded-[44px] border-[8px] border-white/95 shadow-[0_28px_75px_-18px_rgba(79,70,229,0.28)] ring-1 ring-indigo-100 dark:border-[#2E3646] dark:ring-white/10">
+        <div className="bg-prismatic-canvas transform-gpu relative z-10 flex h-[min(840px,calc(100vh-5.5rem))] w-[420px] max-w-full flex-col overflow-hidden rounded-[44px] border-[8px] border-white/95 shadow-2xl ring-1 ring-slate-200/80 dark:border-white/10 dark:ring-white/10">
           {/* Phone Status Bar */}
           <div className="flex shrink-0 items-center justify-between bg-transparent px-6 pt-2.5 pb-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
             <span className="font-mono-timer">09:41</span>
             <div className="h-4 w-20 rounded-full bg-slate-900/90 dark:bg-black" />
             <div className="flex items-center gap-1.5">
-              <Signal className="h-3 w-3 text-[#4F46E5] dark:text-indigo-400" />
-              <Wifi className="h-3 w-3 text-[#06B6D4]" />
+              <Signal className="h-3 w-3 text-slate-900 dark:text-slate-200" />
+              <Wifi className="h-3 w-3 text-[#E53C2E]" />
               <BatteryCharging className="h-3.5 w-3.5 text-emerald-600" />
             </div>
           </div>
@@ -15236,7 +15229,7 @@ const MainShell: React.FC = () => {
             type="button"
             onClick={toggleDark}
             aria-label="Toggle Light / Dark Mode"
-            className="tactile-btn rounded-full p-2 text-slate-500 hover:bg-indigo-50 hover:text-[#4F46E5] dark:text-slate-300 dark:hover:bg-[#2B313F] dark:hover:text-white cursor-pointer"
+            className="tactile-btn rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-[#1A2130] dark:hover:text-white cursor-pointer"
             title="Toggle Light / Dark Mode"
           >
             {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
@@ -15245,7 +15238,7 @@ const MainShell: React.FC = () => {
             type="button"
             onClick={toggleMobilePreviewFrame}
             aria-label="Toggle Phone Simulator Viewport"
-            className="tactile-btn hidden md:inline-flex rounded-full p-2 text-slate-500 hover:bg-cyan-50 hover:text-cyan-600 dark:text-slate-300 dark:hover:bg-[#2B313F] dark:hover:text-cyan-300 cursor-pointer"
+            className="tactile-btn hidden md:inline-flex rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-[#1A2130] dark:hover:text-white cursor-pointer"
             title="Toggle Phone Simulator Viewport"
           >
             <Smartphone className="h-4 w-4" />
@@ -18879,7 +18872,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
 
   // Real-time live inline validation state
   const validBorder = 'border-emerald-400 focus:border-emerald-500 dark:border-emerald-500/70 dark:focus:border-emerald-400';
-  const defaultBorder = 'border-slate-200 focus:border-[#4F46E5] dark:border-[#2E3646]';
+  const defaultBorder = 'border-slate-200 focus:border-slate-900 dark:border-white/10';
   const warnBorder = 'border-amber-400 focus:border-amber-500 dark:border-amber-500/70';
 
   const isParentCodeValid = parentCode.trim().length >= 6;
@@ -18929,7 +18922,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
       {/* Top Banner */}
       <div className="mb-3 flex items-center justify-between px-1 text-xs text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-2 truncate pr-2 font-semibold">
-          <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.85)] animate-pulse" />
+          <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
           Live Bus Tracking
         </span>
         <button
@@ -18941,7 +18934,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
             }
             setIsInstallModalOpen(true);
           }}
-          className="prismatic-card tactile-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-[#4F46E5] dark:text-indigo-300 cursor-pointer"
+          className="prismatic-card tactile-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-slate-900 dark:text-slate-200 cursor-pointer"
         >
           {canInstallPwa ? '1-Tap Install App ⚡' : 'Install App ⚡'}
         </button>
@@ -18949,13 +18942,11 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
 
       {/* Main Role Selection Card (Prismatic Daylight Glass) */}
       <div className="prismatic-card relative w-full overflow-hidden rounded-[2rem] p-5 sm:p-8">
-        <div className="pointer-events-none absolute -top-24 -right-20 h-56 w-56 rounded-full bg-cyan-400/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-20 h-56 w-56 rounded-full bg-indigo-500/12 blur-3xl" />
 
         {/* App Title Header */}
         <div className="relative flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3.5">
-            <div className="relative rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] p-0.5 shadow-md shadow-indigo-500/20">
+            <div className="relative rounded-2xl bg-[#E53C2E]/90 p-0.5">
               <img
                 src="/sreenidhi_express_logo.jpg"
                 alt="Sreenidhi Express"
@@ -18963,7 +18954,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               />
             </div>
             <div>
-              <h2 className="bg-gradient-to-r from-[#4F46E5] to-[#0891B2] bg-clip-text text-xl font-black tracking-tight text-transparent dark:from-indigo-300 dark:to-cyan-300">
+              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
                 Sreenidhi Express
               </h2>
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -18972,8 +18963,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               </p>
             </div>
           </div>
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-cyan-200/80 bg-cyan-50/80 px-3 py-1 text-[11px] font-extrabold text-cyan-800 dark:border-cyan-800/60 dark:bg-cyan-950/40 dark:text-cyan-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-ping" />
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 text-[11px] font-extrabold text-slate-700 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-ping" />
             Live Updates
           </span>
         </div>
@@ -18982,7 +18973,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
         <div className="relative mt-6 sm:mt-7">
           <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             Choose your{' '}
-            <span className="bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] bg-clip-text text-transparent">
+            <span className="text-[#E53C2E]">
               role
             </span>
           </h1>
@@ -19007,14 +18998,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 setResetRequestedMsg(null);
                 setDriverResetFeedback(null);
               }}
-              className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+              className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
                 selectedRole === 'PARENT'
-                  ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
-                  : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
+                  ? 'border-slate-900 bg-white ring-1 ring-slate-900/15 dark:border-white/25 dark:bg-[#1A2130] futuristic-tile-active'
+                  : 'border-slate-200/80 bg-white/75 hover:border-slate-300 dark:border-white/10 dark:bg-[#0B0E14]/85'
               }`}
               style={{ ['--stagger-i' as string]: 0 }}
             >
-              <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
+              <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-900 ring-1 ring-slate-200/80 transition dark:bg-[#0B0E14] dark:text-white dark:ring-white/10">
                 <Users className="h-5 w-5 stroke-[2.2]" />
               </div>
               <div>
@@ -19041,14 +19032,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
               selectedRole === 'STUDENT'
-                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
-                : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
+                ? 'border-slate-900 bg-white ring-1 ring-slate-900/15 dark:border-white/25 dark:bg-[#1A2130] futuristic-tile-active'
+                : 'border-slate-200/80 bg-white/75 hover:border-slate-300 dark:border-white/10 dark:bg-[#0B0E14]/85'
             }`}
             style={{ ['--stagger-i' as string]: 1 }}
           >
-            <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
+            <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-900 ring-1 ring-slate-200/80 transition dark:bg-[#0B0E14] dark:text-white dark:ring-white/10">
               <GraduationCap className="h-5 w-5 stroke-[2.2]" />
             </div>
             <div>
@@ -19074,14 +19065,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
               selectedRole === 'DRIVER'
-                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
-                : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
+                ? 'border-slate-900 bg-white ring-1 ring-slate-900/15 dark:border-white/25 dark:bg-[#1A2130] futuristic-tile-active'
+                : 'border-slate-200/80 bg-white/75 hover:border-slate-300 dark:border-white/10 dark:bg-[#0B0E14]/85'
             }`}
             style={{ ['--stagger-i' as string]: 2 }}
           >
-            <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
+            <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-900 ring-1 ring-slate-200/80 transition dark:bg-[#0B0E14] dark:text-white dark:ring-white/10">
               <svg
                 className="h-5 w-5 stroke-[2.2]"
                 viewBox="0 0 24 24"
@@ -19121,14 +19112,14 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               setResetRequestedMsg(null);
               setDriverResetFeedback(null);
             }}
-            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] ${
+            className={`stagger-item futuristic-tile group flex h-full flex-col justify-between rounded-3xl border p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 ${
               selectedRole === 'ADMIN'
-                ? 'border-[#4F46E5] bg-gradient-to-br from-indigo-50/95 via-white to-cyan-50/80 ring-2 ring-[#4F46E5]/20 dark:border-indigo-400 dark:from-indigo-950/85 dark:via-[#1E2430] dark:to-cyan-950/75 futuristic-tile-active'
-                : 'border-slate-200/80 bg-white/75 hover:border-indigo-300 dark:border-[#2E3646] dark:bg-[#141821]/85'
+                ? 'border-slate-900 bg-white ring-1 ring-slate-900/15 dark:border-white/25 dark:bg-[#1A2130] futuristic-tile-active'
+                : 'border-slate-200/80 bg-white/75 hover:border-slate-300 dark:border-white/10 dark:bg-[#0B0E14]/85'
             }`}
             style={{ ['--stagger-i' as string]: 3 }}
           >
-            <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/12 to-cyan-500/15 text-[#4F46E5] ring-1 ring-indigo-500/15 transition group-hover:scale-105 dark:text-cyan-300">
+            <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-900 ring-1 ring-slate-200/80 transition dark:bg-[#0B0E14] dark:text-white dark:ring-white/10">
               <LayoutGrid className="h-5 w-5 stroke-[2.2]" />
             </div>
             <div>
@@ -19172,7 +19163,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   type="text"
                   value={parentCode}
                   onChange={(e) => setParentCode(e.target.value)}
-                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isParentCodeValid ? validBorder : defaultBorder}`}
+                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isParentCodeValid ? validBorder : defaultBorder}`}
                   placeholder="Enter 10-character parent access code"
                   required
                 />
@@ -19182,12 +19173,12 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               </div>
             </div>
             {IS_DEMO_MODE && (
-              <div className="flex items-center justify-between rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300">
+              <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300">
                 <span>👨‍👩‍👧 <b>Demo Parent:</b></span>
                 <button
                   type="button"
                   onClick={() => setParentCode('PARENT51')}
-                  className="text-[#4F46E5] dark:text-indigo-400 font-mono font-bold hover:underline cursor-pointer"
+                  className="text-slate-900 dark:text-slate-300 font-mono font-bold hover:underline cursor-pointer"
                 >
                   PARENT51 (Suraj — Route 51)
                 </button>
@@ -19230,7 +19221,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   setResetRequestedMsg(null);
                   setLoginSuccessMsg(null);
                 }}
-                className="text-[11px] font-extrabold text-[#4F46E5] underline hover:opacity-80 dark:text-cyan-300 cursor-pointer"
+                className="text-[11px] font-extrabold text-slate-900 underline hover:opacity-80 dark:text-slate-200 cursor-pointer"
               >
                 {studentAuthMode === 'LOGIN'
                   ? 'New here? Register'
@@ -19256,7 +19247,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       type="text"
                       value={studentRoll}
                       onChange={(e) => setStudentRoll(e.target.value)}
-                      className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isStudentRollValid ? validBorder : defaultBorder}`}
+                      className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isStudentRollValid ? validBorder : defaultBorder}`}
                       placeholder="Enter your Roll Number or Faculty ID"
                       required
                     />
@@ -19279,7 +19270,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                         setResetRequestedMsg(null);
                         setStudentAuthMode('FORGOT');
                       }}
-                      className="text-[11px] font-bold text-[#4F46E5] hover:underline dark:text-cyan-300 cursor-pointer"
+                      className="text-[11px] font-bold text-slate-900 hover:underline dark:text-slate-200 cursor-pointer"
                     >
                       Forgot Password?
                     </button>
@@ -19289,7 +19280,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       type={showStudentPassword ? 'text' : 'password'}
                       value={studentPassword}
                       onChange={(e) => setStudentPassword(e.target.value)}
-                      className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isStudentPwdValid ? validBorder : defaultBorder}`}
+                      className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isStudentPwdValid ? validBorder : defaultBorder}`}
                       placeholder="Enter your password"
                       required
                     />
@@ -19304,13 +19295,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   </div>
                 </div>
                 {IS_DEMO_MODE && (
-                  <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
+                  <div className="rounded-xl border border-slate-200/80 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
                     <div className="flex items-center justify-between">
                       <span>🎓 <b>Student (Route 51):</b></span>
                       <button
                         type="button"
                         onClick={() => { setStudentRoll('26011CSEAI0109'); setStudentPassword('student123'); }}
-                        className="text-[#4F46E5] dark:text-indigo-400 font-mono font-bold hover:underline cursor-pointer"
+                        className="text-slate-900 dark:text-slate-300 font-mono font-bold hover:underline cursor-pointer"
                       >
                         26011CSEAI0109 / student123
                       </button>
@@ -19320,7 +19311,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       <button
                         type="button"
                         onClick={() => { setStudentRoll('40000116'); setStudentPassword('faculty123'); }}
-                        className="text-[#4F46E5] dark:text-indigo-400 font-mono font-bold hover:underline cursor-pointer"
+                        className="text-slate-900 dark:text-slate-300 font-mono font-bold hover:underline cursor-pointer"
                       >
                         40000116 / faculty123
                       </button>
@@ -19338,7 +19329,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               </form>
             ) : studentAuthMode === 'FORGOT' ? (
               <div className="space-y-3.5">
-                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1 dark:bg-[#141821]">
+                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1 dark:bg-[#0B0E14]">
                   <button
                     type="button"
                     onClick={() => {
@@ -19347,7 +19338,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     }}
                     className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
                       resetMethod === 'SELF_SERVICE'
-                        ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
+                        ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1A2130] dark:text-slate-200'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -19362,7 +19353,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     }}
                     className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
                       resetMethod === 'CODE'
-                        ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
+                        ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1A2130] dark:text-slate-200'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -19378,8 +19369,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                 )}
 
                 {resetMethod === 'SELF_SERVICE' ? (
-                  <form onSubmit={handleSelfServiceInstantReset} className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white/80 p-3.5 dark:border-[#2E3646] dark:bg-[#141821]/80">
-                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4F46E5] dark:text-cyan-300">
+                  <form onSubmit={handleSelfServiceInstantReset} className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white/80 p-3.5 dark:border-white/10 dark:bg-[#0B0E14]/80">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-200">
                       24/7 Self-Service Instant Reset (No Admin Needed)
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -19391,7 +19382,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                           type="text"
                           value={resetRoll}
                           onChange={(e) => setResetRoll(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                           placeholder="Enter your Roll / Faculty ID"
                           required
                         />
@@ -19404,7 +19395,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                           type="tel"
                           value={resetContact}
                           onChange={(e) => setResetContact(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                           placeholder="9876543210"
                           required
                         />
@@ -19418,7 +19409,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                         aria-label="Registered Pickup Stop"
                         value={resetPickupStop}
                         onChange={(e) => setResetPickupStop(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                        className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                         required
                       >
                         <option value="">Select your registered pickup stop…</option>
@@ -19451,7 +19442,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                           type="password"
                           value={resetNewPassword}
                           onChange={(e) => setResetNewPassword(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                           placeholder="At least 8 characters"
                           minLength={8}
                           required
@@ -19465,7 +19456,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                           type="password"
                           value={resetConfirmPassword}
                           onChange={(e) => setResetConfirmPassword(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                           placeholder="Re-enter password"
                           minLength={8}
                           required
@@ -19498,8 +19489,8 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   </form>
                 ) : (
                   <>
-                    <form onSubmit={handleRequestPasswordReset} className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white/80 p-3.5 dark:border-[#2E3646] dark:bg-[#141821]/80">
-                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4F46E5] dark:text-cyan-300">
+                    <form onSubmit={handleRequestPasswordReset} className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white/80 p-3.5 dark:border-white/10 dark:bg-[#0B0E14]/80">
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-200">
                         Step 1: Verify Contact (30-Min Code via Email / Telegram / Desk)
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -19511,7 +19502,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                             type="text"
                             value={resetRoll}
                             onChange={(e) => setResetRoll(e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                             placeholder="Enter your Roll / Faculty ID"
                             required
                           />
@@ -19524,7 +19515,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                             type="text"
                             value={resetContact}
                             onChange={(e) => setResetContact(e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                             placeholder="9876543210 or email"
                             required
                           />
@@ -19533,13 +19524,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       <button
                         type="submit"
                         disabled={isSubmitting || !isResetRequestValid}
-                        className="tactile-btn flex w-full items-center justify-center gap-2 rounded-xl border border-[#4F46E5]/30 bg-indigo-50 py-2 text-xs font-extrabold text-[#4F46E5] hover:bg-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed dark:border-cyan-500/30 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+                        className="tactile-btn flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-100 py-2 text-xs font-extrabold text-slate-900 hover:bg-slate-200/80 disabled:opacity-50 disabled:cursor-not-allowed dark:border-white/15 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                       >
                         <span>{isSubmitting ? 'Sending Code...' : 'Send 6-Digit Reset Code'}</span>
                       </button>
                     </form>
 
-                    <form onSubmit={handleConfirmPasswordReset} className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white/80 p-3.5 dark:border-[#2E3646] dark:bg-[#141821]/80">
+                    <form onSubmit={handleConfirmPasswordReset} className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white/80 p-3.5 dark:border-white/10 dark:bg-[#0B0E14]/80">
                       <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                         Step 2: Enter 6-Digit Code &amp; New Password
                       </p>
@@ -19553,7 +19544,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                           maxLength={6}
                           value={resetCode}
                           onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-sm font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                          className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-sm font-mono font-bold tracking-widest text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                           placeholder="123456"
                           required
                         />
@@ -19567,7 +19558,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                             type="password"
                             value={resetNewPassword}
                             onChange={(e) => setResetNewPassword(e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                             placeholder="At least 8 characters"
                             minLength={8}
                             required
@@ -19581,7 +19572,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                             type="password"
                             value={resetConfirmPassword}
                             onChange={(e) => setResetConfirmPassword(e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                             placeholder="Re-enter password"
                             minLength={8}
                             required
@@ -19617,13 +19608,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     {regSuccessMsg}
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1 dark:bg-[#141821]">
+                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1 dark:bg-[#0B0E14]">
                   <button
                     type="button"
                     onClick={() => setRegRiderType('STUDENT')}
                     className={`rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
                       regRiderType === 'STUDENT'
-                        ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
+                        ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1A2130] dark:text-slate-200'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -19634,7 +19625,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     onClick={() => setRegRiderType('FACULTY')}
                     className={`rounded-xl px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
                       regRiderType === 'FACULTY'
-                        ? 'bg-white text-[#4F46E5] shadow-xs dark:bg-[#1E2430] dark:text-cyan-300'
+                        ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1A2130] dark:text-slate-200'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -19651,7 +19642,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                         type="text"
                         value={regRoll}
                         onChange={(e) => setRegRoll(e.target.value)}
-                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegRollValid ? validBorder : defaultBorder}`}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isRegRollValid ? validBorder : defaultBorder}`}
                         placeholder={regRiderType === 'FACULTY' ? 'Enter your Faculty ID' : 'Enter your Roll Number'}
                         required
                       />
@@ -19667,7 +19658,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                         type="text"
                         value={regName}
                         onChange={(e) => setRegName(e.target.value)}
-                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegNameValid ? validBorder : defaultBorder}`}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isRegNameValid ? validBorder : defaultBorder}`}
                         placeholder="Your full name"
                         required
                       />
@@ -19685,7 +19676,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                         type="email"
                         value={regEmail}
                         onChange={(e) => setRegEmail(e.target.value)}
-                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegEmailValid ? validBorder : isRegEmailInvalid ? warnBorder : defaultBorder}`}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isRegEmailValid ? validBorder : isRegEmailInvalid ? warnBorder : defaultBorder}`}
                         placeholder="name@sreenidhi.edu.in (optional)"
                       />
                       {isRegEmailValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
@@ -19703,7 +19694,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                         type="tel"
                         value={regPhone}
                         onChange={(e) => setRegPhone(e.target.value)}
-                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-mono font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegPhoneValid ? validBorder : isRegPhoneInvalid ? warnBorder : defaultBorder}`}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-mono font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isRegPhoneValid ? validBorder : isRegPhoneInvalid ? warnBorder : defaultBorder}`}
                         placeholder="9876543210"
                         required
                       />
@@ -19722,7 +19713,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                         type="tel"
                         value={regParentPhone}
                         onChange={(e) => setRegParentPhone(e.target.value)}
-                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-mono font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegParentValid ? validBorder : isRegParentInvalid ? warnBorder : defaultBorder}`}
+                        className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-mono font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isRegParentValid ? validBorder : isRegParentInvalid ? warnBorder : defaultBorder}`}
                         placeholder="9876543210 (optional)"
                       />
                       {isRegParentValid && <Check aria-hidden="true" className="absolute right-2.5 top-2 h-3.5 w-3.5 text-emerald-500 animate-confirm-pop" />}
@@ -19739,7 +19730,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       type="text"
                       value={regDepartment}
                       onChange={(e) => setRegDepartment(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                       placeholder={regRiderType === 'FACULTY' ? 'e.g. CSE / Asst. Prof' : 'e.g. II Year - CSE AI'}
                       maxLength={60}
                     />
@@ -19754,7 +19745,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       type="password"
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
-                      className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isRegPwdValid ? validBorder : regPassword.length > 0 ? warnBorder : defaultBorder}`}
+                      className={`w-full rounded-xl border bg-white pl-3 pr-8 py-2 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isRegPwdValid ? validBorder : regPassword.length > 0 ? warnBorder : defaultBorder}`}
                       placeholder="Create a password"
                       minLength={8}
                       required
@@ -19763,7 +19754,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   </div>
                   {regPassword.length > 0 && (
                     <div className="mt-1.5 flex items-center gap-2">
-                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-[#2E3646]">
+                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
                         <div
                           className={`h-full transition-all duration-200 ${isRegPwdValid ? 'bg-emerald-500' : 'bg-amber-400'}`}
                           style={{ width: `${Math.min(100, (regPassword.length / 8) * 100)}%` }}
@@ -19787,7 +19778,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                         setRegRouteId(e.target.value);
                         setRegPickupStop('');
                       }}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                       required
                     >
                       {INITIAL_BUS_FLEET.map((bus) => (
@@ -19805,7 +19796,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                       aria-label="Your Stop"
                       value={regPickupStop}
                       onChange={(e) => setRegPickupStop(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                       required
                     >
                       <option value="">Select your stop…</option>
@@ -19870,7 +19861,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               <select
                 value={driverRoute}
                 onChange={(e) => setDriverRoute(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
               >
                 {buses.map((b) => (
                   <option key={b.routeId} value={b.routeId}>
@@ -19890,7 +19881,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                     setDriverForgotMode(true);
                     setDriverResetFeedback(null);
                   }}
-                  className="text-[11px] font-bold text-[#4F46E5] hover:underline dark:text-[#818CF8] cursor-pointer"
+                  className="text-[11px] font-bold text-slate-900 hover:underline dark:text-slate-200 cursor-pointer"
                 >
                   Forgot PIN?
                 </button>
@@ -19901,7 +19892,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   maxLength={12}
                   value={driverPin}
                   onChange={(e) => setDriverPin(e.target.value)}
-                  className={`w-full rounded-xl border bg-white px-3 py-2.5 text-center text-sm font-mono font-bold tracking-widest text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isDriverPinValid ? validBorder : defaultBorder}`}
+                  className={`w-full rounded-xl border bg-white px-3 py-2.5 text-center text-sm font-mono font-bold tracking-widest text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isDriverPinValid ? validBorder : defaultBorder}`}
                   placeholder="Enter Driver PIN (6–12 chars)"
                   required
                 />
@@ -19909,13 +19900,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               </div>
             </div>
             {IS_DEMO_MODE && (
-              <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
+              <div className="rounded-xl border border-slate-200/80 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
                 <div className="flex items-center justify-between">
                   <span>🚍 <b>Route 51 PIN:</b></span>
                   <button
                     type="button"
                     onClick={() => { setDriverRoute('route-51'); setDriverPin('515151'); }}
-                    className="text-[#4F46E5] dark:text-indigo-400 font-mono font-bold hover:underline cursor-pointer"
+                    className="text-slate-900 dark:text-slate-300 font-mono font-bold hover:underline cursor-pointer"
                   >
                     515151 (TS-09-SU-5151)
                   </button>
@@ -19960,7 +19951,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               <select
                 value={driverRoute}
                 onChange={(e) => setDriverRoute(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
               >
                 {buses.map((b) => (
                   <option key={b.routeId} value={b.routeId}>
@@ -19982,7 +19973,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   text: res.message,
                 });
               }}
-              className="w-full rounded-xl border border-[#4F46E5]/30 bg-indigo-50 px-3 py-2 text-xs font-bold text-[#4F46E5] transition-colors hover:bg-indigo-100 disabled:opacity-60 dark:border-indigo-500/30 dark:bg-indigo-950/30 dark:text-indigo-300 cursor-pointer"
+              className="w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-900 transition-colors hover:bg-slate-200/80 disabled:opacity-60 dark:border-white/15 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
             >
               {driverResetSending ? 'Sending Reset Code...' : 'Send 6-Digit Code to Admin Portal'}
             </button>
@@ -19997,7 +19988,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   value={driverResetCode}
                   onChange={(e) => setDriverResetCode(e.target.value.trim())}
                   placeholder="6-digit code"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-center text-xs font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-center text-xs font-mono font-bold tracking-widest text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                 />
               </div>
               <div>
@@ -20010,7 +20001,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   value={driverNewPin}
                   onChange={(e) => setDriverNewPin(e.target.value.slice(0, 12))}
                   placeholder="New Driver PIN"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-center text-xs font-mono font-bold tracking-widest text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-center text-xs font-mono font-bold tracking-widest text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                 />
               </div>
             </div>
@@ -20074,7 +20065,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   type="text"
                   value={adminId}
                   onChange={(e) => setAdminId(e.target.value)}
-                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${isAdminIdValid ? validBorder : defaultBorder}`}
+                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-bold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${isAdminIdValid ? validBorder : defaultBorder}`}
                   placeholder="Admin ID or official email"
                   required
                 />
@@ -20090,7 +20081,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
                   type={showAdminPassword ? 'text' : 'password'}
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
-                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1E2430] dark:text-white ${adminPassword.length >= 1 ? validBorder : defaultBorder}`}
+                  className={`w-full rounded-xl border bg-white pl-3 pr-9 py-2.5 text-xs font-semibold text-slate-900 transition-colors focus:outline-none dark:bg-[#1A2130] dark:text-white ${adminPassword.length >= 1 ? validBorder : defaultBorder}`}
                   placeholder="Password"
                   required
                 />
@@ -20105,13 +20096,13 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
               </div>
             </div>
             {IS_DEMO_MODE && (
-              <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
+              <div className="rounded-xl border border-slate-200/80 bg-white/90 p-2.5 text-[11px] text-slate-700 dark:border-white/5 dark:bg-black/20 dark:text-slate-300 space-y-1">
                 <div className="flex items-center justify-between">
                   <span>🏢 <b>Transport Office:</b></span>
                   <button
                     type="button"
                     onClick={() => { setAdminId('admin@sreenidhi.edu.in'); setAdminPassword('admin123'); }}
-                    className="text-[#4F46E5] dark:text-indigo-400 font-mono font-bold hover:underline cursor-pointer"
+                    className="text-slate-900 dark:text-slate-300 font-mono font-bold hover:underline cursor-pointer"
                   >
                     admin@sreenidhi.edu.in / admin123
                   </button>
@@ -20131,7 +20122,7 @@ const StudentLoginPageComponent: React.FC<StudentLoginPageProps> = ({ initialRol
 
         {/* Bottom Disclaimer */}
         {isSubmitting && (
-          <p className="mt-4 text-center text-[11px] font-semibold text-[#4F46E5] dark:text-cyan-300 animate-pulse">
+          <p className="mt-4 text-center text-[11px] font-semibold text-slate-900 dark:text-slate-200 animate-pulse">
             Connecting to Sreenidhi Express server (first wake-up on free hosting can take ~30–50s)...
           </p>
         )}
@@ -20273,7 +20264,7 @@ const MobileBottomNavComponent: React.FC = () => {
   return (
     <nav
       aria-label="Mobile App Bottom Navigation"
-      className="border-t border-indigo-100/90 bg-white/90 px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_-14px_rgba(79,70,229,0.16)] backdrop-blur-2xl dark:border-[#2E3646] dark:bg-[#141821]/92"
+      className="border-t border-slate-200/80 bg-white/92 px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl dark:border-white/8 dark:bg-[#0B0E14]/92"
     >
       <div className={`grid gap-2 ${tabs.length === 1 ? 'grid-cols-2' : tabs.length === 2 ? 'grid-cols-3' : 'grid-cols-4'}`}>
         {tabs.map((tab) => {
@@ -20286,11 +20277,11 @@ const MobileBottomNavComponent: React.FC = () => {
               onClick={() => handleSelectTab(tab.id)}
               className={`tactile-btn flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10px] font-bold transition cursor-pointer ${
                 active
-                  ? 'bg-gradient-to-br from-[#4F46E5]/12 to-[#06B6D4]/12 text-[#4F46E5] ring-1 ring-[#4F46E5]/30 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-400/30'
-                  : 'text-slate-500 hover:bg-indigo-50/50 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white'
               }`}
             >
-              <Icon className={`h-4 w-4 transition-transform ${active ? 'scale-110 text-[#4F46E5] dark:text-cyan-300' : ''}`} />
+              <Icon className={`h-4 w-4 transition-transform ${active ? 'scale-105' : ''}`} />
               <span>{tab.label}</span>
             </button>
           );
@@ -20338,7 +20329,6 @@ export const SreenidhiLogo: React.FC<SreenidhiLogoProps> = ({ compact = false, c
   return (
     <div className={`flex items-center gap-3 select-none ${className}`}>
       <div className="relative">
-        <div className="absolute -inset-0.5 rounded-xl bg-gradient-to-br from-[#e53c2e]/50 via-indigo-500/40 to-cyan-400/50 blur-[3px]" />
         {!imgFailed ? (
           <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-white/40">
             <img
@@ -20349,7 +20339,7 @@ export const SreenidhiLogo: React.FC<SreenidhiLogoProps> = ({ compact = false, c
             />
           </div>
         ) : (
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#e53c2e] to-indigo-600 text-xs font-extrabold text-white shadow-sm">
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 border-t-2 border-t-[#E53C2E] bg-[#161B26] text-xs font-extrabold text-white shadow-xs">
             SUH
           </div>
         )}
@@ -21227,7 +21217,7 @@ export const StudentPortal: React.FC = () => {
         {/* Row 1: Logo + Unclipped Greeting + Bell / Logout */}
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="rounded-full bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] p-0.5 shadow-sm shrink-0">
+            <div className="rounded-full bg-[#E53C2E]/90 p-0.5 shrink-0">
               <img
                 src="/sreenidhi_express_logo.jpg"
                 alt="Sreenidhi Express Logo"
@@ -21244,19 +21234,19 @@ export const StudentPortal: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsSmsDrawerOpen(true)}
-              className="tactile-btn relative flex h-9 w-9 items-center justify-center rounded-full border border-indigo-100 bg-[#F7F9FF] text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-300 dark:hover:text-cyan-300 cursor-pointer"
+              className="tactile-btn relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-[#F1F5F9] text-slate-700 transition hover:border-slate-300 hover:bg-slate-200/70 hover:text-slate-950 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-300 dark:hover:text-white cursor-pointer"
               title="Live Transit SMS & App Messages"
             >
               <Bell className="h-4 w-4" />
               <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#06B6D4] opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#06B6D4]"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E53C2E]"></span>
               </span>
             </button>
             <button
               type="button"
               onClick={logoutUser}
-              className="tactile-btn flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-[#F7F9FF] text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer"
+              className="tactile-btn flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-[#F1F5F9] text-slate-700 transition hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer"
               title="Sign Out"
             >
               <LogOut className="h-4 w-4" />
@@ -21265,12 +21255,12 @@ export const StudentPortal: React.FC = () => {
         </div>
 
         {/* Row 2: Full Roll Number / Employee ID + Route Pill */}
-        <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-[#2E3646] flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[11px] font-bold text-slate-600 dark:text-slate-300 break-all">
             {isFaculty ? 'Employee ID' : 'Roll No'}: {studentRoll}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200/80 bg-indigo-50/90 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:border-indigo-700/50 dark:bg-indigo-950/60 dark:text-indigo-300 shrink-0">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4] animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-800 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 shrink-0">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
             Route {routeNum} • SUH Campus
           </span>
         </div>
@@ -21278,15 +21268,15 @@ export const StudentPortal: React.FC = () => {
 
       {/* 1 km Wake-Up Alarm Banner */}
       {wakeUpBannerStopName && (
-        <div className="rounded-3xl border border-indigo-400/60 bg-indigo-50/95 p-3.5 shadow-sm dark:bg-indigo-950/50 dark:border-indigo-700/60">
+        <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-white/10 dark:bg-[#131822]">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <BellRing className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300 shrink-0 animate-bounce" />
+              <BellRing className="h-4 w-4 text-[#E53C2E] shrink-0 animate-bounce" />
               <div>
-                <p className="text-xs font-black uppercase text-[#4F46E5] dark:text-cyan-300">
+                <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#E53C2E]">
                   Wake-Up Alarm (1 km Ahead)
                 </p>
-                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">
                   Approaching your stop: {wakeUpBannerStopName}. Please get ready to alight.
                 </p>
               </div>
@@ -21294,7 +21284,7 @@ export const StudentPortal: React.FC = () => {
             <button
               type="button"
               onClick={dismissWakeUpBanner}
-              className="tactile-btn rounded-xl bg-[#4F46E5] px-3 py-1.5 text-xs font-bold text-white cursor-pointer shrink-0"
+              className="tactile-btn rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white dark:bg-white dark:text-slate-950 cursor-pointer shrink-0"
             >
               Dismiss
             </button>
@@ -21304,15 +21294,15 @@ export const StudentPortal: React.FC = () => {
 
       {/* 2-Minute Stop Arrival Countdown & Not Coming Opt-Out Action */}
       {arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0 && (
-        <div className="rounded-3xl border border-amber-400/50 bg-amber-50/95 p-3.5 shadow-sm dark:bg-amber-950/40 dark:border-amber-700/60 animate-pulse">
+        <div className="rounded-2xl border border-amber-300/80 bg-amber-50/70 px-3.5 py-2.5 dark:border-amber-700/50 dark:bg-amber-950/30">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <div>
-                <p className="text-xs font-black uppercase text-amber-800 dark:text-amber-200">
+                <p className="text-[11px] font-extrabold uppercase tracking-wide text-amber-800 dark:text-amber-200">
                   Bus at {assignedStopName} (2-Min Timer)
                 </p>
-                <p className="font-mono-timer text-base font-black text-amber-900 dark:text-white">
+                <p className="font-mono-timer text-sm font-extrabold text-amber-900 dark:text-white">
                   {formatHms(twoMinCountdownSec)} remaining
                 </p>
               </div>
@@ -21323,7 +21313,7 @@ export const StudentPortal: React.FC = () => {
                 await markStudentNotComing(activeStudent?.id || 'stu-01', 'Skipped by student at stop approaching');
                 pushToast('info', 'Stop Skipped', 'Driver notified that you are not boarding this trip.');
               }}
-              className="tactile-btn rounded-xl bg-rose-600 px-3 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-rose-700 cursor-pointer shrink-0"
+              className="tactile-btn rounded-xl bg-[#E53C2E] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#C82D21] cursor-pointer shrink-0"
             >
               Not Coming
             </button>
@@ -21333,13 +21323,13 @@ export const StudentPortal: React.FC = () => {
 
       {/* Proactive Proximity Heads-Up Departure Banner */}
       {isTripActive && countdownSec > 0 && countdownSec <= 120 && (
-        <div className="flex items-center gap-2.5 rounded-3xl border border-cyan-400/40 bg-cyan-50/95 p-3 text-xs font-bold text-cyan-900 shadow-sm dark:bg-cyan-950/50 dark:text-cyan-200 animate-pulse">
-          <BellRing className="h-4 w-4 shrink-0 text-[#06B6D4]" />
+        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-900 dark:border-white/10 dark:bg-[#131822] dark:text-slate-100">
+          <BellRing className="h-4 w-4 shrink-0 text-[#E53C2E]" />
           <span>Bus arriving at {assignedStopName} now! Head to the boarding point.</span>
         </div>
       )}
       {isTripActive && countdownSec > 120 && countdownSec <= 600 && (
-        <div className="flex items-center gap-2.5 rounded-3xl border border-amber-400/40 bg-amber-50/95 p-3 text-xs font-bold text-amber-900 shadow-sm dark:bg-amber-950/50 dark:text-amber-200">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-amber-300/70 bg-amber-50/60 px-3.5 py-2.5 text-xs font-semibold text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/25 dark:text-amber-200">
           <Clock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>About {Math.round(countdownSec / 60)} min away: Please reach your bus stop!</span>
         </div>
@@ -21347,38 +21337,36 @@ export const StudentPortal: React.FC = () => {
 
       {portalTab === 'HOME' && (
         <div className="animate-panel-in space-y-4">
-          {/* Primary Electric Indigo -> Cyan Hero Card */}
+          {/* Primary Obsidian Hero Card */}
           <div className="electric-hero rounded-3xl p-5 text-white">
-            <div className="bg-futuristic-grid pointer-events-none absolute inset-0 opacity-25" />
-
             {/* Top row */}
             <div className="relative flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/18 backdrop-blur-xs">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10">
                   <Bus className="h-4 w-4 text-white" />
                 </span>
                 <span className="text-sm font-extrabold tracking-tight">Bus #{routeNum}</span>
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-cyan-50 ring-1 ring-white/25 backdrop-blur-xs">
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-200 ring-1 ring-white/15">
                   👥 {getBusOccupiedSeats(activeBus.routeId)}/{activeBus.capacity} Onboard
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
                 {activeBus.isBackupGps && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-cyan-400/25 px-2.5 py-1 text-[10px] font-extrabold text-cyan-50 ring-1 ring-cyan-200/50 backdrop-blur-xs">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-slate-200 ring-1 ring-white/20">
                     Live updates from riders on the bus
                   </span>
                 )}
                 {!isTripActive ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-extrabold text-indigo-100 ring-1 ring-white/25 backdrop-blur-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-slate-300 ring-1 ring-white/15">
                     Scheduled
                   </span>
                 ) : busDelayMinutes > 0 ? (
-                  <span className="inline-flex items-center rounded-full bg-amber-400/25 px-3 py-1 text-[11px] font-extrabold text-amber-50 ring-1 ring-amber-200/50 backdrop-blur-xs">
+                  <span className="inline-flex items-center rounded-full bg-amber-500/20 px-3 py-1 text-[11px] font-bold text-amber-200 ring-1 ring-amber-400/40">
                     +{busDelayMinutes}m Delay
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/18 px-3 py-1 text-[11px] font-extrabold text-white ring-1 ring-white/30 backdrop-blur-xs">
-                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)] animate-pulse" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/20">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
                     On Time
                   </span>
                 )}
@@ -21386,22 +21374,22 @@ export const StudentPortal: React.FC = () => {
             </div>
 
             {/* Split Metric Row */}
-            <div className="relative mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-white/12 p-3.5 backdrop-blur-md">
+            <div className="relative mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-indigo-100/90">Estimated Arrival:</p>
-                <p className="font-mono-timer mt-0.5 text-xl sm:text-2xl font-black tracking-tight text-white">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">Estimated Arrival</p>
+                <p className="font-mono-timer mt-1 text-4xl sm:text-5xl font-extrabold tracking-[-0.04em] leading-none text-white">
                   {heroEtaLabel}
                 </p>
-                <p className="mt-0.5 text-[10px] font-medium text-cyan-100/95 truncate">
+                <p className="mt-1.5 text-[10px] font-medium text-slate-400 truncate">
                   ±2 min buffer • {clockWindowLabel}
                 </p>
               </div>
-              <div className="min-w-0 border-l border-white/20 pl-3">
-                <p className="text-[11px] font-semibold text-indigo-100/90">Your Stop:</p>
-                <p className="mt-0.5 text-base sm:text-lg font-extrabold leading-snug text-white line-clamp-2">
+              <div className="min-w-0 sm:border-l sm:border-white/10 sm:pl-4 pt-3 sm:pt-0 border-t sm:border-t-0 border-white/10">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">Your Stop</p>
+                <p className="mt-1 text-base sm:text-lg font-extrabold leading-snug text-white line-clamp-2">
                   {assignedStopName}
                 </p>
-                <p className="mt-0.5 text-[10px] font-medium text-cyan-100/95 truncate">
+                <p className="mt-1 text-[10px] font-medium text-slate-400 truncate">
                   {etaDetails.distanceText} • {etaDetails.source}
                 </p>
               </div>
@@ -21410,7 +21398,7 @@ export const StudentPortal: React.FC = () => {
             {/* Bottom 2-Button Action Row */}
             <div className="relative mt-4 flex items-center gap-2.5">
               {isOnBoardCleared ? (
-                <span className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-400/25 px-4 py-2.5 text-xs font-extrabold text-white ring-1 ring-emerald-200/60 backdrop-blur-xs">
+                <span className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500/20 px-4 py-2.5 text-xs font-extrabold text-emerald-200 ring-1 ring-emerald-400/40">
                   On Board ✓
                 </span>
               ) : (
@@ -21418,7 +21406,7 @@ export const StudentPortal: React.FC = () => {
                   type="button"
                   onClick={() => void handleSelfCheckIn()}
                   disabled={isSelfCheckingIn || !isTripActive}
-                  className="animate-electric-sheen tactile-btn relative flex-1 overflow-hidden rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#4F46E5] shadow-md transition hover:bg-indigo-50 disabled:opacity-60 cursor-pointer"
+                  className="electric-cta tactile-btn relative flex-1 overflow-hidden rounded-xl px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-55 cursor-pointer"
                 >
                   {isSelfCheckingIn ? 'Checking In...' : isTripActive ? "I'm On Board" : 'Wait for Bus to Start'}
                 </button>
@@ -21443,10 +21431,10 @@ export const StudentPortal: React.FC = () => {
                   }
                 }}
                 disabled={isUpdatingAbsence}
-                className={`tactile-btn rounded-xl px-3.5 py-2.5 text-xs font-bold backdrop-blur-xs transition disabled:opacity-60 cursor-pointer ${
+                className={`tactile-btn rounded-xl px-3.5 py-2.5 text-xs font-bold transition disabled:opacity-60 cursor-pointer ${
                   isAbsentTomorrow
-                    ? 'bg-amber-400/35 text-white ring-1 ring-amber-200/70 hover:bg-amber-400/45'
-                    : 'bg-white/18 text-white ring-1 ring-white/20 hover:bg-white/28'
+                    ? 'bg-amber-500/25 text-amber-100 ring-1 ring-amber-400/50 hover:bg-amber-500/35'
+                    : 'bg-white/10 text-white ring-1 ring-white/15 hover:bg-white/18'
                 }`}
               >
                 {isAbsentTomorrow
@@ -21456,10 +21444,10 @@ export const StudentPortal: React.FC = () => {
                   : 'Not Coming'}
               </button>
             </div>
-            <div className="relative mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-indigo-100/90 leading-snug">
+            <div className="relative mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400 leading-snug">
               <div>
-                • <b>I&apos;m On Board:</b> Tap once you get on the bus (works within 150 m of live bus).<br />
-                • <b>Not Coming:</b> Let the driver know you won&apos;t take the bus so they don&apos;t wait.
+                • <b className="text-slate-200">I&apos;m On Board:</b> Tap once you get on the bus (works within 150 m of live bus).<br />
+                • <b className="text-slate-200">Not Coming:</b> Let the driver know you won&apos;t take the bus so they don&apos;t wait.
               </div>
               {!isOnBoardCleared && (
                 <button
@@ -21475,8 +21463,8 @@ export const StudentPortal: React.FC = () => {
                   }}
                   className={`rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 transition cursor-pointer ${
                     autoProximityEnabled
-                      ? 'bg-emerald-400/25 text-white ring-emerald-200/50'
-                      : 'bg-white/15 text-indigo-100 ring-white/25'
+                      ? 'bg-emerald-500/20 text-emerald-200 ring-emerald-400/40'
+                      : 'bg-white/10 text-slate-300 ring-white/15'
                   }`}
                 >
                   Auto Check-In (150m): {autoProximityEnabled ? 'ON' : 'OFF'}
@@ -21497,7 +21485,7 @@ export const StudentPortal: React.FC = () => {
                     className={`rounded-xl p-2 ${
                       isAbsentTomorrow
                         ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                        : 'bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300'
+                        : 'bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-100'
                     }`}
                   >
                     <CalendarX className="h-4 w-4" />
@@ -21519,7 +21507,7 @@ export const StudentPortal: React.FC = () => {
                           onClick={() => setAbsenceDay('TODAY')}
                           className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
                             absenceDay === 'TODAY'
-                              ? 'bg-[#4F46E5] text-white shadow-2xs'
+                              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                               : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
@@ -21530,7 +21518,7 @@ export const StudentPortal: React.FC = () => {
                           onClick={() => setAbsenceDay('TODAY_EVENING')}
                           className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
                             absenceDay === 'TODAY_EVENING'
-                              ? 'bg-[#4F46E5] text-white shadow-2xs'
+                              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                               : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
@@ -21541,7 +21529,7 @@ export const StudentPortal: React.FC = () => {
                           onClick={() => setAbsenceDay('TOMORROW')}
                           className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
                             absenceDay === 'TOMORROW'
-                              ? 'bg-[#4F46E5] text-white shadow-2xs'
+                              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                               : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
@@ -21563,7 +21551,7 @@ export const StudentPortal: React.FC = () => {
                     onClick={handleToggleAbsence}
                     disabled={isUpdatingAbsence || absenceLocked}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-                      isAbsentTomorrow ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4]' : 'bg-slate-300 dark:bg-slate-700'
+                      isAbsentTomorrow ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
                     }`}
                     role="switch"
                     aria-checked={isAbsentTomorrow}
@@ -21590,7 +21578,7 @@ export const StudentPortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowAbsenceBar(true)}
-                className="font-bold text-[#4F46E5] hover:underline dark:text-cyan-300 cursor-pointer"
+                className="font-bold text-slate-900 underline underline-offset-2 hover:opacity-75 dark:text-slate-200 cursor-pointer"
               >
                 Today / Tomorrow options
               </button>
@@ -21611,7 +21599,7 @@ export const StudentPortal: React.FC = () => {
 
           {/* Rounded Live Route Schematic Preview Card */}
           <div className="prismatic-card overflow-hidden rounded-3xl">
-            <div className="p-2.5 sm:p-3 bg-[#F7F9FF] dark:bg-[#141821]">
+            <div className="p-2.5 sm:p-3 bg-[#F1F5F9] dark:bg-[#0B0E14]">
               <MetroSchematicMap
                 activeBus={activeBus}
                 highlightStopId={studentStopObj?.id || activeStudent?.pickupStopId || activeBus.stops[0]?.id}
@@ -21621,17 +21609,17 @@ export const StudentPortal: React.FC = () => {
             <button
               type="button"
               onClick={() => setPortalTab('MAP')}
-              className="electric-cta flex w-full items-center justify-center gap-1.5 py-2.5 text-xs font-extrabold text-white cursor-pointer"
+              className="flex w-full items-center justify-center gap-1.5 border-t border-slate-200/80 bg-white py-2.5 text-xs font-extrabold text-slate-900 transition hover:bg-slate-50 dark:border-white/8 dark:bg-[#131822] dark:text-white dark:hover:bg-[#1A2130] cursor-pointer"
             >
               <span>View Full Route Map →</span>
             </button>
           </div>
 
           {/* Compact Recent Updates + Driver Strip */}
-          <div className="prismatic-card flex items-center justify-between gap-3 rounded-3xl p-4">
+          <div className="prismatic-card flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4F46E5] dark:text-cyan-300">
-                Recent Updates:
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Recent Updates
               </p>
               <p className="mt-0.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
                 {recentUpdateText}
@@ -21654,19 +21642,19 @@ export const StudentPortal: React.FC = () => {
       {portalTab === 'MAP' && (
         <div className="animate-panel-in space-y-4">
           <div className="prismatic-card overflow-hidden rounded-3xl">
-            <div className="flex items-center justify-between border-b border-slate-200/70 p-3.5 dark:border-[#2E3646]">
+            <div className="flex items-center justify-between border-b border-slate-200/70 p-3.5 dark:border-white/8">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.8)] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Route Map • {routeNumber}
                 </span>
               </div>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-700 dark:bg-[#1A2130] dark:text-slate-300">
                 Live Route Map
               </span>
             </div>
 
-            <div className="p-2.5 sm:p-3 bg-[#F7F9FF] dark:bg-[#141821]">
+            <div className="p-2.5 sm:p-3 bg-[#F1F5F9] dark:bg-[#0B0E14]">
               <MetroSchematicMap
                 activeBus={activeBus}
                 highlightStopId={studentStopObj?.id || activeStudent?.pickupStopId || activeBus.stops[0]?.id}
@@ -21676,14 +21664,14 @@ export const StudentPortal: React.FC = () => {
 
           {/* Live Stop-by-Stop ETA & Projected Arrival Timestamps (Map Tab Only) */}
           <div className="prismatic-card rounded-3xl p-4 sm:p-5 overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-white/8">
               <div className="flex items-center gap-2 min-w-0">
-                <Clock className="h-4 w-4 shrink-0 text-[#4F46E5] dark:text-cyan-300" />
+                <Clock className="h-4 w-4 shrink-0 text-slate-900 dark:text-slate-200" />
                 <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Stop-by-Stop ETA &amp; Timestamps
                 </h2>
               </div>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300 shrink-0">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-700 dark:bg-[#1A2130] dark:text-slate-300 shrink-0">
                 {activeBus.stops.length} Stops • {isMorningIstShift() ? 'Morning Shift' : 'Evening Shift'}
               </span>
             </div>
@@ -21739,11 +21727,11 @@ export const StudentPortal: React.FC = () => {
                     key={stop.id}
                     className={`prismatic-subcard flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 transition ${
                       isYourStop
-                        ? 'ring-2 ring-[#4F46E5]/35 bg-indigo-50/75 dark:bg-indigo-950/35'
+                        ? 'ring-1 ring-slate-900/25 bg-white dark:ring-white/25 dark:bg-[#1A2130]'
                         : isNextStop
-                        ? 'ring-1 ring-[#06B6D4]/50 bg-cyan-50/50 dark:bg-cyan-950/25'
+                        ? 'ring-1 ring-[#E53C2E]/45 bg-rose-50/40 dark:bg-rose-950/20'
                         : isPassed
-                        ? 'opacity-70'
+                        ? 'opacity-65'
                         : ''
                     }`}
                   >
@@ -21751,12 +21739,12 @@ export const StudentPortal: React.FC = () => {
                       <span
                         className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-extrabold ${
                           isNextStop
-                            ? 'bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-white shadow-xs'
+                            ? 'bg-[#E53C2E] text-white'
                             : isYourStop
-                            ? 'bg-[#4F46E5] text-white'
+                            ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                             : isPassed
                             ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                            : 'bg-indigo-100 text-[#4F46E5] dark:bg-indigo-950/70 dark:text-cyan-300'
+                            : 'bg-slate-200/80 text-slate-700 dark:bg-white/10 dark:text-slate-300'
                         }`}
                       >
                         {stop.sequence}
@@ -21768,12 +21756,12 @@ export const StudentPortal: React.FC = () => {
                             {stop.name}
                           </span>
                           {isYourStop && (
-                            <span className="rounded-full bg-[#4F46E5] px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
+                            <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white dark:bg-white dark:text-slate-950">
                               YOUR STOP
                             </span>
                           )}
                           {isNextStop && (
-                            <span className="rounded-full bg-[#06B6D4] px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
+                            <span className="rounded-full bg-[#E53C2E] px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
                               NEXT
                             </span>
                           )}
@@ -21791,7 +21779,7 @@ export const StudentPortal: React.FC = () => {
                         </span>
                       ) : (
                         <>
-                            <p className="font-mono-timer text-xs font-black text-[#4F46E5] dark:text-cyan-300">
+                            <p className="font-mono-timer text-xs font-black text-slate-900 dark:text-white">
                             {!tripLive ? scheduledStr || 'Scheduled' : countdownText}
                           </p>
                           <p className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
@@ -21825,7 +21813,7 @@ export const StudentPortal: React.FC = () => {
           {/* Transport Assistance & Helpline */}
           <div className="prismatic-card rounded-3xl p-5">
             <div className="flex items-center gap-2">
-              <PhoneCall className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
+              <PhoneCall className="h-5 w-5 text-slate-900 dark:text-slate-200" />
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                 Transport Assistance &amp; Help Desk
               </h2>
@@ -21840,7 +21828,7 @@ export const StudentPortal: React.FC = () => {
                   <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                     {activeBus.driverName || 'Assigned Driver'}
                   </p>
-                  <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
+                  <p className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
                     {activeBus.driverPhone || '+91 77999 56801'}
                   </p>
                 </div>
@@ -21862,21 +21850,21 @@ export const StudentPortal: React.FC = () => {
                   <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                     Campus Transport Desk
                   </p>
-                  <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
+                  <p className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
                     +91 77999 56801 / +91 77999 56802
                   </p>
                 </div>
 
                 <a
                   href="tel:+917799956801"
-                  className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-slate-800 dark:bg-white/10 dark:hover:bg-white/20"
+                  className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
                 >
                   <Phone className="h-3.5 w-3.5" />
                   <span>Call Helpline</span>
                 </a>
               </div>
 
-              <div className="rounded-2xl border border-dashed border-indigo-200/80 p-3 text-[11px] text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+              <div className="rounded-2xl border border-dashed border-slate-300 p-3 text-[11px] text-slate-500 dark:border-white/15 dark:text-slate-400">
                 <p>
                   <b>Campus EPABX:</b> +91 8415-395222 / 395444 • <b>General:</b> +91 9948119481
                 </p>
@@ -21909,7 +21897,7 @@ export const StudentPortal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setConfirmSos(false)}
-                    className="tactile-btn flex-1 rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-600 dark:border-[#2E3646] dark:text-slate-300 cursor-pointer"
+                    className="tactile-btn flex-1 rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-600 dark:border-white/10 dark:text-slate-300 cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -21950,7 +21938,7 @@ export const StudentPortal: React.FC = () => {
             <div className="prismatic-card rounded-3xl p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="rounded-2xl bg-indigo-50 p-2.5 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                  <div className="rounded-2xl bg-slate-100 p-2.5 text-slate-900 dark:bg-[#1A2130] dark:text-slate-100">
                     <KeyRound className="h-5 w-5" />
                   </div>
                   <div>
@@ -21990,7 +21978,7 @@ export const StudentPortal: React.FC = () => {
                     <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">
                       Share with Parent:
                     </span>
-                    <p className="font-mono text-sm font-black text-[#4F46E5] dark:text-cyan-300 tracking-widest">
+                    <p className="font-mono text-sm font-black text-slate-900 dark:text-white tracking-widest">
                       {parentLinkCode}
                     </p>
                   </div>
@@ -22006,7 +21994,7 @@ export const StudentPortal: React.FC = () => {
                         pushToast('info', 'Copy Code', `Share this code manually: ${parentLinkCode}`);
                       }
                     }}
-                    className="tactile-btn rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+                    className="tactile-btn rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 cursor-pointer"
                   >
                     Copy
                   </button>
@@ -22023,11 +22011,11 @@ export const StudentPortal: React.FC = () => {
               className="prismatic-card tactile-btn flex w-full items-center justify-between gap-3 rounded-3xl p-4 text-left cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
-                <div className="rounded-2xl bg-cyan-50 p-2.5 text-[#06B6D4] dark:bg-cyan-950/60 dark:text-cyan-300">
+                <div className="rounded-2xl bg-slate-100 p-2.5 text-slate-900 dark:bg-[#1A2130] dark:text-slate-100">
                   <CreditCard className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold text-[#4F46E5] dark:text-cyan-300">
+                  <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                     Route &amp; Shuttle Requests
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -22035,7 +22023,7 @@ export const StudentPortal: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <span className="rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300 shrink-0">
+              <span className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white dark:bg-white dark:text-slate-950 shrink-0">
                 Open
               </span>
             </button>
@@ -22067,18 +22055,18 @@ export const StudentPortal: React.FC = () => {
                 value={emailDraft}
                 onChange={(e) => setEmailDraft(e.target.value)}
                 placeholder="name@sreenidhi.edu.in (optional)"
-                className="flex-1 rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                className="flex-1 rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-white dark:focus:border-white/40"
               />
               <button
                 type="submit"
                 disabled={isSavingEmail}
-                className="tactile-btn rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-600 disabled:opacity-50 cursor-pointer shrink-0"
+                className="tactile-btn rounded-xl bg-slate-900 px-4 py-2 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200 cursor-pointer shrink-0"
               >
                 {isSavingEmail ? 'Saving...' : 'Save Email'}
               </button>
             </form>
 
-            <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] flex items-center justify-between gap-3">
+            <div className="border-t border-slate-100 pt-3 dark:border-white/10 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
                   1 km Stop Wake-Up Alarm
@@ -22100,7 +22088,7 @@ export const StudentPortal: React.FC = () => {
               </button>
             </div>
 
-            <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] space-y-1.5">
+            <div className="border-t border-slate-100 pt-3 dark:border-white/10 space-y-1.5">
               <label className="block text-xs font-bold text-slate-900 dark:text-white">
                 Alternate Evening Drop Stop (Optional)
               </label>
@@ -22108,7 +22096,7 @@ export const StudentPortal: React.FC = () => {
                 aria-label="Alternate Evening Drop Stop"
                 value={activeStudent?.alternateReturnStopId || ''}
                 onChange={(e) => activeStudent?.id && selectAlternateReturnStop(activeStudent.id, e.target.value || null)}
-                className="w-full rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white dark:focus:border-white/40"
               >
                 <option value="">Default Drop Stop ({assignedStopName})</option>
                 {(activeBus?.stops || [])
@@ -22121,7 +22109,7 @@ export const StudentPortal: React.FC = () => {
               </select>
             </div>
 
-            <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] space-y-2">
+            <div className="border-t border-slate-100 pt-3 dark:border-white/10 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-bold text-slate-900 dark:text-white">
@@ -22148,7 +22136,7 @@ export const StudentPortal: React.FC = () => {
                       setIsGeneratingTelegram(false);
                     }
                   }}
-                  className="tactile-btn shrink-0 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+                  className="tactile-btn shrink-0 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 cursor-pointer"
                 >
                   {isGeneratingTelegram ? 'Generating...' : 'Connect Telegram'}
                 </button>
@@ -22163,7 +22151,7 @@ export const StudentPortal: React.FC = () => {
                       href={telegramLink.deepLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-lg bg-[#4F46E5] px-2.5 py-1 text-[11px] font-bold text-white"
+                      className="rounded-lg bg-[#E53C2E] px-2.5 py-1 text-[11px] font-bold text-white"
                     >
                       Open Bot
                     </a>
@@ -22172,7 +22160,7 @@ export const StudentPortal: React.FC = () => {
               )}
             </div>
 
-            <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] flex items-center justify-between gap-3">
+            <div className="border-t border-slate-100 pt-3 dark:border-white/10 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
                   Install Mobile App (PWA)
@@ -22190,7 +22178,7 @@ export const StudentPortal: React.FC = () => {
               </button>
             </div>
 
-            <div className="border-t border-slate-100 pt-3 dark:border-[#2E3646] flex items-center justify-between gap-3">
+            <div className="border-t border-slate-100 pt-3 dark:border-white/10 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
                   Help Share Bus Location (Backup)
@@ -22225,7 +22213,7 @@ export const StudentPortal: React.FC = () => {
           {/* Lost & Found Item Form */}
           <div className="prismatic-card rounded-3xl p-5">
             <div className="flex items-center gap-2">
-              <PackageSearch className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
+              <PackageSearch className="h-5 w-5 text-slate-900 dark:text-slate-200" />
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                 Lost Something on the Bus?
               </h2>
@@ -22236,7 +22224,7 @@ export const StudentPortal: React.FC = () => {
                 onChange={(e) => setLostDescription(e.target.value)}
                 rows={2}
                 placeholder="Describe the item (e.g. Blue water bottle, left on seat 12 on Route 51)"
-                className="w-full rounded-2xl border border-slate-200/80 bg-[#F7F9FF] p-3 text-xs text-slate-900 outline-none focus:border-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                className="w-full rounded-2xl border border-slate-200 bg-[#F1F5F9] p-3 text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-white dark:focus:border-white/40"
                 maxLength={280}
                 required
               />
@@ -22297,7 +22285,7 @@ export const StudentPortal: React.FC = () => {
                   onChange={(e) => setFeedbackMsg(e.target.value)}
                   rows={2}
                   placeholder="How was the driver, bus cleanliness, or highway ride punctuality?"
-                  className="w-full rounded-2xl border border-slate-200/80 bg-[#F7F9FF] p-3 text-xs text-slate-900 outline-none focus:border-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="w-full rounded-2xl border border-slate-200 bg-[#F1F5F9] p-3 text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-white dark:focus:border-white/40"
                   maxLength={280}
                 />
 
@@ -22326,7 +22314,7 @@ export const StudentPortal: React.FC = () => {
       {/* Sleek Docked 4-Tab Pill Bottom Bar */}
       <nav
         aria-label="Student Portal Navigation"
-        className="fixed bottom-3 left-1/2 z-40 w-[min(92vw,420px)] -translate-x-1/2 rounded-full border border-indigo-100/90 bg-white/90 p-1.5 shadow-[0_14px_38px_-10px_rgba(79,70,229,0.28)] backdrop-blur-2xl dark:border-[#2E3646] dark:bg-[#1E2430]/92"
+        className="fixed bottom-3 left-1/2 z-40 w-[min(92vw,420px)] -translate-x-1/2 rounded-full border border-slate-200/80 bg-white/92 p-1.5 shadow-[0_8px_24px_-10px_rgba(15,23,42,0.18)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0B0E14]/92"
       >
         <div className="grid grid-cols-4 gap-1">
           {(
@@ -22345,8 +22333,8 @@ export const StudentPortal: React.FC = () => {
                 onClick={() => setPortalTab(id)}
                 className={`tactile-btn flex items-center justify-center gap-1.5 rounded-full py-2 text-[11px] font-extrabold transition cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm shadow-indigo-500/25'
-                    : 'text-slate-500 hover:bg-indigo-50/70 hover:text-[#4F46E5] dark:text-slate-400 dark:hover:text-white'
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -22380,7 +22368,7 @@ export const StudentPortal: React.FC = () => {
                 <select
                   value={applyServiceType}
                   onChange={(e) => setApplyServiceType(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white dark:focus:border-white/40"
                 >
                   <option value="ROUTE_CHANGE">Evening Alternate Drop Stop / Route Change</option>
                   <option value="EXAM_SHUTTLE">Special / Exam Shuttle Request</option>
@@ -22394,7 +22382,7 @@ export const StudentPortal: React.FC = () => {
                   value={applyReason}
                   onChange={(e) => setApplyReason(e.target.value)}
                   rows={3}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-medium text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-medium text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white dark:focus:border-white/40"
                   required
                 />
               </div>
@@ -22402,7 +22390,7 @@ export const StudentPortal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowApplyModal(false)}
-                  className="tactile-btn flex-1 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600 dark:border-[#2E3646] dark:text-slate-300 cursor-pointer"
+                  className="tactile-btn flex-1 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600 dark:border-white/10 dark:text-slate-300 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -22481,7 +22469,7 @@ export const StudentPortal: React.FC = () => {
                   type="password"
                   value={currentPw}
                   onChange={(e) => setCurrentPw(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white dark:focus:border-white/40"
                   placeholder="Current password"
                   required
                 />
@@ -22494,7 +22482,7 @@ export const StudentPortal: React.FC = () => {
                   type="password"
                   value={newPw}
                   onChange={(e) => setNewPw(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white dark:focus:border-white/40"
                   placeholder="New password (8+ characters)"
                   minLength={8}
                   required
@@ -22508,7 +22496,7 @@ export const StudentPortal: React.FC = () => {
                   type="password"
                   value={confirmPw}
                   onChange={(e) => setConfirmPw(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white dark:focus:border-white/40"
                   placeholder="Confirm new password"
                   minLength={8}
                   required
@@ -23242,7 +23230,7 @@ export const DriverConsole: React.FC = () => {
       {/* Compact Driver Header */}
       <div className="prismatic-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-3.5 sm:p-4">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="rounded-full bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] p-0.5 shadow-sm shrink-0">
+          <div className="rounded-full bg-[#E53C2E]/90 p-0.5 shrink-0">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -23257,13 +23245,13 @@ export const DriverConsole: React.FC = () => {
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                   tripRunning
-                    ? 'border border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-700/50 dark:bg-cyan-950/60 dark:text-cyan-300'
-                    : 'bg-slate-100 text-slate-600 dark:bg-[#2E3646] dark:text-slate-300'
+                    ? 'border border-slate-200 bg-slate-100 text-slate-700 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200'
+                    : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'
                 }`}
               >
                 {tripRunning ? (
                   <>
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4] animate-pulse" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
                     <span>{activeBus.routeNumber} • Live</span>
                   </>
                 ) : (
@@ -23274,7 +23262,7 @@ export const DriverConsole: React.FC = () => {
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                   wakeLockActive
                     ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                    : 'bg-slate-100 text-slate-500 dark:bg-[#141821] dark:text-slate-400'
+                    : 'bg-slate-100 text-slate-500 dark:bg-[#0B0E14] dark:text-slate-400'
                 }`}
               >
                 {wakeLockActive ? 'Keep Screen On: ON' : 'Keep Screen On: OFF'}
@@ -23291,7 +23279,7 @@ export const DriverConsole: React.FC = () => {
                   aria-label="Select Driver Route"
                   value={activeRouteId}
                   onChange={(e) => setActiveRouteId(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#F7F9FF] px-2.5 py-0.5 text-[11px] font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200 bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {buses.map((b) => (
                     <option key={b.routeId} value={b.routeId}>
@@ -23307,7 +23295,7 @@ export const DriverConsole: React.FC = () => {
         <button
           type="button"
           onClick={logoutUser}
-          className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#F7F9FF] px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-rose-50 hover:text-rose-600 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer shrink-0"
+          className="tactile-btn inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#F1F5F9] px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer shrink-0"
         >
           <LogOut className="h-3.5 w-3.5" />
           <span>Log out</span>
@@ -23329,8 +23317,8 @@ export const DriverConsole: React.FC = () => {
             onClick={() => setDriverTab(id)}
             className={`tactile-btn rounded-xl py-2 text-xs font-extrabold transition cursor-pointer ${
               driverTab === id
-                ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm shadow-indigo-500/20'
-                : 'text-slate-500 hover:bg-indigo-50/70 hover:text-[#4F46E5] dark:text-slate-400 dark:hover:text-white'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
             {label}
@@ -23368,18 +23356,17 @@ export const DriverConsole: React.FC = () => {
         <div className="animate-panel-in space-y-4">
           {/* Primary Electric Indigo -> Cyan Driver Hero Card */}
           <div className="electric-hero rounded-3xl p-5 text-white">
-            <div className="bg-futuristic-grid pointer-events-none absolute inset-0 opacity-25" />
 
             {/* Top Row: Live Headcount & Compact Stepper */}
             <div className="relative flex items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] font-semibold text-indigo-100/90">Live Headcount:</p>
+                <p className="text-[11px] font-semibold text-slate-300">Live Headcount:</p>
                 <div className="mt-0.5 flex items-baseline gap-2">
                   <span className="font-mono-timer text-3xl sm:text-4xl font-black tracking-tight text-white">
                     {boardedCount}{' '}
-                    <span className="text-lg font-bold text-cyan-100/90">/ {activeBus.capacity}</span>
+                    <span className="text-lg font-bold text-slate-300">/ {activeBus.capacity}</span>
                   </span>
-                  <span className="rounded-full bg-white/18 px-2.5 py-0.5 text-[10px] font-bold text-white ring-1 ring-white/25 backdrop-blur-xs">
+                  <span className="rounded-full bg-white/18 px-2.5 py-0.5 text-[10px] font-bold text-white ring-1 ring-white/25">
                     {loadPercentage}% full
                   </span>
                 </div>
@@ -23390,7 +23377,7 @@ export const DriverConsole: React.FC = () => {
                   type="button"
                   onClick={() => handleIncrementPassengers(-1)}
                   title="Decrease passenger count"
-                  className="tactile-btn flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 text-white ring-1 ring-white/25 backdrop-blur-xs transition hover:bg-white/30 cursor-pointer"
+                  className="tactile-btn flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 text-white ring-1 ring-white/25 transition hover:bg-white/30 cursor-pointer"
                 >
                   <Minus className="h-4 w-4" />
                 </button>
@@ -23398,7 +23385,7 @@ export const DriverConsole: React.FC = () => {
                   type="button"
                   onClick={() => handleIncrementPassengers(1)}
                   title="Increase passenger count"
-                  className="tactile-btn flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 text-white ring-1 ring-white/25 backdrop-blur-xs transition hover:bg-white/30 cursor-pointer"
+                  className="tactile-btn flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 text-white ring-1 ring-white/25 transition hover:bg-white/30 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -23406,9 +23393,9 @@ export const DriverConsole: React.FC = () => {
             </div>
 
             {/* Middle Row: Started Time & Live GPS / 5G Pill */}
-            <div className="relative mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/12 px-3.5 py-2.5 text-xs backdrop-blur-md">
+            <div className="relative mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/12 px-3.5 py-2.5 text-xs">
               <div className="flex items-center gap-2">
-                <Clock className="h-3.5 w-3.5 text-cyan-200" />
+                <Clock className="h-3.5 w-3.5 text-slate-300" />
                 <span className="font-semibold text-white">
                   Started {startedTimeIst || 'Not Started'}
                 </span>
@@ -23435,7 +23422,7 @@ export const DriverConsole: React.FC = () => {
                   liveBatteryCharging ? (
                     <BatteryCharging className="h-3.5 w-3.5 text-emerald-300" />
                   ) : (
-                    <Battery className="h-3.5 w-3.5 text-cyan-200" />
+                    <Battery className="h-3.5 w-3.5 text-slate-300" />
                   )
                 )}
                 <span>
@@ -23458,13 +23445,12 @@ export const DriverConsole: React.FC = () => {
 
             {!tripRunning && (
               <div className="relative mt-3 flex items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-xs">
-                <span className="font-semibold text-indigo-100">Shift Direction:</span>
+                <span className="font-semibold text-slate-300">Shift Direction:</span>
                 <div className="inline-flex rounded-xl bg-white/15 p-0.5 text-[11px] font-bold">
                   <button
                     type="button"
                     onClick={() => setTripDirection('MORNING_TO_CAMPUS')}
-                    className={`rounded-lg px-2.5 py-1 transition cursor-pointer ${
-                      tripDirection === 'MORNING_TO_CAMPUS' ? 'bg-white text-[#4F46E5]' : 'text-white/90'
+                    className={`rounded-lg px-2.5 py-1 transition cursor-pointer ${tripDirection === 'MORNING_TO_CAMPUS' ? 'bg-white text-slate-950' : 'text-white/90'
                     }`}
                   >
                     Morning → Campus
@@ -23472,8 +23458,7 @@ export const DriverConsole: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setTripDirection('EVENING_FROM_CAMPUS')}
-                    className={`rounded-lg px-2.5 py-1 transition cursor-pointer ${
-                      tripDirection === 'EVENING_FROM_CAMPUS' ? 'bg-white text-[#4F46E5]' : 'text-white/90'
+                    className={`rounded-lg px-2.5 py-1 transition cursor-pointer ${tripDirection === 'EVENING_FROM_CAMPUS' ? 'bg-white text-slate-950' : 'text-white/90'
                     }`}
                   >
                     Evening Return
@@ -23484,7 +23469,7 @@ export const DriverConsole: React.FC = () => {
 
             {/* Bottom Full-Width Crisp White CTA (with 2-tap safety confirmation for End Trip) */}
             {confirmEndTrip && tripRunning ? (
-              <div className="relative mt-4 rounded-2xl border border-rose-200/60 bg-rose-950/55 p-3 space-y-2 backdrop-blur-md">
+              <div className="relative mt-4 rounded-2xl border border-rose-200/60 bg-rose-950/55 p-3 space-y-2">
                 <p className="text-xs font-extrabold text-white text-center">
                   End active trip now? Headcount will reset to 0 and live GPS tracking will stop.
                 </p>
@@ -23513,7 +23498,7 @@ export const DriverConsole: React.FC = () => {
                 type="button"
                 disabled={isTogglingTrip}
                 onClick={handleToggleTrip}
-                className="animate-electric-sheen tactile-btn relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-white py-3 text-xs font-extrabold text-[#4F46E5] shadow-md transition hover:bg-indigo-50 disabled:opacity-60 cursor-pointer"
+                className="electric-cta tactile-btn relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl py-3 text-xs font-extrabold text-white disabled:opacity-60 cursor-pointer"
               >
                 {tripRunning ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                 <span>{isTogglingTrip ? 'Updating Trip...' : tripRunning ? 'End Bus Trip' : 'Start Bus Trip'}</span>
@@ -23523,7 +23508,7 @@ export const DriverConsole: React.FC = () => {
 
           {/* Next Stop & Quick Delay Card */}
           <div className="prismatic-card rounded-3xl p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3.5 dark:border-white/10">
               <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   Next Stop:
@@ -23537,7 +23522,7 @@ export const DriverConsole: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-indigo-200/80 bg-indigo-50 px-3 py-1 font-mono text-xs font-bold text-[#4F46E5] dark:border-indigo-700/50 dark:bg-indigo-950/60 dark:text-cyan-300">
+                <span className="rounded-full border border-slate-200/80 bg-slate-100 px-3 py-1 font-mono text-xs font-bold text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
                   {!tripRunning
                     ? 'Not Started'
                     : arrivalStage === 'ARRIVED_2_MIN_TIMER' && twoMinCountdownSec > 0
@@ -23572,7 +23557,7 @@ export const DriverConsole: React.FC = () => {
                   className={`tactile-btn rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                     activeDelayMin === item.min
                       ? 'bg-amber-500 text-white shadow-xs'
-                      : 'border border-slate-200/80 bg-[#F7F9FF] text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200'
+                      : 'border border-slate-200/80 bg-[#F1F5F9] text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200'
                   }`}
                 >
                   {item.label}
@@ -23592,19 +23577,19 @@ export const DriverConsole: React.FC = () => {
 
           {/* Compact Live GPS Corridor Schematic Card */}
           <div className="prismatic-card overflow-hidden rounded-3xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.85)] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Route Map • {activeBus.routeNumber}
                 </h4>
               </div>
-              <span className="prismatic-subcard rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold text-[#4F46E5] dark:text-cyan-300">
+              <span className="prismatic-subcard rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold text-slate-900 dark:text-slate-200">
                 {tripRunning ? Math.round(activeBus.speedKmh) : 0} km/h
               </span>
             </div>
 
-            <div className="p-2.5 sm:p-3 bg-[#F7F9FF] dark:bg-[#141821]">
+            <div className="p-2.5 sm:p-3 bg-[#F1F5F9] dark:bg-[#0B0E14]">
               <MetroSchematicMap activeBus={activeBus} highlightStopId={currentStop?.id} />
             </div>
           </div>
@@ -23615,16 +23600,16 @@ export const DriverConsole: React.FC = () => {
         <div className="animate-panel-in space-y-4">
           {/* Stop-by-Stop Passenger Manifest & Batch Boarding */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/10">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                     <Bus className="h-4 w-4" />
                   </span>
                   <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                     Bus Stops &amp; Passenger List
                   </h2>
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                     {`${totalBooked} Registered (${registeredStudentCount} Students • ${registeredFacultyCount} Faculty/Staff)`}
                   </span>
                 </div>
@@ -23645,7 +23630,7 @@ export const DriverConsole: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setManifestExpanded(!manifestExpanded)}
-                  className="tactile-btn flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50/70 px-2.5 py-2 text-xs font-bold text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-cyan-300 cursor-pointer"
+                  className="tactile-btn flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
                 >
                   <span>{manifestExpanded ? 'Collapse' : 'Expand'}</span>
                   {manifestExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -23702,10 +23687,10 @@ export const DriverConsole: React.FC = () => {
                       key={stop.id}
                       className={`rounded-2xl border p-3.5 transition-all ${
                         isCurrent
-                          ? 'border-[#4F46E5]/60 bg-gradient-to-br from-indigo-50/90 via-white to-cyan-50/70 shadow-sm dark:border-indigo-500 dark:bg-indigo-950/30'
+                          ? 'border-slate-900/40 bg-white dark:border-white/25 dark:bg-[#1A2130]'
                           : isPassed
-                          ? 'border-slate-200/60 bg-slate-50/70 opacity-75 dark:border-[#2E3646] dark:bg-[#141821]'
-                          : 'border-slate-200/80 bg-[#F7F9FF] dark:border-[#2E3646] dark:bg-[#141821]'
+                          ? 'border-slate-200/60 bg-slate-50/70 opacity-75 dark:border-white/10 dark:bg-[#0B0E14]'
+                          : 'border-slate-200/80 bg-[#F1F5F9] dark:border-white/10 dark:bg-[#0B0E14]'
                       }`}
                     >
                       <button
@@ -23718,10 +23703,10 @@ export const DriverConsole: React.FC = () => {
                           <span
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl font-bold text-xs ${
                               isCurrent
-                                ? 'bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-white'
+                                ? 'bg-[#E53C2E] text-white'
                                 : isPassed
                                 ? 'bg-slate-300 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
-                                : 'bg-white text-slate-900 border border-slate-200 dark:bg-[#1E2430] dark:text-white dark:border-[#2E3646]'
+                                : 'bg-white text-slate-900 border border-slate-200 dark:bg-[#1A2130] dark:text-white dark:border-white/10'
                             }`}
                           >
                             {stop.sequence}
@@ -23732,7 +23717,7 @@ export const DriverConsole: React.FC = () => {
                                 {stop.name}
                               </h4>
                               {stop.metroInterchange && (
-                                <span className="rounded bg-cyan-50 border border-cyan-200 px-1.5 py-0.5 text-[9px] font-bold text-cyan-800 dark:bg-cyan-950 dark:border-cyan-800 dark:text-cyan-300">
+                                <span className="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[9px] font-bold text-slate-700 dark:bg-[#1A2130] dark:border-white/10 dark:text-slate-200">
                                   METRO
                                 </span>
                               )}
@@ -23743,7 +23728,7 @@ export const DriverConsole: React.FC = () => {
                                 ? stop.scheduledEveningTime
                                 : stop.scheduledMorningTime}
                               {stopEtaLabel !== null && (
-                                <span className="ml-1.5 font-mono font-bold text-[#4F46E5] dark:text-cyan-300">
+                                <span className="ml-1.5 font-mono font-bold text-slate-900 dark:text-slate-200">
                                   • {stopEtaLabel}
                                 </span>
                               )}
@@ -23755,7 +23740,7 @@ export const DriverConsole: React.FC = () => {
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                               isCurrent
-                                ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white'
+                                ? 'bg-[#E53C2E] text-white'
                                 : isPassed
                                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                                 : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
@@ -23766,14 +23751,14 @@ export const DriverConsole: React.FC = () => {
                           <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
                             {stopBoarded}/{stopStudents.length} Boarded
                           </span>
-                          <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200/80 bg-white/80 text-slate-600 dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-slate-300">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200/80 bg-white/80 text-slate-600 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-300">
                             {isStopExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                           </span>
                         </div>
                       </button>
 
                       {isStopExpanded && (
-                        <div className="mt-3 border-t border-indigo-100 pt-2.5 dark:border-[#2E3646]">
+                        <div className="mt-3 border-t border-slate-200/80 pt-2.5 dark:border-white/10">
                           <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1.5">
                             Students &amp; Faculty at this stop:
                           </p>
@@ -23792,7 +23777,7 @@ export const DriverConsole: React.FC = () => {
                                 return (
                                   <div
                                     key={st.id}
-                                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/95 px-2.5 py-1.5 text-xs shadow-2xs dark:bg-[#1E2430]"
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/95 px-2.5 py-1.5 text-xs shadow-2xs dark:bg-[#1A2130]"
                                   >
                                     <div className="flex flex-wrap items-center gap-2">
                                       <span className="font-bold text-slate-900 dark:text-white">{st.name}</span>
@@ -23882,7 +23867,7 @@ export const DriverConsole: React.FC = () => {
             <div className="prismatic-card rounded-3xl p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                     <Navigation className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
@@ -23890,7 +23875,7 @@ export const DriverConsole: React.FC = () => {
                       <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                         Route Navigation &amp; Pilot Mode
                       </h3>
-                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                         Phase 1 Pilot
                       </span>
                     </div>
@@ -23932,7 +23917,7 @@ export const DriverConsole: React.FC = () => {
           <div className="prismatic-card rounded-3xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                   <Navigation className="h-4 w-4" />
                 </span>
                 <div>
@@ -23945,7 +23930,7 @@ export const DriverConsole: React.FC = () => {
                         {routeOptimizationPlan.skippedClusterIds.length} Cluster(s) Bypassed
                       </span>
                     ) : (
-                      <span className="rounded-full bg-indigo-50 text-[#4F46E5] dark:bg-slate-800 dark:text-slate-300 px-2 py-0.5 text-[10px] font-bold">
+                      <span className="rounded-full bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-300 px-2 py-0.5 text-[10px] font-bold">
                         Standard Route (All Stops Active)
                       </span>
                     )}
@@ -23998,13 +23983,13 @@ export const DriverConsole: React.FC = () => {
             {routeOptimizationPlan?.skippedClusterIds?.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <span className="font-bold">Projected Trip Savings:</span>
-                <span className="rounded-md bg-white dark:bg-[#1E2430] px-2 py-0.5 font-mono font-bold shadow-2xs">
+                <span className="rounded-md bg-white dark:bg-[#1A2130] px-2 py-0.5 font-mono font-bold shadow-2xs">
                   ⏱️ -{routeOptimizationPlan.estimatedMinutesSaved || 12} min
                 </span>
-                <span className="rounded-md bg-white dark:bg-[#1E2430] px-2 py-0.5 font-mono font-bold shadow-2xs">
+                <span className="rounded-md bg-white dark:bg-[#1A2130] px-2 py-0.5 font-mono font-bold shadow-2xs">
                   🛣️ -{routeOptimizationPlan.estimatedKmSaved || 3.5} km
                 </span>
-                <span className="rounded-md bg-white dark:bg-[#1E2430] px-2 py-0.5 font-mono font-bold shadow-2xs">
+                <span className="rounded-md bg-white dark:bg-[#1A2130] px-2 py-0.5 font-mono font-bold shadow-2xs">
                   ⛽ ~₹{Math.round((routeOptimizationPlan.estimatedKmSaved || 3.5) * 0.32 * 98)} diesel saved
                 </span>
               </div>
@@ -24030,7 +24015,7 @@ export const DriverConsole: React.FC = () => {
                           className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase shrink-0 ${
                             c.isSkipped
                               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                              : 'bg-indigo-50 text-[#4F46E5] dark:bg-slate-700 dark:text-slate-300'
+                              : 'bg-slate-100 text-slate-900 dark:bg-slate-700 dark:text-slate-300'
                           }`}
                         >
                           {c.isSkipped ? 'BYPASS' : 'STOP'}
@@ -24041,7 +24026,7 @@ export const DriverConsole: React.FC = () => {
                       </p>
                     </div>
                     {!c.isCampus && (
-                      <div className="mt-2 flex items-center justify-between text-[10px] font-medium pt-1.5 border-t border-slate-200/60 dark:border-[#2E3646]">
+                      <div className="mt-2 flex items-center justify-between text-[10px] font-medium pt-1.5 border-t border-slate-200/60 dark:border-white/10">
                         <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                           {c.comingStudents} coming
                         </span>
@@ -24066,11 +24051,11 @@ export const DriverConsole: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="relative flex h-3 w-3">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#06B6D4] opacity-75"></span>
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-[#4F46E5]"></span>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E53C2E] opacity-75"></span>
+                  <span className="relative inline-flex h-3 w-3 rounded-full bg-[#E53C2E]"></span>
                 </span>
                 <div>
-                  <span className="text-xs font-extrabold text-[#4F46E5] dark:text-cyan-300">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-slate-200">
                     Auto Stop Detection: ON
                   </span>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -24079,16 +24064,16 @@ export const DriverConsole: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-[#4F46E5] dark:border-indigo-700/50 dark:bg-indigo-950/60 dark:text-cyan-300 font-mono">
+              <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 font-mono">
                 ≤150m AUTO-ARRIVE • &gt;225m AUTO-DEPART
               </span>
             </div>
 
-            <div className="mt-3.5 pt-3 border-t border-slate-100 dark:border-[#2E3646] flex flex-col gap-2">
+            <div className="mt-3.5 pt-3 border-t border-slate-100 dark:border-white/10 flex flex-col gap-2">
               <button
                 type="button"
                 onClick={() => setShowManualOverride((prev) => !prev)}
-                className="self-start text-xs font-bold text-[#4F46E5] hover:underline dark:text-cyan-300 cursor-pointer"
+                className="self-start text-xs font-bold text-slate-900 hover:underline dark:text-slate-200 cursor-pointer"
               >
                 {showManualOverride ? 'Hide Manual Override' : 'Show Manual Override Controls'}
               </button>
@@ -24117,7 +24102,7 @@ export const DriverConsole: React.FC = () => {
           {/* Cabin Controls */}
           <div className="prismatic-card rounded-3xl p-5">
             <div className="flex items-center gap-2 mb-3.5">
-              <Users className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+              <Users className="h-4 w-4 text-slate-900 dark:text-slate-200" />
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                 Driver Actions &amp; Alerts
               </h3>
@@ -24132,7 +24117,7 @@ export const DriverConsole: React.FC = () => {
                     ? gpsConnectionStatus === 'CONNECTED'
                       ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300'
                       : 'bg-amber-100 text-amber-800 ring-1 ring-amber-500/40 dark:bg-amber-950/60 dark:text-amber-300'
-                    : 'border border-slate-200 bg-[#F7F9FF] text-slate-800 hover:bg-indigo-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white'
+                    : 'border border-slate-200 bg-[#F1F5F9] text-slate-800 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white'
                 }`}
               >
                 <LocateFixed className="h-4 w-4" />
@@ -24150,8 +24135,8 @@ export const DriverConsole: React.FC = () => {
                 onClick={() => setDriverVoiceEnabled(!driverVoiceEnabled)}
                 className={`tactile-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                   driverVoiceEnabled
-                    ? 'bg-indigo-100 text-[#4F46E5] ring-1 ring-[#4F46E5]/40 dark:bg-indigo-950/60 dark:text-cyan-300'
-                    : 'border border-slate-200 bg-[#F7F9FF] text-slate-800 hover:bg-indigo-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white'
+                    ? 'bg-slate-200/80 text-slate-900 ring-1 ring-slate-900/40 dark:bg-[#1A2130] dark:text-slate-200'
+                    : 'border border-slate-200 bg-[#F1F5F9] text-slate-800 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white'
                 }`}
               >
                 {driverVoiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -24195,7 +24180,7 @@ export const DriverConsole: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmDriverSos(false)}
-                      className="tactile-btn flex-1 rounded-xl border border-slate-200 bg-white py-2 text-xs font-bold text-slate-700 dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-slate-200 cursor-pointer"
+                      className="tactile-btn flex-1 rounded-xl border border-slate-200 bg-white py-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -24224,7 +24209,7 @@ export const DriverConsole: React.FC = () => {
             <div className="prismatic-card rounded-3xl p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                     <Zap className="h-4 w-4" />
                   </span>
                   <div>
@@ -24327,7 +24312,7 @@ const PaginationControls: React.FC<{
   const end = Math.min(totalItems, safePage * pageSize);
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-semibold text-slate-600 dark:border-[#2E3646] dark:text-slate-300">
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
       <span>
         Showing <b>{start}</b>–<b>{end}</b> of <b>{totalItems}</b>
       </span>
@@ -24336,18 +24321,18 @@ const PaginationControls: React.FC<{
           type="button"
           disabled={safePage <= 1}
           onClick={() => onPageChange(safePage - 1)}
-          className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1 font-bold text-slate-700 hover:bg-indigo-50 disabled:opacity-45 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+          className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1 font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-45 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer disabled:cursor-not-allowed"
         >
           Previous
         </button>
-        <span className="px-2 font-mono font-bold text-[#4F46E5] dark:text-cyan-300">
+        <span className="px-2 font-mono font-bold text-slate-900 dark:text-slate-200">
           {safePage} / {totalPages}
         </span>
         <button
           type="button"
           disabled={safePage >= totalPages}
           onClick={() => onPageChange(safePage + 1)}
-          className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1 font-bold text-slate-700 hover:bg-indigo-50 disabled:opacity-45 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+          className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1 font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-45 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer disabled:cursor-not-allowed"
         >
           Next
         </button>
@@ -24997,7 +24982,7 @@ export const AdminDashboard: React.FC = () => {
       {/* Compact Header */}
       <div className="prismatic-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-3.5 sm:p-4">
         <div className="flex items-center gap-3 min-w-[220px] flex-1">
-          <div className="rounded-full bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] p-0.5 shadow-sm shrink-0">
+          <div className="rounded-full bg-[#E53C2E]/90 p-0.5 shrink-0">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -25009,8 +24994,8 @@ export const AdminDashboard: React.FC = () => {
               <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
                 Transport Admin
               </h1>
-              <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200/80 bg-indigo-50/90 px-2.5 py-0.5 text-[11px] font-bold text-[#4F46E5] dark:border-indigo-700/50 dark:bg-indigo-950/60 dark:text-cyan-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4] animate-pulse" />
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E53C2E] animate-pulse" />
                 {activeBus?.routeNumber || 'Route 51'} Pilot
               </span>
             </div>
@@ -25034,7 +25019,7 @@ export const AdminDashboard: React.FC = () => {
           <button
             type="button"
             onClick={logoutUser}
-            className="tactile-btn flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-[#F7F9FF] text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer"
+            className="tactile-btn flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-[#F1F5F9] text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer"
             title="Sign Out"
           >
             <LogOut className="h-4 w-4" />
@@ -25057,8 +25042,8 @@ export const AdminDashboard: React.FC = () => {
             onClick={() => setAdminTab(id)}
             className={`tactile-btn rounded-xl py-2 text-xs font-extrabold transition cursor-pointer ${
               adminTab === id
-                ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm shadow-indigo-500/20'
-                : 'text-slate-500 hover:bg-indigo-50/70 hover:text-[#4F46E5] dark:text-slate-400 dark:hover:text-white'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
             {label}
@@ -25070,21 +25055,20 @@ export const AdminDashboard: React.FC = () => {
         <div className="animate-panel-in space-y-4">
           {/* Electric Indigo -> Cyan Summary Hero Card */}
           <div className="electric-hero rounded-3xl p-5 text-white">
-            <div className="bg-futuristic-grid pointer-events-none absolute inset-0 opacity-25" />
 
             <div className="relative flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-semibold text-indigo-100/90">Pending Approvals:</p>
+                <p className="text-[11px] font-semibold text-slate-300">Pending Approvals:</p>
                 <p className="font-mono-timer mt-0.5 text-3xl sm:text-4xl font-black tracking-tight text-white">
                   {pendingVerifications.length}
                 </p>
               </div>
 
               <div className="text-right">
-                <span className="inline-flex items-center rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/25 backdrop-blur-xs">
+                <span className="inline-flex items-center rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/25">
                   Active Buses: {buses.length} • On-Time: {fleetPunctualityPct}%
                 </span>
-                <p className="mt-1.5 text-[11px] font-medium text-cyan-100/95">
+                <p className="mt-1.5 text-[11px] font-medium text-slate-300">
                   Avg Delay: {avgFleetDelayMin}m • {activeIncidentsCount} Open Incident(s)
                 </p>
               </div>
@@ -25098,7 +25082,7 @@ export const AdminDashboard: React.FC = () => {
                   date: reportDateFilter || undefined,
                 })
               }
-              className="animate-electric-sheen tactile-btn relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-white py-2.5 text-xs font-extrabold text-[#4F46E5] shadow-md transition hover:bg-indigo-50 cursor-pointer"
+              className="electric-cta tactile-btn relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl py-2.5 text-xs font-extrabold text-white cursor-pointer"
             >
               <Download className="h-4 w-4" />
               <span>Export Driver Utility CSV</span>
@@ -25107,7 +25091,7 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Pending Verifications Card */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-white/10">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                   Pending Verifications (Self-Signup Desk)
@@ -25119,7 +25103,7 @@ export const AdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void reloadData()}
-                className="text-xs font-bold text-[#4F46E5] hover:underline dark:text-cyan-300 cursor-pointer"
+                className="text-xs font-bold text-slate-900 hover:underline dark:text-slate-200 cursor-pointer"
               >
                 Refresh Queue
               </button>
@@ -25127,7 +25111,7 @@ export const AdminDashboard: React.FC = () => {
 
             <div className="mt-3.5 space-y-2.5">
               {pendingVerifications.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-indigo-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+                <p className="rounded-2xl border border-dashed border-slate-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-white/10 dark:text-slate-400">
                   No new accounts waiting for approval yet.
                 </p>
               ) : (
@@ -25143,7 +25127,7 @@ export const AdminDashboard: React.FC = () => {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-xs font-black text-[#4F46E5] dark:text-cyan-300 truncate">
+                        <span className="font-mono text-xs font-black text-slate-900 dark:text-slate-200 truncate">
                           {stu.roll_number}
                         </span>
                         <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
@@ -25172,7 +25156,7 @@ export const AdminDashboard: React.FC = () => {
                         onChange={(e) =>
                           setVerifyRouteChoice((prev) => ({ ...prev, [stu.roll_number]: e.target.value }))
                         }
-                        className="rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-white"
+                        className="rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#1A2130] dark:text-white"
                       >
                         {buses.map((b) => (
                           <option key={b.routeId} value={b.routeId}>
@@ -25211,10 +25195,10 @@ export const AdminDashboard: React.FC = () => {
             />
 
             {passwordResetRequests.length > 0 && (
-              <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-[#2E3646]">
+              <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-white/10">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Key className="h-3.5 w-3.5 text-[#4F46E5] dark:text-cyan-300" />
+                    <Key className="h-3.5 w-3.5 text-slate-900 dark:text-slate-200" />
                     <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                       Active Password Reset Codes
                     </h4>
@@ -25223,7 +25207,7 @@ export const AdminDashboard: React.FC = () => {
                     type="button"
                     onClick={() => void refreshPasswordResetRequests()}
                     disabled={isRefreshingResets}
-                    className="text-[11px] font-bold text-[#4F46E5] hover:underline disabled:opacity-50 dark:text-cyan-300 cursor-pointer"
+                    className="text-[11px] font-bold text-slate-900 hover:underline disabled:opacity-50 dark:text-slate-200 cursor-pointer"
                   >
                     {isRefreshingResets ? 'Refreshing…' : 'Refresh'}
                   </button>
@@ -25244,7 +25228,7 @@ export const AdminDashboard: React.FC = () => {
                       >
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                            <span className="font-mono font-black text-[#4F46E5] dark:text-cyan-300">
+                            <span className="font-mono font-black text-slate-900 dark:text-slate-200">
                               {req.account_roll}
                             </span>
                             {req.user_type === 'DRIVER' && (
@@ -25258,7 +25242,7 @@ export const AdminDashboard: React.FC = () => {
                             Expires in {minsRemaining} min • Verify ID before sharing
                           </p>
                         </div>
-                        <span className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1 font-mono text-sm font-black tracking-widest text-[#4F46E5] dark:border-indigo-700/60 dark:bg-indigo-950/60 dark:text-cyan-300">
+                        <span className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-1 font-mono text-sm font-black tracking-widest text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
                           {req.otp}
                         </span>
                       </div>
@@ -25277,10 +25261,10 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Detailed Timestamps & Stop Duration Report Panel */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-white/10">
               <div>
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+                  <Clock className="h-4 w-4 text-slate-900 dark:text-slate-200" />
                   <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                     Detailed Timestamps &amp; Stop Duration Report
                   </h3>
@@ -25295,7 +25279,7 @@ export const AdminDashboard: React.FC = () => {
                   aria-label="Filter report by route"
                   value={reportRouteFilter}
                   onChange={(e) => setReportRouteFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   <option value="">All Routes</option>
                   {buses.map((b) => (
@@ -25310,14 +25294,14 @@ export const AdminDashboard: React.FC = () => {
                   type="date"
                   value={reportDateFilter}
                   onChange={(e) => setReportDateFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
 
                 {reportDateFilter && (
                   <button
                     type="button"
                     onClick={() => setReportDateFilter('')}
-                    className="tactile-btn rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-[#4F46E5] hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+                    className="tactile-btn rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-slate-900 hover:bg-slate-200/80 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                   >
                     All Dates
                   </button>
@@ -25327,7 +25311,7 @@ export const AdminDashboard: React.FC = () => {
                   type="button"
                   onClick={() => void fetchDriverUtilityReport()}
                   disabled={isReportLoading}
-                  className="tactile-btn inline-flex items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] disabled:opacity-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                  className="tactile-btn inline-flex items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-50 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
                 >
                   <RotateCcw className={`h-3.5 w-3.5 ${isReportLoading ? 'animate-spin' : ''}`} />
                   <span>Refresh</span>
@@ -25371,7 +25355,7 @@ export const AdminDashboard: React.FC = () => {
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Avg Stop Wait Time
                 </p>
-                <p className="font-mono-timer mt-1 text-lg font-black text-[#4F46E5] dark:text-cyan-300">
+                <p className="font-mono-timer mt-1 text-lg font-black text-slate-900 dark:text-slate-200">
                   {driverUtilityReport.summary.avgDwellFormatted}
                 </p>
               </div>
@@ -25412,7 +25396,7 @@ export const AdminDashboard: React.FC = () => {
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Avg Speed ({driverUtilityReport.summary.speedSampleCount || 0} samples)
                 </p>
-                <p className="font-mono-timer mt-1 text-base sm:text-lg font-black text-[#4F46E5] dark:text-cyan-300">
+                <p className="font-mono-timer mt-1 text-base sm:text-lg font-black text-slate-900 dark:text-slate-200">
                   {driverUtilityReport.summary.avgSpeedKmh != null ? `${driverUtilityReport.summary.avgSpeedKmh} km/h` : '—'}
                 </p>
               </div>
@@ -25434,7 +25418,7 @@ export const AdminDashboard: React.FC = () => {
                     key={trip.route_id}
                     className="prismatic-subcard inline-flex flex-wrap items-center gap-2 rounded-2xl px-3 py-1.5 text-[11px]"
                   >
-                    <span className="font-mono font-black uppercase text-[#4F46E5] dark:text-cyan-300">
+                    <span className="font-mono font-black uppercase text-slate-900 dark:text-slate-200">
                       {trip.route_id}
                     </span>
                     <span className="text-slate-600 dark:text-slate-300">
@@ -25453,7 +25437,7 @@ export const AdminDashboard: React.FC = () => {
                       Headcount: {trip.headcount || 0}
                     </span>
                     {trip.avgSpeedKmh != null && (
-                      <span className="font-mono text-[10px] font-bold text-[#4F46E5] dark:text-cyan-300">
+                      <span className="font-mono text-[10px] font-bold text-slate-900 dark:text-slate-200">
                         Speed: {trip.minSpeedKmh ?? '—'}–{trip.maxSpeedKmh ?? '—'} km/h (avg {trip.avgSpeedKmh})
                       </span>
                     )}
@@ -25464,14 +25448,14 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Detailed Timestamp & Stopping Duration Table */}
             {driverUtilityReport.logs.length === 0 ? (
-              <p className="mt-4 rounded-2xl border border-dashed border-indigo-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+              <p className="mt-4 rounded-2xl border border-dashed border-slate-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-white/10 dark:text-slate-400">
                 No stop timestamps recorded for this filter yet. Start a trip in the Driver Console and pass a stop geofence (or tap Depart Stop) to log live arrival, departure, and stopping duration.
               </p>
             ) : (
               <>
-              <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-[#2E3646]">
+              <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/10">
                 <table className="w-full min-w-[740px] text-left text-xs">
-                  <thead className="bg-[#F7F9FF] text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:bg-[#141821] dark:text-slate-300 border-b border-slate-200/80 dark:border-[#2E3646]">
+                  <thead className="bg-[#F1F5F9] text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:bg-[#0B0E14] dark:text-slate-300 border-b border-slate-200/80 dark:border-white/10">
                     <tr>
                       <th className="px-3 py-2.5">Route</th>
                       <th className="px-3 py-2.5">Stop</th>
@@ -25483,7 +25467,7 @@ export const AdminDashboard: React.FC = () => {
                       <th className="px-3 py-2.5">Flag</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#2E3646] dark:bg-[#1E2430]">
+                  <tbody className="divide-y divide-slate-100 bg-white dark:divide-white/10 dark:bg-[#1A2130]">
                     {driverUtilityReport.logs
                       .slice(
                         (Math.min(logsPage, Math.max(1, Math.ceil(driverUtilityReport.logs.length / PAGE_SIZE))) - 1) * PAGE_SIZE,
@@ -25522,8 +25506,8 @@ export const AdminDashboard: React.FC = () => {
                           : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300';
 
                       return (
-                        <tr key={row.id} className="hover:bg-[#F7F9FF]/70 dark:hover:bg-[#242B38]/60">
-                          <td className="px-3 py-2 font-mono font-bold uppercase text-[#4F46E5] dark:text-cyan-300 whitespace-nowrap">
+                        <tr key={row.id} className="hover:bg-[#F1F5F9]/70 dark:hover:bg-[#242B38]/60">
+                          <td className="px-3 py-2 font-mono font-bold uppercase text-slate-900 dark:text-slate-200 whitespace-nowrap">
                             {row.route_id}
                           </td>
                           <td className="px-3 py-2 font-bold text-slate-900 dark:text-white">
@@ -25577,7 +25561,7 @@ export const AdminDashboard: React.FC = () => {
             const visibleRoster = filteredRoster.slice((safeRosterPage - 1) * PAGE_SIZE, safeRosterPage * PAGE_SIZE);
             return (
               <div className="prismatic-card rounded-3xl p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-white/10">
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                       Registered Student &amp; Faculty Roster ({filteredRoster.length})
@@ -25594,18 +25578,18 @@ export const AdminDashboard: React.FC = () => {
                       setRosterPage(1);
                     }}
                     placeholder="Filter roll, name, stop..."
-                    className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                    className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                   />
                 </div>
                 {filteredRoster.length === 0 ? (
-                  <p className="mt-4 rounded-2xl border border-dashed border-indigo-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+                  <p className="mt-4 rounded-2xl border border-dashed border-slate-200/80 p-4 text-center text-xs italic text-slate-500 dark:border-white/10 dark:text-slate-400">
                     No matching riders found.
                   </p>
                 ) : (
                   <>
-                    <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-[#2E3646]">
+                    <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/10">
                       <table className="w-full min-w-[680px] text-left text-xs">
-                        <thead className="bg-[#F7F9FF] text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:bg-[#141821] dark:text-slate-300 border-b border-slate-200/80 dark:border-[#2E3646]">
+                        <thead className="bg-[#F1F5F9] text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:bg-[#0B0E14] dark:text-slate-300 border-b border-slate-200/80 dark:border-white/10">
                           <tr>
                             <th className="px-3 py-2.5">Roll / ID</th>
                             <th className="px-3 py-2.5">Name</th>
@@ -25616,7 +25600,7 @@ export const AdminDashboard: React.FC = () => {
                             <th className="px-3 py-2.5 text-right">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#2E3646] dark:bg-[#1E2430]">
+                        <tbody className="divide-y divide-slate-100 bg-white dark:divide-white/10 dark:bg-[#1A2130]">
                           {visibleRoster.map((r, idx) => {
                             const roll = r['Roll Number'] || r.roll_number || `row-${idx}`;
                             const name = r['Student Name'] || r.name || 'Rider';
@@ -25627,8 +25611,8 @@ export const AdminDashboard: React.FC = () => {
                             const riderType = ((r.riderType || r.rider_type || 'STUDENT') as string).toUpperCase() === 'FACULTY' ? 'FACULTY' : 'STUDENT';
                             const status = r.verification_status || r['Pass Status'] || r.pass_status || 'VERIFIED';
                             return (
-                              <tr key={roll} className="hover:bg-[#F7F9FF]/70 dark:hover:bg-[#242B38]/60">
-                                <td className="px-3 py-2 font-mono font-bold text-[#4F46E5] dark:text-cyan-300 whitespace-nowrap">
+                              <tr key={roll} className="hover:bg-[#F1F5F9]/70 dark:hover:bg-[#242B38]/60">
+                                <td className="px-3 py-2 font-mono font-bold text-slate-900 dark:text-slate-200 whitespace-nowrap">
                                   {roll}
                                 </td>
                                 <td className="px-3 py-2 font-bold text-slate-900 dark:text-white">{name}</td>
@@ -25638,7 +25622,7 @@ export const AdminDashboard: React.FC = () => {
                                 <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{stop}</td>
                                 <td className="px-3 py-2 text-slate-500 dark:text-slate-400 truncate max-w-[160px]">{email || '—'}</td>
                                 <td className="px-3 py-2 whitespace-nowrap">
-                                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                                     {status}
                                   </span>
                                 </td>
@@ -25666,7 +25650,7 @@ export const AdminDashboard: React.FC = () => {
                                           newPassword: '',
                                         });
                                       }}
-                                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-[#4F46E5] hover:bg-indigo-100 dark:border-indigo-700/50 dark:bg-indigo-950/50 dark:text-cyan-300 cursor-pointer"
+                                      className="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-900 hover:bg-slate-200/80 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                                     >
                                       Edit
                                     </button>
@@ -25699,21 +25683,21 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Master Scrutiny & Approval Workflow */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
+                <ShieldCheck className="h-5 w-5 text-slate-900 dark:text-slate-200" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Route &amp; Stop Requests
                 </h3>
               </div>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                 {applications.filter((a) => a.status === 'PENDING' || a.status === 'PENDING_SCRUTINY').length} Pending ({applications.length} Total)
               </span>
             </div>
 
             <div className="mt-4 space-y-3">
               {applications.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400 italic p-4 text-center rounded-2xl border border-dashed border-slate-200 dark:border-[#2E3646]">
+                <p className="text-xs text-slate-500 dark:text-slate-400 italic p-4 text-center rounded-2xl border border-dashed border-slate-200 dark:border-white/10">
                   No pending requests. All student and faculty requests have been reviewed.
                 </p>
               ) : (
@@ -25724,13 +25708,13 @@ export const AdminDashboard: React.FC = () => {
                   >
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-black text-[#4F46E5] dark:text-cyan-300">
+                        <span className="font-mono text-xs font-black text-slate-900 dark:text-slate-200">
                           {app.id}
                         </span>
                         <span className="font-bold text-xs text-slate-900 dark:text-white">
                           {app.studentName} ({app.rollNumber})
                         </span>
-                        <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-[#1E2430] dark:text-slate-400">
+                        <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-[#1A2130] dark:text-slate-400">
                           {app.requestType.replace(/_/g, ' ')}
                         </span>
                       </div>
@@ -25782,7 +25766,7 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Bug & Glitch Reports (Technical Feedback) */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
               <div>
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Bug &amp; Glitch Reports (Technical Feedback)
@@ -25797,7 +25781,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
             <div className="mt-4 space-y-2.5">
               {technicalFeedbackList.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs italic text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+                <p className="rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs italic text-slate-500 dark:border-white/10 dark:text-slate-400">
                   No technical bugs or glitches reported yet.
                 </p>
               ) : (
@@ -25810,7 +25794,7 @@ export const AdminDashboard: React.FC = () => {
                     <div key={fb.id} className="prismatic-subcard rounded-2xl p-3.5 text-xs space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                             {fb.category}
                           </span>
                           <span className="font-bold text-slate-900 dark:text-white">
@@ -25834,7 +25818,7 @@ export const AdminDashboard: React.FC = () => {
                       </div>
                       <p className="text-slate-700 dark:text-slate-200">{fb.description}</p>
                       {fb.admin_note && (
-                        <p className="text-[11px] font-semibold text-indigo-700 dark:text-cyan-300">
+                        <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
                           Admin Note: {fb.admin_note}
                         </p>
                       )}
@@ -25845,7 +25829,7 @@ export const AdminDashboard: React.FC = () => {
                             value={feedbackNoteById[fb.id] ?? fb.admin_note ?? ''}
                             onChange={(e) => setFeedbackNoteById((prev) => ({ ...prev, [fb.id]: e.target.value }))}
                             placeholder="Optional admin note..."
-                            className="flex-1 min-w-[180px] rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                            className="flex-1 min-w-[180px] rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                           />
                           {fb.status !== 'IN_PROGRESS' && (
                             <button
@@ -25905,10 +25889,10 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Authorized Admin Access Management */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5 dark:border-white/10">
               <div>
                 <div className="flex items-center gap-2">
-                  <Key className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+                  <Key className="h-4 w-4 text-slate-900 dark:text-slate-200" />
                   <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                     Authorized Admin Access Accounts
                   </h3>
@@ -25917,7 +25901,7 @@ export const AdminDashboard: React.FC = () => {
                   Grant Admin portal login credentials to additional HODs, supervisors, or coordinators.
                 </p>
               </div>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                 {adminAccounts.filter((a) => a.active).length} Active
               </span>
             </div>
@@ -25928,7 +25912,7 @@ export const AdminDashboard: React.FC = () => {
                 value={newAdminId}
                 onChange={(e) => setNewAdminId(e.target.value)}
                 placeholder="Admin ID / Email"
-                className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 required
               />
               <input
@@ -25936,7 +25920,7 @@ export const AdminDashboard: React.FC = () => {
                 value={newAdminName}
                 onChange={(e) => setNewAdminName(e.target.value)}
                 placeholder="Full Name (e.g. HOD CSE)"
-                className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-2 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 required
               />
               <input
@@ -25945,7 +25929,7 @@ export const AdminDashboard: React.FC = () => {
                 onChange={(e) => setNewAdminPassword(e.target.value)}
                 placeholder="Password (min 8 chars)"
                 minLength={8}
-                className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 required
               />
               <button
@@ -25969,7 +25953,7 @@ export const AdminDashboard: React.FC = () => {
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-black text-[#4F46E5] dark:text-cyan-300">
+                          <span className="font-mono text-xs font-black text-slate-900 dark:text-slate-200">
                             {adm.adminId}
                           </span>
                           <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -26041,8 +26025,8 @@ export const AdminDashboard: React.FC = () => {
                     onClick={() => setActiveRouteId(b.routeId)}
                     className={`rounded-2xl border p-2 text-left transition cursor-pointer ${
                       selected
-                        ? 'border-[#4F46E5] bg-indigo-50/90 dark:border-cyan-400 dark:bg-indigo-950/60'
-                        : 'border-slate-200/80 bg-[#F7F9FF] hover:bg-white dark:border-[#2E3646] dark:bg-[#141821]'
+                        ? 'border-slate-900 bg-slate-100 dark:border-white/25 dark:bg-[#1A2130]'
+                        : 'border-slate-200/80 bg-[#F1F5F9] hover:bg-white dark:border-white/10 dark:bg-[#0B0E14]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -26060,9 +26044,9 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Live GPS Fleet Radar Corridor Card */}
           <div className="prismatic-card overflow-hidden rounded-3xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-3.5 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_rgba(6,182,212,0.85)] animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Live Route Overview • {activeBus.routeNumber}
                 </span>
@@ -26072,7 +26056,7 @@ export const AdminDashboard: React.FC = () => {
                   aria-label="Select route on map"
                   value={activeRouteId}
                   onChange={(e) => setActiveRouteId(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#F7F9FF] px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200 bg-[#F1F5F9] px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {buses.map((b) => (
                     <option key={b.routeId} value={b.routeId}>
@@ -26080,27 +26064,27 @@ export const AdminDashboard: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                   Live Route Map
                 </span>
               </div>
             </div>
 
-            <div className="p-2.5 sm:p-3 bg-[#F7F9FF] dark:bg-[#141821]">
+            <div className="p-2.5 sm:p-3 bg-[#F1F5F9] dark:bg-[#0B0E14]">
               <MetroSchematicMap activeBus={activeBus} />
             </div>
           </div>
 
           {/* Driver Swap, PIN Reset & Remote Dispatch Controls */}
           <div className="prismatic-card rounded-3xl p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
               <div>
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Driver Dispatch, Swap &amp; Remote Trip Control ({activeBus.routeNumber})
                 </h2>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Current Driver: <b className="text-slate-900 dark:text-white">{activeBus.driverName}</b> • Status:{' '}
-                  <b className="text-[#4F46E5] dark:text-cyan-300">{activeBus.status}</b>
+                  <b className="text-slate-900 dark:text-slate-200">{activeBus.status}</b>
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -26145,7 +26129,7 @@ export const AdminDashboard: React.FC = () => {
                         ok ? `Updated delay for ${activeBus.routeNumber}.` : 'Could not broadcast delay.'
                       );
                     }}
-                    className="tactile-btn rounded-xl border border-slate-200 bg-[#F7F9FF] px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-indigo-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                    className="tactile-btn rounded-xl border border-slate-200 bg-[#F1F5F9] px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
                   >
                     {min === 0 ? 'On Time' : `+${min}m`}
                   </button>
@@ -26175,7 +26159,7 @@ export const AdminDashboard: React.FC = () => {
                   value={swapDriverInput}
                   onChange={(e) => setSwapDriverInput(e.target.value)}
                   placeholder="Relief driver full name..."
-                  className="flex-1 rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="flex-1 rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-semibold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                   maxLength={80}
                 />
                 <button
@@ -26212,12 +26196,12 @@ export const AdminDashboard: React.FC = () => {
                   value={driverPinInput}
                   onChange={(e) => setDriverPinInput(e.target.value.replace(/\D/g, '').slice(0, 12))}
                   placeholder="New Driver PIN (6+ digits)"
-                  className="flex-1 rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 font-mono text-xs font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="flex-1 rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 font-mono text-xs font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
                 <button
                   type="submit"
                   disabled={isResettingDriverPin || driverPinInput.length < 6}
-                  className="tactile-btn rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-[#4F46E5] disabled:opacity-50 dark:border-indigo-700/50 dark:bg-indigo-950/50 dark:text-cyan-300 cursor-pointer"
+                  className="tactile-btn rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-900 disabled:opacity-50 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                 >
                   {isResettingDriverPin ? 'Updating...' : 'Set Driver PIN'}
                 </button>
@@ -26230,7 +26214,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="prismatic-card rounded-3xl p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                     <Navigation className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
@@ -26238,13 +26222,13 @@ export const AdminDashboard: React.FC = () => {
                       <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                         Fleet Route Status
                       </h2>
-                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                         {activeRouteRosterSummary}
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                       Phase 1 Pilot Policy: Area-skipping is disabled — all stops remain active. Enable via{' '}
-                      <code className="font-mono text-[11px] font-semibold text-[#4F46E5] dark:text-cyan-300">
+                      <code className="font-mono text-[11px] font-semibold text-slate-900 dark:text-slate-200">
                         VITE_ENABLE_AREA_SKIPPING=true
                       </code>{' '}
                       for Phase 2.
@@ -26256,7 +26240,7 @@ export const AdminDashboard: React.FC = () => {
                   aria-label="Select fleet route"
                   value={activeRouteId}
                   onChange={(e) => setActiveRouteId(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {buses.map((b) => (
                     <option key={b.routeId} value={b.routeId}>
@@ -26268,9 +26252,9 @@ export const AdminDashboard: React.FC = () => {
             </div>
           ) : (
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/10">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                   <Navigation className="h-4 w-4" />
                 </span>
                 <div>
@@ -26278,7 +26262,7 @@ export const AdminDashboard: React.FC = () => {
                     <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                       Route Optimization &amp; Area Attendance Matrix
                     </h2>
-                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                       {activeRouteRosterSummary}
                     </span>
                   </div>
@@ -26292,7 +26276,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={activeRouteId}
                   onChange={(e) => setActiveRouteId(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-slate-900 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {buses.map((b) => (
                     <option key={b.routeId} value={b.routeId}>
@@ -26328,7 +26312,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+                  <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:text-slate-400">
                     <th className="pb-2">Area Cluster</th>
                     <th className="pb-2">Stops</th>
                     <th className="pb-2 text-center">Registered</th>
@@ -26338,13 +26322,13 @@ export const AdminDashboard: React.FC = () => {
                     <th className="pb-2 text-right">Admin Override</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#2E3646]">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/10">
                   {(routeOptimizationPlan?.clusters || []).map((cluster: any) => {
                     const isOverridden =
                       Array.isArray(routeOptimizationPlan?.overrideKeepClusters) &&
                       routeOptimizationPlan.overrideKeepClusters.includes(cluster.clusterId);
                     return (
-                      <tr key={cluster.clusterId} className="hover:bg-indigo-50/40 dark:hover:bg-white/[0.02]">
+                      <tr key={cluster.clusterId} className="hover:bg-slate-100/70 dark:hover:bg-white/[0.02]">
                         <td className="py-2.5 font-bold text-slate-900 dark:text-white">
                           {cluster.clusterName}
                         </td>
@@ -26375,7 +26359,7 @@ export const AdminDashboard: React.FC = () => {
                               BYPASS (0 Riders)
                             </span>
                           ) : isOverridden ? (
-                            <span className="rounded-full bg-indigo-100 text-[#4F46E5] dark:bg-indigo-950 dark:text-indigo-300 px-2 py-0.5 text-[10px] font-bold">
+                            <span className="rounded-full bg-slate-200/80 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200 px-2 py-0.5 text-[10px] font-bold">
                               FORCE KEPT
                             </span>
                           ) : (
@@ -26391,8 +26375,8 @@ export const AdminDashboard: React.FC = () => {
                               onClick={() => setClusterOptimizationOverride(activeRouteId, cluster.clusterId, !isOverridden)}
                               className={`tactile-btn rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
                                 isOverridden
-                                  ? 'bg-indigo-100 text-[#4F46E5] hover:bg-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300'
-                                  : 'border border-slate-200 bg-[#F7F9FF] text-slate-800 hover:bg-white dark:border-[#2E3646] dark:bg-[#141821] dark:text-white'
+                                  ? 'bg-slate-200/80 text-slate-900 hover:bg-slate-200 dark:bg-[#1A2130] dark:text-slate-200'
+                                  : 'border border-slate-200 bg-[#F1F5F9] text-slate-800 hover:bg-white dark:border-white/10 dark:bg-[#0B0E14] dark:text-white'
                               }`}
                             >
                               {isOverridden ? 'Clear Keep Override' : 'Force Keep Stop'}
@@ -26410,7 +26394,7 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Live Incident Queue */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/10">
               <div className="flex items-center gap-2">
                 <AlertTriangle className={`h-5 w-5 ${activeIncidentsCount > 0 ? 'text-rose-500 animate-bounce' : 'text-slate-400'}`} />
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
@@ -26420,7 +26404,7 @@ export const AdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={reloadData}
-                className="text-xs font-bold text-[#4F46E5] hover:underline dark:text-cyan-300 cursor-pointer"
+                className="text-xs font-bold text-slate-900 hover:underline dark:text-slate-200 cursor-pointer"
               >
                 Refresh Feed
               </button>
@@ -26496,8 +26480,8 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Announcements Composer */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
-              <Bell className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
+              <Bell className="h-5 w-5 text-slate-900 dark:text-slate-200" />
               <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                 Campus Route Announcements Composer
               </h2>
@@ -26508,7 +26492,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={newAnnouncementRoute}
                   onChange={(e) => setNewAnnouncementRoute(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   <option value="ALL">Broadcast to All Routes</option>
                   {buses.map((b) => (
@@ -26523,7 +26507,7 @@ export const AdminDashboard: React.FC = () => {
                   value={newAnnouncementText}
                   onChange={(e) => setNewAnnouncementText(e.target.value)}
                   placeholder="e.g. Warangal Highway heavy rain advisory: Bus arriving with 10m caution."
-                  className="flex-1 min-w-[240px] rounded-xl border border-slate-200 bg-[#F7F9FF] px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="flex-1 min-w-[240px] rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 py-2 text-xs text-slate-900 outline-none focus:border-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                   maxLength={280}
                   required
                 />
@@ -26542,7 +26526,7 @@ export const AdminDashboard: React.FC = () => {
             {announcements.length > 0 && (() => {
               const clampedAnnouncementsPage = Math.min(announcementsPage, Math.max(1, Math.ceil(announcements.length / 8)));
               return (
-              <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 dark:border-[#2E3646]">
+              <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 dark:border-white/10">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Active Notices Shown to Students &amp; Parents ({announcements.length}):
                 </p>
@@ -26554,7 +26538,7 @@ export const AdminDashboard: React.FC = () => {
                     className="prismatic-subcard flex items-center justify-between rounded-xl p-2.5 text-xs"
                   >
                     <div>
-                      <span className="font-bold text-[#4F46E5] dark:text-cyan-300">[{ann.route_id}]:</span>{' '}
+                      <span className="font-bold text-slate-900 dark:text-slate-200">[{ann.route_id}]:</span>{' '}
                       <span className="text-slate-900 dark:text-white">{ann.msg}</span>
                       <span className="ml-2 text-[10px] text-slate-500 dark:text-slate-400">
                         {new Date(ann.ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
@@ -26591,7 +26575,7 @@ export const AdminDashboard: React.FC = () => {
           <div className="prismatic-card rounded-3xl p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                   <Activity className="h-4 w-4" />
                 </span>
                 <div>
@@ -26606,7 +26590,7 @@ export const AdminDashboard: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <div className="prismatic-subcard flex items-center gap-1.5 rounded-xl px-2.5 py-1">
-                  <Radio className="h-3.5 w-3.5 text-[#06B6D4] animate-pulse" />
+                  <Radio className="h-3.5 w-3.5 text-[#E53C2E] animate-pulse" />
                   <span className="text-slate-500 dark:text-slate-400">SSE:</span>
                   <span className="font-bold text-slate-900 dark:text-white">{serverHealth?.activeSseClients ?? 0}</span>
                 </div>
@@ -26620,7 +26604,7 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <div className="prismatic-subcard flex items-center gap-1.5 rounded-xl px-2.5 py-1">
-                  <HardDrive className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  <HardDrive className="h-3.5 w-3.5 text-slate-900 dark:text-slate-200" />
                   <span className="text-slate-500 dark:text-slate-400">WAL:</span>
                   <span className="font-mono font-bold text-slate-900 dark:text-white">
                     {serverHealth ? (serverHealth.walBytes < 1024 ? `${serverHealth.walBytes} B` : `${(serverHealth.walBytes / 1024).toFixed(1)} KB`) : '0 B'}
@@ -26664,7 +26648,7 @@ export const AdminDashboard: React.FC = () => {
                   onClick={fetchHealth}
                   disabled={isHealthRefreshing}
                   title="Refresh Server Health"
-                  className="tactile-btn rounded-xl border border-slate-200 bg-[#F7F9FF] p-1.5 text-slate-700 hover:bg-indigo-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                  className="tactile-btn rounded-xl border border-slate-200 bg-[#F1F5F9] p-1.5 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
                 >
                   <RotateCcw className={`h-3.5 w-3.5 ${isHealthRefreshing ? 'animate-spin' : ''}`} />
                 </button>
@@ -26674,9 +26658,9 @@ export const AdminDashboard: React.FC = () => {
 
           {/* Bulk Onboard Roster (.xlsx) & SQLite WAL Backup */}
           <div className="prismatic-card rounded-3xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-[#2E3646]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-white/10">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
                   <Upload className="h-4 w-4" />
                 </span>
                 <div>
@@ -26710,23 +26694,23 @@ export const AdminDashboard: React.FC = () => {
                   type="button"
                   onClick={handleCreateBackup}
                   disabled={isBackupLoading}
-                  className="tactile-btn flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F7F9FF] px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-indigo-50 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white cursor-pointer"
+                  className="tactile-btn flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F1F5F9] px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white cursor-pointer"
                 >
-                  <Database className="h-3.5 w-3.5 text-[#4F46E5]" />
+                  <Database className="h-3.5 w-3.5 text-slate-900 dark:text-slate-200" />
                   <span>{isBackupLoading ? 'Backing Up...' : 'Create SQLite WAL Backup'}</span>
                 </button>
               </div>
             </div>
 
             {bulkImportResult && (
-              <div className="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
+              <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-100 p-4 dark:border-white/10 dark:bg-[#1A2130]">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                   <div>
-                    <h4 className="text-xs font-extrabold text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
-                      <Key className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+                    <h4 className="text-xs font-extrabold text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                      <Key className="h-4 w-4 text-slate-900 dark:text-slate-200" />
                       <span>One-Time Rider Activation PINs ({bulkImportResult.createdCount} Accounts Created)</span>
                     </h4>
-                    <p className="text-[11px] text-indigo-700 dark:text-indigo-300 mt-0.5">
+                    <p className="text-[11px] text-slate-800 dark:text-slate-200 mt-0.5">
                       {bulkImportResult.skippedExistingCount} existing preserved • {bulkImportResult.errors?.length || 0} errors skipped.
                     </p>
                   </div>
@@ -26742,7 +26726,7 @@ export const AdminDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setBulkImportResult(null)}
-                      className="tactile-btn rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-bold text-[#4F46E5] hover:bg-indigo-50 dark:border-indigo-800 dark:bg-[#1E2430] dark:text-indigo-300 cursor-pointer"
+                      className="tactile-btn rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 hover:bg-slate-100 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                     >
                       Dismiss
                     </button>
@@ -26750,9 +26734,9 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 {bulkImportResult.credentials && bulkImportResult.credentials.length > 0 && (
-                  <div className="overflow-x-auto max-h-64 rounded-xl border border-indigo-200 bg-white dark:border-indigo-900 dark:bg-[#141821]">
+                  <div className="overflow-x-auto max-h-64 rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#0B0E14]">
                     <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 bg-[#F7F9FF] dark:bg-[#1E2430] text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-[#2E3646]">
+                      <thead className="sticky top-0 bg-[#F1F5F9] dark:bg-[#1A2130] text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-white/10">
                         <tr>
                           <th className="px-3 py-2">Roll Number</th>
                           <th className="px-3 py-2">Name</th>
@@ -26762,7 +26746,7 @@ export const AdminDashboard: React.FC = () => {
                           <th className="px-3 py-2">Activation PIN</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-[#2E3646] font-medium">
+                      <tbody className="divide-y divide-slate-100 dark:divide-white/10 font-medium">
                         {bulkImportResult.credentials.map((c, idx) => (
                           <tr key={idx}>
                             <td className="px-3 py-1.5 font-mono font-bold text-slate-900 dark:text-white">{c.rollNumber}</td>
@@ -26774,7 +26758,7 @@ export const AdminDashboard: React.FC = () => {
                                 className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                   c.riderType === 'FACULTY'
                                     ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
-                                    : 'bg-indigo-100 text-[#4F46E5] dark:bg-indigo-950 dark:text-indigo-300'
+                                    : 'bg-slate-200/80 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200'
                                 }`}
                               >
                                 {c.riderType}
@@ -26798,7 +26782,7 @@ export const AdminDashboard: React.FC = () => {
           {/* 1-Click CSV Export Bar */}
           <div className="prismatic-card rounded-3xl p-4 sm:p-5">
             <div className="flex items-center gap-2 mb-3">
-              <Download className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+              <Download className="h-4 w-4 text-slate-900 dark:text-slate-200" />
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                 1-Click Administrative CSV Data Exports
               </h3>
@@ -26807,35 +26791,35 @@ export const AdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleDownloadCsv('incidents')}
-                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
               >
                 Export Incidents (CSV)
               </button>
               <button
                 type="button"
                 onClick={() => handleDownloadCsv('feedback')}
-                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
               >
                 Export Feedback (CSV)
               </button>
               <button
                 type="button"
                 onClick={() => handleDownloadCsv('absences')}
-                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
               >
                 Export Absences (CSV)
               </button>
               <button
                 type="button"
                 onClick={() => handleDownloadCsv('lost')}
-                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
               >
                 Export Lost &amp; Found (CSV)
               </button>
               <button
                 type="button"
                 onClick={() => handleDownloadCsv('boardings')}
-                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-slate-200 cursor-pointer"
+                className="tactile-btn rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:bg-[#0B0E14] dark:text-slate-200 cursor-pointer"
               >
                 Export Boarding Roster (CSV)
               </button>
@@ -26857,8 +26841,8 @@ export const AdminDashboard: React.FC = () => {
           {/* Lost & Found Desk & Student Ride Feedback Dual Grid */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="prismatic-card rounded-3xl p-5">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
-                <PackageSearch className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
+                <PackageSearch className="h-5 w-5 text-slate-900 dark:text-slate-200" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Campus Lost &amp; Found Desk
                 </h3>
@@ -26899,7 +26883,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             <div className="prismatic-card rounded-3xl p-5">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-[#2E3646]">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
                 <Star className="h-5 w-5 text-amber-500 fill-amber-500" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
                   Student Ride Feedback
@@ -26958,7 +26942,7 @@ export const AdminDashboard: React.FC = () => {
           aria-labelledby="edit-roster-modal-title"
         >
           <div className="prismatic-card w-full max-w-lg rounded-3xl p-5 shadow-2xl space-y-3.5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-[#2E3646]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-white/10">
               <h3 id="edit-roster-modal-title" className="text-sm font-extrabold text-slate-900 dark:text-white">
                 Edit User Credentials — {editingRosterRow.originalRoll}
               </h3>
@@ -26977,7 +26961,7 @@ export const AdminDashboard: React.FC = () => {
                   type="text"
                   value={editingRosterRow.newRollNumber}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, newRollNumber: e.target.value.toUpperCase() })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
               <div>
@@ -26986,7 +26970,7 @@ export const AdminDashboard: React.FC = () => {
                   type="text"
                   value={editingRosterRow.name}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, name: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
               <div>
@@ -26994,7 +26978,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={editingRosterRow.riderType}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, riderType: e.target.value as 'STUDENT' | 'FACULTY' })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   <option value="STUDENT">Student</option>
                   <option value="FACULTY">Faculty / Staff</option>
@@ -27013,7 +26997,7 @@ export const AdminDashboard: React.FC = () => {
                       '';
                     setEditingRosterRow({ ...editingRosterRow, routeId: nextRoute, pickupStop: firstStop });
                   }}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {buses.map((b) => (
                     <option key={b.routeId} value={b.routeId}>
@@ -27027,7 +27011,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={editingRosterRow.pickupStop}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, pickupStop: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   {editingRosterRow.pickupStop && (
                     <option value={editingRosterRow.pickupStop}>{editingRosterRow.pickupStop}</option>
@@ -27046,7 +27030,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={editingRosterRow.verificationStatus}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, verificationStatus: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 >
                   <option value="VERIFIED">VERIFIED</option>
                   <option value="PENDING_VERIFICATION">PENDING_VERIFICATION</option>
@@ -27060,7 +27044,7 @@ export const AdminDashboard: React.FC = () => {
                   value={editingRosterRow.phone}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, phone: e.target.value })}
                   placeholder="10-digit rider phone"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
               <div>
@@ -27070,7 +27054,7 @@ export const AdminDashboard: React.FC = () => {
                   value={editingRosterRow.parentPhone}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, parentPhone: e.target.value })}
                   placeholder="10-digit parent phone"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -27080,7 +27064,7 @@ export const AdminDashboard: React.FC = () => {
                   value={editingRosterRow.email}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, email: e.target.value })}
                   placeholder="student@sreenidhi.edu.in"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
             </div>
@@ -27094,10 +27078,10 @@ export const AdminDashboard: React.FC = () => {
                   value={editingRosterRow.newPassword}
                   onChange={(e) => setEditingRosterRow({ ...editingRosterRow, newPassword: e.target.value })}
                   placeholder="Min 8 characters to overwrite password"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-indigo-200/80 p-2.5 dark:border-[#2E3646]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-slate-200/80 p-2.5 dark:border-white/10">
                 <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                   Or issue a one-time Temporary PIN (forces user change on next sign-in)
                 </span>
@@ -27115,7 +27099,7 @@ export const AdminDashboard: React.FC = () => {
                       pushToast('danger', 'Failed', res.message || 'Could not issue temporary PIN.');
                     }
                   }}
-                  className="rounded-xl bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+                  className="rounded-xl bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-900 hover:bg-slate-200/80 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
                 >
                   {isIssuingTempPw ? 'Generating...' : 'Generate One-Time PIN'}
                 </button>
@@ -27133,7 +27117,7 @@ export const AdminDashboard: React.FC = () => {
                   setEditingRosterRow(null);
                   setIssuedTempPassword(null);
                 }}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-[#2E3646] dark:text-slate-300 cursor-pointer"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:text-slate-300 cursor-pointer"
               >
                 Cancel
               </button>
@@ -27198,7 +27182,7 @@ export const AdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmDeleteRoll(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-[#2E3646] dark:text-slate-300 cursor-pointer"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:text-slate-300 cursor-pointer"
               >
                 Cancel
               </button>
@@ -27623,11 +27607,11 @@ export const ParentPortal: React.FC = () => {
             <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
               {studentName}
             </h1>
-            <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:border-indigo-700/50 dark:bg-indigo-950/60 dark:text-cyan-300">
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
               Verified Rider
             </span>
           </div>
-          <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
+          <p className="font-mono text-xs font-bold text-slate-900 dark:text-slate-200">
             Roll No: {studentRoll}
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -27640,24 +27624,24 @@ export const ParentPortal: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsSmsDrawerOpen(true)}
-            className="tactile-btn relative rounded-2xl border border-slate-200 p-2 text-slate-600 transition hover:bg-indigo-50 hover:text-[#4F46E5] dark:border-[#2E3646] dark:text-slate-300 dark:hover:bg-[#2B313F] cursor-pointer"
+            className="tactile-btn relative rounded-2xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 dark:border-white/10 dark:text-slate-300 dark:hover:bg-[#1A2130] cursor-pointer"
             title="Live Transit SMS & App Messages"
           >
             <Bell className="h-4 w-4" />
             <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#06B6D4] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#06B6D4]"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E53C2E]"></span>
             </span>
           </button>
           <button
             type="button"
             onClick={logoutUser}
-            className="tactile-btn rounded-2xl border border-slate-200 p-2 text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-[#2E3646] dark:text-slate-300 dark:hover:bg-[#2B313F] cursor-pointer"
+            className="tactile-btn rounded-2xl border border-slate-200 p-2 text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:text-slate-300 dark:hover:bg-[#1A2130] cursor-pointer"
             title="Sign Out"
           >
             <LogOut className="h-4 w-4" />
           </button>
-          <div className="rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] p-0.5">
+          <div className="rounded-2xl bg-[#E53C2E]/90 p-0.5">
             <img
               src="/sreenidhi_express_logo.jpg"
               alt="Sreenidhi Express Logo"
@@ -27704,7 +27688,7 @@ export const ParentPortal: React.FC = () => {
       {announcements.length > 0 && (
         <div className="prismatic-card rounded-3xl p-4 space-y-2">
           <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#4F46E5] dark:text-cyan-300" />
+            <Bell className="h-4 w-4 text-slate-900 dark:text-slate-200" />
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
               Important College Notices
             </h2>
@@ -27724,7 +27708,7 @@ export const ParentPortal: React.FC = () => {
       <div className="prismatic-card space-y-2 rounded-3xl p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <div className={`rounded-xl p-2 ${isAbsentTomorrow ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-indigo-50 text-[#4F46E5] dark:bg-slate-800 dark:text-cyan-300'}`}>
+            <div className={`rounded-xl p-2 ${isAbsentTomorrow ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-200'}`}>
               <CalendarX className="h-5 w-5" />
             </div>
             <div>
@@ -27738,7 +27722,7 @@ export const ParentPortal: React.FC = () => {
                     onClick={() => setAbsenceDay('TODAY')}
                     className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
                       absenceDay === 'TODAY'
-                        ? 'bg-[#4F46E5] text-white shadow-2xs'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -27749,7 +27733,7 @@ export const ParentPortal: React.FC = () => {
                     onClick={() => setAbsenceDay('TODAY_EVENING')}
                     className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
                       absenceDay === 'TODAY_EVENING'
-                        ? 'bg-[#4F46E5] text-white shadow-2xs'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -27760,14 +27744,14 @@ export const ParentPortal: React.FC = () => {
                     onClick={() => setAbsenceDay('TOMORROW')}
                     className={`rounded-lg px-2 py-0.5 cursor-pointer transition ${
                       absenceDay === 'TOMORROW'
-                        ? 'bg-[#4F46E5] text-white shadow-2xs'
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     Tomorrow
                   </button>
                 </div>
-                <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-[#4F46E5] dark:bg-slate-800 dark:text-slate-400">
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-400">
                   Cutoff: 1 hour before bus departure
                 </span>
               </div>
@@ -27790,7 +27774,7 @@ export const ParentPortal: React.FC = () => {
             onClick={handleToggleAbsence}
             disabled={isUpdatingAbsence || absenceLocked}
             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-              isAbsentTomorrow ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4]' : 'bg-slate-300 dark:bg-slate-700'
+              isAbsentTomorrow ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
             }`}
             role="switch"
             aria-checked={isAbsentTomorrow}
@@ -27844,19 +27828,19 @@ export const ParentPortal: React.FC = () => {
         <div className="bg-futuristic-grid pointer-events-none absolute inset-0 opacity-20" />
         <div className="relative flex items-start justify-between">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-100/85">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
               Live Commute Status
             </span>
             <h2 className="mt-0.5 text-base font-extrabold text-white">
               {routeNumber} • {isTripActive ? 'En Route' : 'Not Started'}
             </h2>
-            <p className="text-xs text-cyan-100">
+            <p className="text-xs text-slate-300">
               Next Stop: <b className="text-white">{nextStopName}</b>
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-right backdrop-blur-xs">
-            <span className="text-[10px] font-extrabold uppercase text-indigo-100">
+          <div className="rounded-2xl border border-white/25 bg-white/15 px-3 py-1.5 text-right">
+            <span className="text-[10px] font-extrabold uppercase text-slate-300">
               ETA ({etaSource})
             </span>
             <p className="font-mono-timer text-sm font-black text-white">
@@ -27873,7 +27857,7 @@ export const ParentPortal: React.FC = () => {
           </div>
         </div>
 
-        <div className="relative mt-4 flex items-center justify-between border-t border-white/20 pt-3 text-xs text-indigo-100">
+        <div className="relative mt-4 flex items-center justify-between border-t border-white/20 pt-3 text-xs text-slate-300">
           <span>
             {tripDirection === 'EVENING_FROM_CAMPUS' ? 'Evening Drop:' : 'Assigned Pickup:'}{' '}
             <b className="text-white">{pickupStopName}</b>
@@ -27884,19 +27868,19 @@ export const ParentPortal: React.FC = () => {
 
       {/* Live GPS Fleet Corridor Card */}
       <div className="prismatic-card overflow-hidden rounded-3xl">
-        <div className="flex items-center justify-between border-b border-slate-100 p-3 dark:border-[#2E3646]">
+        <div className="flex items-center justify-between border-b border-slate-100 p-3 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#06B6D4] animate-pulse" />
+            <span className="h-2 w-2 rounded-full bg-[#E53C2E] animate-pulse" />
             <span className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
               Live Route Map • {routeNumber}
             </span>
           </div>
-          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-cyan-300">
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
             Live Route Map
           </span>
         </div>
 
-        <div className="p-2.5 sm:p-3 bg-[#F7F9FF] dark:bg-[#141821]">
+        <div className="p-2.5 sm:p-3 bg-[#F1F5F9] dark:bg-[#0B0E14]">
           <MetroSchematicMap
             activeBus={activeBus}
             highlightStopId={highlightStopId}
@@ -27907,7 +27891,7 @@ export const ParentPortal: React.FC = () => {
       {/* Official Sreenidhi Transport Assistance & Driver Help Desk */}
       <div className="prismatic-card rounded-3xl p-5">
         <div className="flex items-center gap-2">
-          <PhoneCall className="h-5 w-5 text-[#4F46E5] dark:text-cyan-300" />
+          <PhoneCall className="h-5 w-5 text-slate-900 dark:text-slate-200" />
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
             Direct Driver &amp; Campus Contacts
           </h2>
@@ -27922,7 +27906,7 @@ export const ParentPortal: React.FC = () => {
               <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                 {driverName}
               </p>
-              <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
+              <p className="font-mono text-xs font-bold text-slate-900 dark:text-slate-200">
                 {driverPhone}
               </p>
             </div>
@@ -27944,7 +27928,7 @@ export const ParentPortal: React.FC = () => {
               <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                 Campus Transport Desk
               </p>
-              <p className="font-mono text-xs font-bold text-[#4F46E5] dark:text-cyan-300">
+              <p className="font-mono text-xs font-bold text-slate-900 dark:text-slate-200">
                 +91 77999 56801 / +91 77999 56802
               </p>
             </div>
@@ -27958,7 +27942,7 @@ export const ParentPortal: React.FC = () => {
             </a>
           </div>
 
-          <div className="rounded-xl border border-dashed border-indigo-200/80 p-2.5 text-[11px] text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+          <div className="rounded-xl border border-dashed border-slate-200/80 p-2.5 text-[11px] text-slate-500 dark:border-white/10 dark:text-slate-400">
             <p>
               <b>Campus EPABX:</b> +91 8415-395222 / 395444 • <b>General:</b> +91 9948119481
             </p>
@@ -27982,7 +27966,7 @@ export const ParentPortal: React.FC = () => {
       {/* Lost & Found Item Form for Parents */}
       <div className="prismatic-card rounded-3xl p-5">
         <div className="flex items-center gap-2">
-          <PackageSearch className="h-5 w-5 text-[#4F46E5] dark:text-[#06B6D4]" />
+          <PackageSearch className="h-5 w-5 text-slate-900 dark:text-slate-200" />
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-white">
             Lost Something on the Bus?
           </h2>
@@ -27993,7 +27977,7 @@ export const ParentPortal: React.FC = () => {
             onChange={(e) => setLostDescription(e.target.value)}
             rows={2}
             placeholder="Describe the lost item (e.g. child left school bag or calculator on Route 51)"
-            className="w-full rounded-2xl border border-indigo-100/90 bg-[#F7F9FF] p-3 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-[#4F46E5] focus:outline-hidden dark:border-[#374151] dark:bg-[#2B313F] dark:text-white"
+            className="w-full rounded-2xl border border-slate-200/80 bg-[#F1F5F9] p-3 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-slate-900 focus:outline-hidden dark:border-white/10 dark:bg-[#131822] dark:text-white"
             maxLength={280}
             required
           />
@@ -28034,7 +28018,7 @@ export const ParentPortal: React.FC = () => {
                 setIsGeneratingTelegram(false);
               }
             }}
-            className="tactile-btn shrink-0 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-bold text-[#4F46E5] hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-cyan-300 cursor-pointer"
+            className="tactile-btn shrink-0 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-200/80 dark:bg-[#1A2130] dark:text-slate-200 cursor-pointer"
           >
             {isGeneratingTelegram ? 'Generating...' : 'Connect Telegram'}
           </button>
@@ -28049,7 +28033,7 @@ export const ParentPortal: React.FC = () => {
                 href={telegramLink.deepLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg bg-[#4F46E5] px-2.5 py-1 text-[11px] font-bold text-white"
+                className="rounded-lg bg-[#E53C2E] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#C82D21]"
               >
                 Open Bot
               </a>
@@ -28064,9 +28048,9 @@ export const ParentPortal: React.FC = () => {
           type="button"
           onClick={handleTestAppNotification}
           disabled={isSendingTestNotif}
-          className="tactile-btn prismatic-subcard rounded-2xl flex items-center justify-center gap-2 py-3 px-3 text-xs font-extrabold text-[#0F172A] hover:border-[#4F46E5]/40 hover:bg-indigo-50/60 dark:text-white dark:hover:bg-[#323A4A]"
+          className="tactile-btn prismatic-subcard rounded-2xl flex items-center justify-center gap-2 py-3 px-3 text-xs font-extrabold text-[#0F172A] hover:border-slate-900/40 hover:bg-slate-100 dark:text-white dark:hover:bg-[#1A2130]"
         >
-          <Bell className="h-4 w-4 text-[#4F46E5] dark:text-[#06B6D4]" />
+          <Bell className="h-4 w-4 text-slate-900 dark:text-slate-200" />
           <span>{isSendingTestNotif ? 'Sending...' : 'Send Test App Notification'}</span>
         </button>
 
@@ -28870,10 +28854,10 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
 
   return (
     <div
-      className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 dark:border-[#2E3646] dark:bg-[#1E2430]/95 ${className}`}
+      className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#131822] ${className}`}
     >
       {/* Top External HUD Bar (Never overlaps schematic track) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-[#F7F9FF] px-3.5 py-2.5 text-[11px] dark:border-[#2E3646] dark:bg-[#141821]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-[#F1F5F9] px-3.5 py-2.5 text-[11px] dark:border-white/10 dark:bg-[#0B0E14]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span
             className={`h-2.5 w-2.5 shrink-0 rounded-full ${
@@ -28888,7 +28872,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
             {activeBus.routeNumber}
           </span>
           <span className="text-slate-300 dark:text-slate-600">•</span>
-          <span className="font-mono font-bold text-[#4F46E5] dark:text-cyan-300 whitespace-nowrap">
+          <span className="font-mono font-bold text-slate-900 dark:text-slate-200 whitespace-nowrap">
             {speedRounded} km/h
           </span>
           {nextStop && (
@@ -28902,13 +28886,13 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="inline-flex rounded-full border border-slate-200/90 bg-white/90 p-0.5 text-[10px] font-extrabold dark:border-[#2E3646] dark:bg-[#1E2430]">
+          <div className="inline-flex rounded-full border border-slate-200/90 bg-white/90 p-0.5 text-[10px] font-extrabold dark:border-white/10 dark:bg-[#1A2130]">
             <button
               type="button"
               onClick={() => setMapMode('3D')}
               className={`rounded-full px-2 py-0.5 transition cursor-pointer ${
                 mapMode === '3D'
-                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-2xs'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -28919,7 +28903,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
               onClick={() => setMapMode('2D')}
               className={`rounded-full px-2 py-0.5 transition cursor-pointer ${
                 mapMode === '2D'
-                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-2xs'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -28932,7 +28916,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
               !hasLiveGps
                 ? 'bg-slate-200/90 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                 : activeBus.isBackupGps
-                  ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/70 dark:text-cyan-300'
+                  ? 'bg-slate-200/80 text-slate-700 dark:bg-[#1A2130] dark:text-slate-200'
                   : isOffRoute
                     ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
                     : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
@@ -28954,12 +28938,12 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
         className={`${
           mapMode === '3D'
             ? 'bg-gradient-to-b from-[#EEF2FF] via-[#F1F5F9] to-[#E2E8F0] dark:from-[#0F172A] dark:via-[#141A29] dark:to-[#1E293B]'
-            : 'bg-[#F7F9FF]/75 dark:bg-[#161B26]'
+            : 'bg-[#F6F7F9] dark:bg-[#0B0E14]'
         } ${compact ? 'px-2 py-2' : 'px-2.5 py-2.5 sm:p-3.5'}`}
       >
         {(hasOverflow || stops.length > 5) && (
           <div className={`mb-1 flex items-center justify-center ${hasOverflow ? '' : 'sm:hidden'}`}>
-            <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[10px] font-bold text-[#4F46E5] shadow-2xs dark:bg-indigo-950/60 dark:text-cyan-300">
+            <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[10px] font-bold text-slate-900 shadow-2xs dark:bg-[#1A2130] dark:text-slate-200">
               ← Swipe / Scroll {mapMode === '3D' ? '3D corridor' : 'route'} →
             </span>
           </div>
@@ -28986,8 +28970,8 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
             >
               <defs>
                 <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#4F46E5" />
-                  <stop offset="100%" stopColor="#06B6D4" />
+                  <stop offset="0%" stopColor="#475569" />
+                  <stop offset="100%" stopColor="#E53C2E" />
                 </linearGradient>
                 <linearGradient id={`${gradientId}-asphalt`} x1="0%" y1="0%" x2="0%" y2="100%">
                   <stop offset="0%" stopColor="#475569" />
@@ -29069,7 +29053,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                   transform={mapMode === '3D' ? 'translate(0, 5)' : undefined}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className={mapMode === '3D' ? '' : 'dark:stroke-[#374151]'}
+                  className={mapMode === '3D' ? '' : 'dark:stroke-[#334155]'}
                 />
               )}
 
@@ -29117,7 +29101,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                   {mapMode === '3D' && (
                     <path
                       d={passedTrackPathD}
-                      stroke="#06B6D4"
+                      stroke="#E53C2E"
                       strokeOpacity="0.35"
                       strokeWidth="14"
                       strokeLinecap="round"
@@ -29140,7 +29124,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
               {activeBus.flyoverBypassActive && metroStations.length >= 3 && (
                 <path
                   d={`M ${metroStations[0].x} ${metroStations[0].y - 14} Q ${(metroStations[0].x + metroStations[Math.min(2, metroStations.length - 1)].x) / 2} 18 ${metroStations[Math.min(2, metroStations.length - 1)].x} ${metroStations[Math.min(2, metroStations.length - 1)].y - 14}`}
-                  stroke="#4F46E5"
+                  stroke="#E53C2E"
                   strokeWidth="3"
                   strokeDasharray="4 4"
                   fill="none"
@@ -29172,9 +29156,9 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                           y1="-12"
                           x2="0"
                           y2="12"
-                          stroke="#4F46E5"
+                          stroke="#E53C2E"
                           strokeWidth="4"
-                          className="dark:stroke-[#818CF8]"
+                          className="dark:stroke-[#F87171]"
                         />
                         <rect
                           x="-6"
@@ -29182,10 +29166,10 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                           width="12"
                           height="12"
                           rx="3"
-                          fill="#4F46E5"
+                          fill="#E53C2E"
                           stroke="#FFFFFF"
                           strokeWidth="2.5"
-                          className="dark:fill-[#818CF8]"
+                          className="dark:fill-[#F87171]"
                         />
                       </g>
                     ) : st.isInterchange ? (
@@ -29195,16 +29179,16 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                           cy="0"
                           r="9"
                           fill="#FFFFFF"
-                          stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#06B6D4' : isPassed ? '#4F46E5' : '#94A3B8'}
+                          stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#E53C2E' : isPassed ? '#0F172A' : '#94A3B8'}
                           strokeWidth="3.5"
                           strokeDasharray={isBypassed ? '3 2' : undefined}
-                          className="dark:fill-[#1E2430]"
+                          className="dark:fill-[#1A2130]"
                         />
                         <circle
                           cx="0"
                           cy="0"
                           r="3.8"
-                          fill={isBypassed ? '#9CA3AF' : isCurrent ? '#06B6D4' : isPassed ? '#4F46E5' : '#94A3B8'}
+                          fill={isBypassed ? '#9CA3AF' : isCurrent ? '#E53C2E' : isPassed ? '#0F172A' : '#94A3B8'}
                           className="dark:fill-[#38BDF8]"
                         />
                       </g>
@@ -29214,10 +29198,10 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                         cy={st.y}
                         r="6"
                         fill="#FFFFFF"
-                        stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#06B6D4' : isPassed ? '#4F46E5' : '#64748B'}
+                        stroke={isBypassed ? '#9CA3AF' : isCurrent ? '#E53C2E' : isPassed ? '#0F172A' : '#64748B'}
                         strokeWidth="2.5"
                         strokeDasharray={isBypassed ? '2 2' : undefined}
-                        className="dark:fill-[#1E2430]"
+                        className="dark:fill-[#1A2130]"
                       />
                     )}
 
@@ -29354,11 +29338,11 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                 {/* Live cyan GPS pulse halo */}
                 {hasLiveGps ? (
                   <>
-                    <circle cx="0" cy="0" r={mapMode === '3D' ? 22 : 15} fill="#06B6D4" opacity="0.24" className="animate-ping" />
+                    <circle cx="0" cy="0" r={mapMode === '3D' ? 22 : 15} fill="#E53C2E" opacity="0.22" className="animate-ping" />
                     <ellipse cx="0" cy="2" rx="18" ry="10" fill="none" stroke="#38BDF8" strokeOpacity="0.65" strokeWidth="1.5" />
                   </>
                 ) : (
-                  <ellipse cx="0" cy="2" rx="14" ry="8" fill="#4F46E5" fillOpacity="0.18" />
+                  <ellipse cx="0" cy="2" rx="14" ry="8" fill="#E53C2E" fillOpacity="0.18" />
                 )}
 
                 {mapMode === '3D' ? (
@@ -29372,7 +29356,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                     {/* Side Body (Light Grey/White Isometric Extrusion) */}
                     <path d="M-15,-4 L9,-9 L15,-5 L15,4 L-9,7 L-15,4 Z" fill="#F8FAFC" stroke="#312E81" strokeWidth="1.1" />
                     {/* Indigo Express Stripe along side */}
-                    <path d="M-15,1 L7,-3 L7,-0.5 L-15,3.2 Z" fill="#4F46E5" />
+                    <path d="M-15,1 L7,-3 L7,-0.5 L-15,3.2 Z" fill="#E53C2E" />
                     {/* Amber Safety Stripe */}
                     <path d="M-15,3.2 L7,-0.5 L7,1 L-15,4.3 Z" fill="#F59E0B" />
                     {/* Side Passenger Windows */}
@@ -29383,7 +29367,7 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                     <polygon points="-15,-4 9,-9 15,-5 -9,0" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.7" />
                     <polygon points="-6,-5 2,-6.7 5,-4.8 -3,-3.1" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="0.6" />
                     {/* Front Face + Panoramic Windshield + Headlights */}
-                    <polygon points="7,-3 15,-5 15,4 7,6" fill="#4F46E5" stroke="#1E1B4B" strokeWidth="0.9" />
+                    <polygon points="7,-3 15,-5 15,4 7,6" fill="#E53C2E" stroke="#1E1B4B" strokeWidth="0.9" />
                     <polygon points="8.2,-2 13.8,-3.5 13.8,0.5 8.2,1.8" fill="#7DD3FC" stroke="#E0F2FE" strokeWidth="0.6" />
                     <circle cx="9.2" cy="4" r="1.1" fill="#FDE047" />
                     <circle cx="13.4" cy="3" r="1.1" fill="#FDE047" />
@@ -29392,9 +29376,9 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
                   <>
                     <circle cx="0" cy="0" r="11" fill={`url(#${gradientId})`} stroke="#FFFFFF" strokeWidth="2.2" />
                     <rect x="-5" y="-3.5" width="10" height="7" rx="1.5" fill="white" />
-                    <circle cx="-2" cy="1.5" r="0.8" fill="#4F46E5" />
-                    <circle cx="2" cy="1.5" r="0.8" fill="#4F46E5" />
-                    <rect x="-3.5" y="-2.5" width="7" height="2" rx="0.5" fill="#4F46E5" />
+                    <circle cx="-2" cy="1.5" r="0.8" fill="#E53C2E" />
+                    <circle cx="2" cy="1.5" r="0.8" fill="#E53C2E" />
+                    <rect x="-3.5" y="-2.5" width="7" height="2" rx="0.5" fill="#E53C2E" />
                   </>
                 )}
               </g>
@@ -29404,9 +29388,9 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
       </div>
 
       {/* Bottom External HUD Bar (Corridor Progress & Free Multi-Stop Google Maps Route) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-[#F7F9FF] px-3.5 py-2.5 text-[11px] dark:border-[#2E3646] dark:bg-[#141821]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-[#F1F5F9] px-3.5 py-2.5 text-[11px] dark:border-white/10 dark:bg-[#0B0E14]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-[#4F46E5] dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-cyan-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200/80 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-900 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200">
             {isTripIdle ? 'Stop 1 (Start)' : `Stop ${stops.length > 0 ? activeStationIdx + 1 : 0} of ${stops.length}`}
           </span>
           {distanceToHighlightText && (
@@ -29420,9 +29404,9 @@ const MetroSchematicMapComponent: React.FC<MetroSchematicMapProps> = ({
           href={googleMapsRouteUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 shadow-2xs transition hover:border-[#4F46E5] hover:text-[#4F46E5] dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-slate-200 dark:hover:text-cyan-300"
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 shadow-2xs transition hover:border-slate-400 hover:text-slate-950 dark:border-white/10 dark:bg-[#1A2130] dark:text-slate-200 dark:hover:text-white"
         >
-          <Navigation className="h-3 w-3 text-[#4F46E5] dark:text-cyan-300" />
+          <Navigation className="h-3 w-3 text-slate-900 dark:text-slate-200" />
           <span>Open Full Route in Google Maps</span>
           <ExternalLink className="h-2.5 w-2.5 opacity-70" />
         </a>
@@ -33786,15 +33770,15 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
   return (
     <div className="prismatic-card rounded-3xl p-5 text-slate-900 dark:text-slate-100">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-[#2E3646]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/10">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] flex items-center justify-center text-white shadow-sm shadow-indigo-500/20">
+          <div className="w-10 h-10 rounded-2xl bg-[#E53C2E] flex items-center justify-center text-white shadow-sm shadow-none">
             <Smartphone className="w-5 h-5" />
           </div>
           <div>
             <h4 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center space-x-2 flex-wrap">
               <span>{userType === 'PARENT' ? 'Parent Mobile Alert Center' : userType === 'FACULTY' ? 'Faculty Mobile Alert Center' : 'Student Mobile Alert Center'}</span>
-              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4F46E5] border border-indigo-200/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/50">
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-900 border border-slate-200/80 dark:bg-[#1A2130] dark:text-slate-400 dark:border-white/10">
                 Real-Time Push
               </span>
             </h4>
@@ -33808,7 +33792,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
         <div className="flex items-center space-x-2">
           {phoneNumber ? (
             <div className="prismatic-subcard flex items-center space-x-2 px-3 py-1.5 rounded-2xl">
-              <span className="text-xs font-mono text-[#4F46E5] dark:text-cyan-300 font-bold">
+              <span className="text-xs font-mono text-slate-900 dark:text-slate-200 font-bold">
                 {formatIndianPhone(phoneNumber)}
               </span>
               <span className={`flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${
@@ -33822,7 +33806,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
               <button
                 type="button"
                 onClick={onOpenPhoneModal}
-                className="text-xs font-bold text-[#4F46E5] hover:underline dark:text-indigo-400 ml-1 cursor-pointer"
+                className="text-xs font-bold text-slate-900 hover:underline dark:text-slate-200 ml-1 cursor-pointer"
               >
                 Edit
               </button>
@@ -33843,7 +33827,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
       {/* Browser Push Notification Permission Banner */}
       <div className="prismatic-subcard mt-4 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center space-x-2.5">
-          <div className="p-2 rounded-xl bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+          <div className="p-2 rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-400">
             <Bell className="w-4 h-4" />
           </div>
           <div>
@@ -33863,7 +33847,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
             <button
               type="button"
               onClick={requestPushPermission}
-              className="tactile-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-[#4F46E5] text-xs font-bold border border-indigo-200 dark:bg-[#1E2430] dark:text-indigo-300 dark:border-[#2E3646] cursor-pointer"
+              className="tactile-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold border border-slate-200 dark:bg-[#1A2130] dark:text-slate-400 dark:border-white/10 cursor-pointer"
             >
               Enable Browser Push
             </button>
@@ -33899,8 +33883,8 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
                 onClick={() => togglePreference(item.key as keyof typeof preferences)}
                 className={`w-full text-left p-3 rounded-2xl border cursor-pointer transition-all flex items-start justify-between space-x-2 ${
                   active
-                    ? 'bg-gradient-to-br from-indigo-50/75 via-white to-cyan-50/60 border-indigo-200 shadow-2xs dark:bg-[#1E2430] dark:border-indigo-500/40'
-                    : 'bg-[#F7F9FF]/70 border-slate-200/80 opacity-65 dark:bg-[#141821]/60 dark:border-[#2E3646]'
+                    ? 'bg-white border-slate-300 dark:bg-[#1A2130] dark:border-white/20'
+                    : 'bg-[#F1F5F9]/70 border-slate-200/80 opacity-65 dark:bg-[#0B0E14]/60 dark:border-white/10'
                 }`}
               >
                 <div>
@@ -33909,7 +33893,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
                 </div>
                 <div
                   className={`w-9 h-5 rounded-full p-0.5 transition-colors shrink-0 mt-0.5 ${
-                    active ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4]' : 'bg-slate-300 dark:bg-slate-700'
+                    active ? 'bg-[#E53C2E]' : 'bg-slate-300 dark:bg-slate-700'
                   }`}
                 >
                   <div
@@ -33925,7 +33909,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
       </div>
 
       {/* Quick Test Alert Action */}
-      <div className="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-[#2E3646] flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-slate-500 dark:text-slate-400">
           Preview how live arrival alerts look on your phone:
         </span>
@@ -33937,7 +33921,7 @@ export const MobileAlertCard: React.FC<MobileAlertCardProps> = ({
         >
           {testSent ? (
             <>
-              <Check className="w-3.5 h-3.5 text-cyan-200" />
+              <Check className="w-3.5 h-3.5 text-emerald-200" />
               <span>Test Alert Sent!</span>
             </>
           ) : (
@@ -34084,7 +34068,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="phone-onboarding-title"
@@ -34095,7 +34079,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close mobile alert setup"
-          className="absolute top-4 right-4 p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-indigo-50 dark:hover:text-white dark:hover:bg-[#2E3646] transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#1A2130] transition-colors cursor-pointer"
           title="Close"
         >
           <X className="w-5 h-5" />
@@ -34103,7 +34087,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
 
         {/* Modal Header */}
         <div className="flex items-center space-x-3 mb-5 pr-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#161B26] border border-white/10 border-t-2 border-t-[#E53C2E] flex items-center justify-center text-white shrink-0">
             <Smartphone className="w-6 h-6" />
           </div>
           <div>
@@ -34115,7 +34099,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
                   ? 'Faculty Mobile Alerts'
                   : 'Student Mobile Alerts'}
               </span>
-              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4F46E5] border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700/40">
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-900 border border-slate-200 dark:bg-[#1A2130] dark:text-slate-400 dark:border-white/10">
                 Official
               </span>
             </h3>
@@ -34143,8 +34127,8 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
                   ? "Faculty Member's Mobile Number"
                   : "Student's Mobile Number"}
               </label>
-              <div className="flex rounded-2xl overflow-hidden border border-slate-200 focus-within:border-[#4F46E5] transition-colors bg-[#F7F9FF] dark:border-[#2E3646] dark:bg-[#141821]">
-                <span className="inline-flex items-center px-3.5 bg-indigo-50/70 text-[#4F46E5] dark:bg-[#1E2430] dark:text-indigo-300 text-xs font-extrabold border-r border-slate-200 dark:border-[#2E3646]">
+              <div className="flex rounded-2xl overflow-hidden border border-slate-200 focus-within:border-slate-900 dark:focus-within:border-white/40 transition-colors bg-[#F1F5F9] dark:border-white/10 dark:bg-[#0B0E14]">
+                <span className="inline-flex items-center px-3.5 bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-400 text-xs font-extrabold border-r border-slate-200 dark:border-white/10">
                   🇮🇳 +91
                 </span>
                 <input
@@ -34158,7 +34142,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
                 />
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 flex items-center space-x-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#06B6D4] shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#E53C2E] shrink-0" />
                 <span>Used strictly for transit updates, arrival alerts &amp; emergency notices.</span>
               </p>
             </div>
@@ -34167,7 +34151,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-1/3 py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 dark:border-[#2E3646] dark:hover:bg-[#2E3646] dark:text-slate-300 text-xs font-bold transition-colors cursor-pointer"
+                className="w-1/3 py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 dark:border-white/10 dark:hover:bg-[#1A2130] dark:text-slate-300 text-xs font-bold transition-colors cursor-pointer"
               >
                 Later
               </button>
@@ -34193,19 +34177,19 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
         {step === 'OTP_INPUT' && (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
             {simulatedOtp && (
-              <div className="p-3.5 rounded-2xl bg-indigo-50/90 border border-indigo-200 text-indigo-950 dark:bg-indigo-950/40 dark:border-indigo-700/40 dark:text-indigo-200">
+              <div className="p-3.5 rounded-2xl bg-slate-100 border border-slate-200 text-slate-900 dark:bg-[#1A2130] dark:border-white/10 dark:text-slate-200">
                 <div className="flex items-center justify-between text-xs font-bold mb-1">
                   <span className="flex items-center space-x-1.5">
-                    <Bell className="w-3.5 h-3.5 text-[#4F46E5] dark:text-cyan-300" />
+                    <Bell className="w-3.5 h-3.5 text-slate-900 dark:text-slate-200" />
                     <span>SMS Simulation Gateway</span>
                   </span>
-                  <span className="text-[10px] text-[#4F46E5] bg-white px-2 py-0.5 rounded-full border border-indigo-200 dark:bg-indigo-900/60 dark:text-indigo-200">
+                  <span className="text-[10px] text-slate-900 bg-white px-2 py-0.5 rounded-full border border-slate-200 dark:bg-[#1A2130] dark:text-slate-200">
                     Just now
                   </span>
                 </div>
                 <p className="text-xs font-mono">
                   [Sreenidhi Express] Verification code:{' '}
-                  <strong className="text-white text-sm bg-[#4F46E5] px-2 py-0.5 rounded-lg">
+                  <strong className="text-white text-sm bg-[#E53C2E] px-2 py-0.5 rounded-lg">
                     {simulatedOtp}
                   </strong>
                 </p>
@@ -34220,7 +34204,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep('PHONE_INPUT')}
-                  className="text-[11px] font-bold text-[#4F46E5] hover:underline dark:text-cyan-300 cursor-pointer"
+                  className="text-[11px] font-bold text-slate-900 hover:underline dark:text-slate-200 cursor-pointer"
                 >
                   Change (+91 {phoneNumber})
                 </button>
@@ -34231,7 +34215,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
                 placeholder="6-digit code"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                className="w-full px-4 py-2.5 bg-[#F7F9FF] border border-slate-200 focus:border-[#4F46E5] text-center tracking-widest text-lg font-mono font-bold text-slate-900 dark:bg-[#141821] dark:border-[#2E3646] dark:text-white rounded-2xl focus:outline-none"
+                className="w-full px-4 py-2.5 bg-[#F1F5F9] border border-slate-200 focus:border-slate-900 dark:focus:border-white/40 text-center tracking-widest text-lg font-mono font-bold text-slate-900 dark:bg-[#0B0E14] dark:border-white/10 dark:text-white rounded-2xl focus:outline-none"
                 autoFocus
               />
             </div>
@@ -34240,7 +34224,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
               <button
                 type="button"
                 onClick={() => setStep('PHONE_INPUT')}
-                className="w-1/3 py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 dark:border-[#2E3646] dark:hover:bg-[#2E3646] dark:text-slate-300 text-xs font-bold transition-colors cursor-pointer"
+                className="w-1/3 py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 dark:border-white/10 dark:hover:bg-[#1A2130] dark:text-slate-300 text-xs font-bold transition-colors cursor-pointer"
               >
                 Back
               </button>
@@ -34288,7 +34272,7 @@ export const PhoneOnboardingModal: React.FC<PhoneOnboardingModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="tactile-btn mt-2 rounded-xl bg-slate-100 px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:bg-[#2E3646] dark:text-slate-200 cursor-pointer"
+              className="tactile-btn mt-2 rounded-xl bg-slate-100 px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-200 cursor-pointer"
             >
               Done
             </button>
@@ -34396,9 +34380,9 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
   const getCategoryBadge = (cat: string) => {
     switch (cat) {
       case 'TRIP_STARTED':
-        return { label: 'Bus Started', bg: 'bg-indigo-50 text-[#4F46E5] border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700/40' };
+        return { label: 'Bus Started', bg: 'bg-slate-100 text-slate-900 border-slate-200 dark:bg-[#1A2130] dark:text-slate-400 dark:border-white/10' };
       case 'APPROACHING_STOP':
-        return { label: '5 min away', bg: 'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-700/40' };
+        return { label: '5 min away', bg: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-[#1A2130] dark:text-slate-200 dark:border-white/10' };
       case 'BOARDED':
         return { label: 'Passenger Boarded', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700/40' };
       case 'DELAY':
@@ -34414,22 +34398,22 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-end bg-slate-900/35 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-end bg-slate-900/35 backdrop-blur-xs animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-label="Sreenidhi Express Notification Feed"
     >
-      <div className="relative w-full max-w-md h-full bg-white/95 border-l border-indigo-100 shadow-2xl backdrop-blur-2xl flex flex-col text-slate-900 dark:bg-[#141821]/95 dark:border-[#2E3646] dark:text-slate-100">
+      <div className="relative w-full max-w-md h-full bg-white border-l border-slate-200/80 shadow-2xl flex flex-col text-slate-900 dark:bg-[#0B0E14] dark:border-white/10 dark:text-slate-100">
         {/* Drawer Header */}
-        <div className="p-4 bg-white/90 border-b border-slate-200/80 dark:bg-[#1E2430] dark:border-[#2E3646] flex items-center justify-between">
+        <div className="p-4 bg-white border-b border-slate-200/80 dark:bg-[#1A2130] dark:border-white/10 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] flex items-center justify-center text-white shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-[#161B26] border border-white/10 border-t-2 border-t-[#E53C2E] flex items-center justify-center text-white">
               <MessageSquare className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center space-x-1.5">
                 <span>Sreenidhi Express Feed</span>
-                <span className="text-[10px] font-mono font-bold text-[#4F46E5] bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200 dark:bg-indigo-950/60 dark:text-cyan-300 dark:border-cyan-700/40">
+                <span className="text-[10px] font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 dark:bg-[#1A2130] dark:text-slate-200 dark:border-white/10">
                   LIVE
                 </span>
               </h3>
@@ -34444,7 +34428,7 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
               onClick={() => void fetchFeed()}
               disabled={loading}
               aria-label="Refresh notifications"
-              className="p-2 rounded-xl text-slate-400 hover:text-[#4F46E5] hover:bg-indigo-50 dark:hover:text-white dark:hover:bg-[#2E3646] transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-slate-400 hover:text-slate-950 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#1A2130] transition-colors cursor-pointer"
               title="Refresh messages"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -34453,7 +34437,7 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close notifications"
-              className="p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#2E3646] transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-[#1A2130] transition-colors cursor-pointer"
               title="Close drawer"
             >
               <X className="w-5 h-5" />
@@ -34462,7 +34446,7 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
         </div>
 
         {/* Message Feed Area */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F7F9FF] dark:bg-[#0F1217]">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F1F5F9] dark:bg-[#0B0E14]">
           {errorMsg && (
             <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 dark:bg-rose-950/40 dark:border-rose-700/40 dark:text-rose-200 text-xs flex items-center space-x-2">
               <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
@@ -34471,7 +34455,7 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
           )}
           {notifications.length === 0 && !errorMsg ? (
             <div className="py-16 text-center space-y-2">
-              <Bell className="w-8 h-8 mx-auto text-indigo-300 dark:text-slate-600" />
+              <Bell className="w-8 h-8 mx-auto text-slate-400 dark:text-slate-600" />
               <p className="text-xs font-bold text-slate-600 dark:text-slate-300">No recent notifications yet.</p>
               <p className="text-[11px] text-slate-400 dark:text-slate-500">Trip updates and delay alerts will appear here in real time.</p>
             </div>
@@ -34494,7 +34478,7 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
                   {/* Sender & Badge */}
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center space-x-2">
-                      <span className="font-bold text-[#4F46E5] dark:text-cyan-300 font-mono tracking-tight text-[11px] bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-lg">
+                      <span className="font-bold text-slate-900 dark:text-slate-200 font-mono tracking-tight text-[11px] bg-slate-100 dark:bg-[#1A2130] px-2 py-0.5 rounded-lg">
                         SREENIDHI-EXP
                       </span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${badge.bg}`}>
@@ -34506,12 +34490,12 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
 
                   {/* Title & Body */}
                   <div>
-                    <h5 className="text-xs font-extrabold text-slate-900 dark:text-cyan-200 mb-1">{n.title}</h5>
+                    <h5 className="text-xs font-extrabold text-slate-900 dark:text-slate-200 mb-1">{n.title}</h5>
                     <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{n.message}</p>
                   </div>
 
                   {/* Delivery Status */}
-                  <div className="pt-2 border-t border-slate-100 dark:border-[#2E3646] flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                  <div className="pt-2 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
                     <span className="font-mono">Channel: {n.channel || 'In-App SMS'}</span>
                     {n.status === 'FAILED' ? (
                       <span className="flex items-center text-rose-600 dark:text-rose-400 font-semibold">
@@ -34537,12 +34521,12 @@ export const SmsMessageDrawer: React.FC<SmsMessageDrawerProps> = ({
         </div>
 
         {/* Footer simulation indicator */}
-        <div className="p-3 bg-white/95 border-t border-slate-200/80 dark:bg-[#1E2430] dark:border-[#2E3646] text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+        <div className="p-3 bg-white border-t border-slate-200/80 dark:bg-[#1A2130] dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
           <span className="flex items-center space-x-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#06B6D4] animate-pulse"></span>
+            <span className="w-2 h-2 rounded-full bg-[#E53C2E] animate-pulse"></span>
             <span>Real-time Transit Alert Gateway</span>
           </span>
-          <span className="font-mono font-bold text-[#4F46E5] dark:text-cyan-300">Sreenidhi Express</span>
+          <span className="font-mono font-bold text-slate-900 dark:text-slate-200">Sreenidhi Express</span>
         </div>
       </div>
     </div>
@@ -34674,16 +34658,16 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
   return (
     <div className="prismatic-card animate-panel-in rounded-3xl p-5 text-slate-900 dark:text-slate-100 transition-all">
       {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-[#2E3646]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70 dark:border-white/10">
         <div className="flex items-center space-x-3">
           <div className="relative">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] flex items-center justify-center text-white shadow-sm shadow-indigo-500/25">
+            <div className="w-10 h-10 rounded-2xl bg-[#E53C2E] flex items-center justify-center text-white shadow-none">
               <Bus className="w-5 h-5" />
             </div>
             {isTripStarted && (
               <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#06B6D4]"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53C2E] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#E53C2E]"></span>
               </span>
             )}
           </div>
@@ -34694,14 +34678,14 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
               </h4>
               <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
                 isTripStarted 
-                  ? 'bg-cyan-50 text-cyan-800 border border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800/50' 
+                  ? 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-[#1A2130] dark:text-slate-200 dark:border-white/10' 
                   : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/40'
               }`}>
                 {isTripStarted ? '● EN ROUTE' : '○ NOT STARTED'}
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {routeName} · Pickup: <strong className="text-[#4F46E5] dark:text-cyan-300">{pickupStop}</strong>
+              {routeName} · Pickup: <strong className="text-slate-900 dark:text-slate-200">{pickupStop}</strong>
             </p>
           </div>
         </div>
@@ -34716,7 +34700,7 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
           )}
           <div className="prismatic-subcard px-3 py-1 rounded-xl text-xs font-mono">
             <span className="text-slate-500 dark:text-slate-400">{isTripStarted ? 'Arrival in: ' : 'Status: '}</span>
-            <span className="text-[#4F46E5] dark:text-cyan-300 font-bold">
+            <span className="text-slate-900 dark:text-slate-200 font-bold">
               {isTripStarted ? formattedCountdown : 'Waiting for Trip Start'}
             </span>
           </div>
@@ -34736,17 +34720,17 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
                 key={st.id}
                 className={`p-3.5 rounded-2xl border transition-all ${
                   isActive
-                    ? 'bg-gradient-to-br from-indigo-50/90 via-white to-cyan-50/80 border-[#4F46E5]/45 shadow-md shadow-indigo-500/10 ring-1 ring-[#4F46E5]/20 dark:from-indigo-950/50 dark:via-[#1E2430] dark:to-cyan-950/40 dark:border-cyan-500/40'
+                    ? 'bg-white border-slate-900/25 ring-1 ring-slate-900/10 dark:bg-[#1A2130] dark:border-white/25 dark:ring-white/10'
                     : isCompleted
                     ? 'bg-emerald-50/60 border-emerald-200/80 dark:bg-emerald-950/25 dark:border-emerald-800/40'
-                    : 'bg-[#F7F9FF]/80 border-slate-200/75 opacity-75 dark:bg-[#141821]/70 dark:border-[#2E3646]'
+                    : 'bg-[#F1F5F9]/80 border-slate-200/75 opacity-75 dark:bg-[#0B0E14]/70 dark:border-white/10'
                 }`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <div
                     className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold ${
                       isActive
-                        ? 'bg-gradient-to-br from-[#4F46E5] to-[#06B6D4] text-white shadow-xs animate-pulse'
+                        ? 'bg-[#E53C2E] text-white shadow-xs animate-pulse'
                         : isCompleted
                         ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/60 dark:text-emerald-300 dark:border-emerald-600/40'
                         : 'bg-slate-200/80 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
@@ -34765,17 +34749,17 @@ const LiveTransitTrackerComponent: React.FC<LiveTransitTrackerProps> = ({
       </div>
 
       {/* Footer Info Strip */}
-      <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-[#2E3646] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="mt-4 pt-3 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400">
-          <Radio className={`w-3.5 h-3.5 ${isTripStarted ? 'text-[#06B6D4] animate-pulse' : 'text-slate-400'}`} />
+          <Radio className={`w-3.5 h-3.5 ${isTripStarted ? 'text-[#E53C2E] animate-pulse' : 'text-slate-400'}`} />
           <span>{isTripStarted ? 'Live GPS bus tracking is on' : 'Live GPS turns on automatically when driver starts trip'}</span>
         </div>
         <div className="flex items-center space-x-2">
           <span className="text-slate-600 dark:text-slate-400">Driver: <strong className="text-slate-900 dark:text-white">{driver}</strong></span>
           <span className="text-slate-400">·</span>
-          <a href={`tel:${driverPhone.replace(/\s+/g, '')}`} className="font-mono font-bold text-[#4F46E5] dark:text-cyan-300 hover:underline">{driverPhone}</a>
+          <a href={`tel:${driverPhone.replace(/\s+/g, '')}`} className="font-mono font-bold text-slate-900 dark:text-slate-200 hover:underline">{driverPhone}</a>
           <span className="text-slate-400">·</span>
-          <span className="font-mono text-[#4F46E5] dark:text-cyan-300 font-bold">Bus {plate}</span>
+          <span className="font-mono text-slate-900 dark:text-slate-200 font-bold">Bus {plate}</span>
         </div>
       </div>
     </div>
@@ -34834,7 +34818,7 @@ const ApiKeyModalInner: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="api-modal-title"
@@ -34843,7 +34827,7 @@ const ApiKeyModalInner: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-200">
               <KeyRound className="h-5 w-5" />
             </div>
             <div>
@@ -34922,7 +34906,7 @@ const ApiKeyModalInner: React.FC = () => {
               value={draft.googleMapsApiKey}
               onChange={(e) => setDraft((d) => ({ ...d, googleMapsApiKey: e.target.value }))}
               placeholder="AIzaSy... (leave blank for zero-key OpenStreetMap/Leaflet simulator)"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Powers live Google Maps JS rendering, Hyderabad traffic overlay, Distance Matrix ETA, and area-skipping Directions API reroutes.
@@ -34945,28 +34929,28 @@ const ApiKeyModalInner: React.FC = () => {
                 value={draft.firebaseApiKey}
                 onChange={(e) => setDraft((d) => ({ ...d, firebaseApiKey: e.target.value }))}
                 placeholder="VITE_FIREBASE_API_KEY"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <input
                 type="text"
                 value={draft.firebaseProjectId}
                 onChange={(e) => setDraft((d) => ({ ...d, firebaseProjectId: e.target.value }))}
                 placeholder="VITE_FIREBASE_PROJECT_ID"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <input
                 type="text"
                 value={draft.firebaseAuthDomain}
                 onChange={(e) => setDraft((d) => ({ ...d, firebaseAuthDomain: e.target.value }))}
                 placeholder="VITE_FIREBASE_AUTH_DOMAIN"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <input
                 type="url"
                 value={draft.firebaseDatabaseUrl}
                 onChange={(e) => setDraft((d) => ({ ...d, firebaseDatabaseUrl: e.target.value }))}
                 placeholder="VITE_FIREBASE_DATABASE_URL (https://...-rtdb.firebaseio.com)"
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
           </div>
@@ -35008,7 +34992,7 @@ const ApiKeyModalInner: React.FC = () => {
               <button
                 type="submit"
                 disabled={testing}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#E53C2E] px-4 py-2 text-xs font-bold text-white hover:bg-[#C82D21] disabled:opacity-60 cursor-pointer"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {testing ? 'Verifying Keys...' : 'Verify & Hot-Swap API Keys'}
@@ -35084,35 +35068,33 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="install-app-modal-title"
     >
       <div className="prismatic-card animate-panel-in relative w-full max-w-lg max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-3xl p-5 sm:p-6 text-slate-900 dark:text-slate-100">
         {/* Glow Highlights */}
-        <div className="absolute -top-24 -left-24 h-48 w-48 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 h-48 w-48 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
 
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Close install guide"
-          className="absolute top-4 right-4 z-10 rounded-xl p-2 text-slate-500 hover:bg-indigo-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]"
+          className="absolute top-4 right-4 z-10 rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E53C2E]"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header */}
-        <div className="relative flex items-center gap-3 pb-4 pr-10 border-b border-slate-200/75 dark:border-[#2E3646]">
+        <div className="relative flex items-center gap-3 pb-4 pr-10 border-b border-slate-200/75 dark:border-white/10">
           <SreenidhiLogo compact className="shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <h2 id="install-app-modal-title" className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
                 Install Sreenidhi Express
               </h2>
-              <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 border border-cyan-200 text-cyan-700 dark:bg-cyan-500/20 dark:border-cyan-500/30 dark:text-cyan-300">
+              <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 border border-slate-200 text-slate-800 dark:bg-[#1A2130] dark:border-white/10 dark:text-slate-200">
                 PWA / APP
               </span>
             </div>
@@ -35129,7 +35111,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
             onClick={() => setActivePlatform('ANDROID')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               activePlatform === 'ANDROID'
-                ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
@@ -35142,7 +35124,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
             onClick={() => setActivePlatform('IOS')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               activePlatform === 'IOS'
-                ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
@@ -35155,7 +35137,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
             onClick={() => setActivePlatform('DESKTOP')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               activePlatform === 'DESKTOP'
-                ? 'bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] text-white shadow-sm'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 shadow-sm'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
@@ -35187,12 +35169,12 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
               </button>
             )}
             {installFeedback && (
-              <p className="rounded-xl bg-indigo-50 px-3 py-2 text-[11px] font-semibold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200">
+              <p className="rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-800 dark:bg-[#1A2130] dark:text-slate-200">
                 {installFeedback}
               </p>
             )}
             <div className="prismatic-subcard flex items-start gap-3 p-3.5 rounded-2xl">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300 font-bold font-mono text-xs">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-400 font-bold font-mono text-xs">
                 1
               </div>
               <div>
@@ -35204,13 +35186,13 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
             </div>
 
             <div className="prismatic-subcard flex items-start gap-3 p-3.5 rounded-2xl">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300 font-bold font-mono text-xs">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-900 dark:bg-[#1A2130] dark:text-slate-400 font-bold font-mono text-xs">
                 2
               </div>
               <div>
                 <p className="font-bold text-slate-900 dark:text-white">Select &quot;Install App&quot; or &quot;Add to Home Screen&quot;</p>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  Tap <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Install</span> to pin Sreenidhi Express with standalone full-screen mode.
+                  Tap <span className="text-slate-900 dark:text-slate-200 font-semibold">Install</span> to pin Sreenidhi Express with standalone full-screen mode.
                 </p>
               </div>
             </div>
@@ -35221,13 +35203,13 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
         {activePlatform === 'IOS' && (
           <div className="space-y-3 animate-fade-in text-xs">
             <div className="prismatic-subcard flex items-start gap-3 p-3.5 rounded-2xl">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-50 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-400 font-bold font-mono text-xs">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-800 dark:bg-[#1A2130] dark:text-slate-200 font-bold font-mono text-xs">
                 1
               </div>
               <div>
                 <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
                   <span>Tap Share in Safari</span>
-                  <Share2 className="w-3.5 h-3.5 text-[#06B6D4]" />
+                  <Share2 className="w-3.5 h-3.5 text-[#E53C2E]" />
                 </div>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
                   Open this page in Safari and tap the Share icon (square with upward arrow) in the bottom toolbar.
@@ -35236,16 +35218,16 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
             </div>
 
             <div className="prismatic-subcard flex items-start gap-3 p-3.5 rounded-2xl">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-50 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-400 font-bold font-mono text-xs">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-800 dark:bg-[#1A2130] dark:text-slate-200 font-bold font-mono text-xs">
                 2
               </div>
               <div>
                 <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
                   <span>Tap &quot;Add to Home Screen&quot; → &quot;Add&quot;</span>
-                  <PlusSquare className="w-3.5 h-3.5 text-[#06B6D4]" />
+                  <PlusSquare className="w-3.5 h-3.5 text-[#E53C2E]" />
                 </div>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  Scroll down and tap <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Add to Home Screen</span>, then tap <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Add</span> in the top right.
+                  Scroll down and tap <span className="text-slate-900 dark:text-slate-200 font-semibold">Add to Home Screen</span>, then tap <span className="text-slate-900 dark:text-slate-200 font-semibold">Add</span> in the top right.
                 </p>
               </div>
             </div>
@@ -35256,7 +35238,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
         {activePlatform === 'DESKTOP' && (
           <div className="space-y-3 animate-fade-in text-xs">
             <div className="prismatic-subcard flex items-start gap-3 p-3.5 rounded-2xl">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[#4F46E5] dark:bg-purple-500/20 dark:text-purple-300 font-bold font-mono text-xs">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-900 dark:bg-purple-500/20 dark:text-purple-300 font-bold font-mono text-xs">
                 1
               </div>
               <div>
@@ -35268,13 +35250,13 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
             </div>
 
             <div className="prismatic-subcard flex items-start gap-3 p-3.5 rounded-2xl">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[#4F46E5] dark:bg-purple-500/20 dark:text-purple-300 font-bold font-mono text-xs">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-900 dark:bg-purple-500/20 dark:text-purple-300 font-bold font-mono text-xs">
                 2
               </div>
               <div>
                 <p className="font-bold text-slate-900 dark:text-white">Run as Standalone Window</p>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  Click <span className="text-[#4F46E5] dark:text-cyan-300 font-semibold">Install</span>. The app launches in its own dedicated, distraction-free window.
+                  Click <span className="text-slate-900 dark:text-slate-200 font-semibold">Install</span>. The app launches in its own dedicated, distraction-free window.
                 </p>
               </div>
             </div>
@@ -35282,16 +35264,16 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({ isOpen, onClos
         )}
 
         {/* Feature Badges */}
-        <div className="mt-5 pt-4 border-t border-slate-200/75 dark:border-[#2E3646] flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+        <div className="mt-5 pt-4 border-t border-slate-200/75 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>Zero App Store Download</span>
           </div>
-          <div className="flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400">
+          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
             <WifiOff className="w-3.5 h-3.5" />
             <span>Works Offline (PWA)</span>
           </div>
-          <div className="flex items-center gap-1.5 text-[#4F46E5] dark:text-indigo-300">
+          <div className="flex items-center gap-1.5 text-slate-900 dark:text-slate-400">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Instant Updates</span>
           </div>
@@ -36185,7 +36167,7 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
             aria-label="Issue Type"
             value={category}
             onChange={(e) => setCategory(e.target.value as any)}
-            className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+            className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
           >
             <option value="BUG_GLITCH">App Glitch / Crash / UI Bug</option>
             <option value="GPS_ETA">Live GPS / ETA / 3D Map Issue</option>
@@ -36197,7 +36179,7 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
             aria-label="App Screen"
             value={screen}
             onChange={(e) => setScreen(e.target.value)}
-            className="rounded-xl border border-slate-200/80 bg-[#F7F9FF] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#4F46E5] focus:outline-none dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+            className="rounded-xl border border-slate-200/80 bg-[#F1F5F9] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-slate-900 dark:focus:border-white/40 focus:outline-none dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
           >
             <option value="Student & Faculty Portal — Help">Student &amp; Faculty Portal — Help</option>
             <option value="Student & Faculty Portal">Student &amp; Faculty Portal</option>
@@ -36217,7 +36199,7 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
           rows={2}
           maxLength={900}
           placeholder="Briefly explain what happened (e.g. ETA didn't update after stop 4, or proximity button didn't auto-check-in)"
-          className="w-full rounded-2xl border border-slate-200/80 bg-[#F7F9FF] p-3 text-xs text-slate-900 outline-none focus:border-[#4F46E5] dark:border-[#2E3646] dark:bg-[#141821] dark:text-white"
+          className="w-full rounded-2xl border border-slate-200/80 bg-[#F1F5F9] p-3 text-xs text-slate-900 outline-none focus:border-slate-900 dark:focus:border-white/40 dark:border-white/10 dark:bg-[#0B0E14] dark:text-white"
           required
         />
 
@@ -36232,7 +36214,7 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
       </form>
 
       {recentReports.length > 0 && (
-        <div className="mt-3.5 border-t border-slate-100 pt-3 dark:border-[#2E3646] space-y-1.5">
+        <div className="mt-3.5 border-t border-slate-100 pt-3 dark:border-white/10 space-y-1.5">
           <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
             Your Recent Reports
           </p>
@@ -36247,7 +36229,7 @@ export const TechnicalFeedbackCard: React.FC<TechnicalFeedbackCardProps> = ({
                   r.status === 'RESOLVED'
                     ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                     : r.status === 'IN_PROGRESS'
-                      ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300'
+                      ? 'bg-slate-200/80 text-slate-700 dark:bg-[#1A2130] dark:text-slate-200'
                       : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
                 }`}
               >
@@ -36478,8 +36460,8 @@ const VARIANT_CLASSES: Record<'danger' | 'warning' | 'primary', { base: string; 
     pending: 'border border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
   },
   primary: {
-    base: 'border border-indigo-300/80 bg-indigo-50 text-indigo-700 hover:bg-indigo-100/90 dark:border-indigo-700/60 dark:bg-indigo-950/55 dark:text-indigo-200',
-    fill: 'bg-[#4F46E5]',
+    base: 'border border-slate-300/80 bg-slate-100 text-slate-800 hover:bg-slate-200/80 dark:border-white/15 dark:bg-[#1A2130] dark:text-slate-100 dark:hover:bg-white/10',
+    fill: 'bg-[#E53C2E]',
     pending: 'border border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
   },
 };

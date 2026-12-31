@@ -93,7 +93,7 @@ const MainShell: React.FC = () => {
   }, [latestToast, dismissToast]);
 
   const toastColors = {
-    info: 'border-indigo-200/90 bg-white/95 text-slate-900 shadow-[0_14px_34px_-12px_rgba(79,70,229,0.22)] dark:bg-[#1E2430]/95 dark:border-[#2E3646] dark:text-white',
+    info: 'border-slate-200/80 bg-white/95 text-slate-900 shadow-lg dark:bg-[#131822] dark:border-white/10 dark:text-white',
     success: 'border-emerald-200 bg-emerald-50/95 text-emerald-900 shadow-lg dark:bg-[#163828] dark:border-[#22543D] dark:text-[#A7F3D0]',
     warning: 'border-amber-200 bg-amber-50/95 text-amber-900 shadow-lg dark:bg-[#3D2C15] dark:border-[#523A1B] dark:text-[#FDE68A]',
     danger: 'border-rose-200 bg-rose-50/95 text-rose-900 shadow-lg dark:bg-[#3C1818] dark:border-[#5B2222] dark:text-[#FECACA]',
@@ -101,7 +101,7 @@ const MainShell: React.FC = () => {
 
   const toastEl = latestToast && (
     <div
-      className={`animate-panel-in z-50 rounded-2xl border p-3.5 shadow-xl backdrop-blur-xl ${
+      className={`animate-panel-in z-50 rounded-2xl border p-3.5 shadow-xl ${
         mobilePreviewFrame
           ? 'absolute bottom-20 inset-x-3'
           : isMobileShell
@@ -119,7 +119,7 @@ const MainShell: React.FC = () => {
           type="button"
           onClick={dismissToast}
           aria-label="Dismiss notification"
-          className="rounded-lg p-1.5 -m-0.5 text-slate-400 hover:bg-indigo-50 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+          className="rounded-lg p-1.5 -m-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
@@ -132,7 +132,7 @@ const MainShell: React.FC = () => {
     return (
       <div className="bg-prismatic-canvas relative flex min-h-screen flex-col items-center justify-center p-4 text-slate-900 dark:text-slate-100">
         <div className="relative z-10 mb-3 flex items-center gap-3">
-          <span className="prismatic-card rounded-full px-3.5 py-1 text-xs font-extrabold text-[#4F46E5] dark:text-indigo-400">
+          <span className="prismatic-card rounded-full px-3.5 py-1 text-xs font-extrabold text-slate-900 dark:text-slate-200">
             Mobile Viewport (Live Preview)
           </span>
           <button
@@ -140,7 +140,7 @@ const MainShell: React.FC = () => {
             onClick={toggleMobilePreviewFrame}
             className="prismatic-card tactile-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold text-slate-900 dark:text-white cursor-pointer"
           >
-            <Monitor className="h-3.5 w-3.5 text-[#06B6D4]" />
+            <Monitor className="h-3.5 w-3.5 text-[#E53C2E]" />
             Full Screen
           </button>
           <button
@@ -155,14 +155,14 @@ const MainShell: React.FC = () => {
         </div>
 
         {/* Phone Bezel */}
-        <div className="bg-prismatic-canvas transform-gpu relative z-10 flex h-[min(840px,calc(100vh-5.5rem))] w-[420px] max-w-full flex-col overflow-hidden rounded-[44px] border-[8px] border-white/95 shadow-[0_28px_75px_-18px_rgba(79,70,229,0.28)] ring-1 ring-indigo-100 dark:border-[#2E3646] dark:ring-white/10">
+        <div className="bg-prismatic-canvas transform-gpu relative z-10 flex h-[min(840px,calc(100vh-5.5rem))] w-[420px] max-w-full flex-col overflow-hidden rounded-[44px] border-[8px] border-white/95 shadow-2xl ring-1 ring-slate-200/80 dark:border-white/10 dark:ring-white/10">
           {/* Phone Status Bar */}
           <div className="flex shrink-0 items-center justify-between bg-transparent px-6 pt-2.5 pb-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
             <span className="font-mono-timer">09:41</span>
             <div className="h-4 w-20 rounded-full bg-slate-900/90 dark:bg-black" />
             <div className="flex items-center gap-1.5">
-              <Signal className="h-3 w-3 text-[#4F46E5] dark:text-indigo-400" />
-              <Wifi className="h-3 w-3 text-[#06B6D4]" />
+              <Signal className="h-3 w-3 text-slate-900 dark:text-slate-200" />
+              <Wifi className="h-3 w-3 text-[#E53C2E]" />
               <BatteryCharging className="h-3.5 w-3.5 text-emerald-600" />
             </div>
           </div>
@@ -221,7 +221,7 @@ const MainShell: React.FC = () => {
             type="button"
             onClick={toggleDark}
             aria-label="Toggle Light / Dark Mode"
-            className="tactile-btn rounded-full p-2 text-slate-500 hover:bg-indigo-50 hover:text-[#4F46E5] dark:text-slate-300 dark:hover:bg-[#2B313F] dark:hover:text-white cursor-pointer"
+            className="tactile-btn rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-[#1A2130] dark:hover:text-white cursor-pointer"
             title="Toggle Light / Dark Mode"
           >
             {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
@@ -230,7 +230,7 @@ const MainShell: React.FC = () => {
             type="button"
             onClick={toggleMobilePreviewFrame}
             aria-label="Toggle Phone Simulator Viewport"
-            className="tactile-btn hidden md:inline-flex rounded-full p-2 text-slate-500 hover:bg-cyan-50 hover:text-cyan-600 dark:text-slate-300 dark:hover:bg-[#2B313F] dark:hover:text-cyan-300 cursor-pointer"
+            className="tactile-btn hidden md:inline-flex rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-[#1A2130] dark:hover:text-white cursor-pointer"
             title="Toggle Phone Simulator Viewport"
           >
             <Smartphone className="h-4 w-4" />
